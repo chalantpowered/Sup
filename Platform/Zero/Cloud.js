@@ -1,0 +1,724 @@
+const Cloud = (function () {
+  const Shape = typeof Model !== "undefined" ? Model : require("./Model.js");
+
+  const Create = function (Driver) {
+    const Me = Driver.Uid;
+    const Limits = Shape.Limits;
+
+    const Put = function (Path, Data) {
+      return { Kind: "Set", Path: Path, Data: Data };
+    };
+
+    const Change = function (Path, Pairs) {
+      return { Kind: "Update", Path: Path, Fields: Pairs };
+    };
+
+    const Drop = function (Path) {
+      return { Kind: "Delete", Path: Path };
+    };
+
+    const Pairs = function (Data) {
+      return Object.keys(Data).map(function (Key) { return [[Key], Data[Key]]; });
+    };
+
+    const Code = function (Length) {
+      const Letters = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+      const Bytes = crypto.getRandomValues(new Uint8Array(Length));
+      return Array.from(Bytes, function (Byte) { return Letters[Byte % Letters.length]; }).join("");
+    };
+
+    const Places = {
+      Chat: function (Chat) {
+        return { Messages: "Chats/" + Chat + "/Messages", Bump: "Chats/" + Chat, Limit: Limits.Text };
+      },
+      Channel: function (Server, Channel, Board) {
+        return { Messages: "Servers/" + Server + "/Channels/" + Channel + "/Messages", Limit: Board ? Limits.Board : Limits.Text };
+      },
+      Thread: function (Forum, Thread) {
+        return { Messages: "Forums/" + Forum + "/Threads/" + Thread + "/Replies", Count: "Forums/" + Forum + "/Threads/" + Thread, Limit: Limits.Reply };
+      },
+      Comments: function (Parent) {
+        return { Messages: Parent + "/Comments", Limit: Limits.Comment };
+      }
+    };
+
+    const Where = function (Path) {
+      return /^Chats\//.test(Path) && !/^Chats\/General\//.test(Path) ? "Private" : "Public";
+    };
+
+    const Send = async function (Place, Text, Options) {
+      const Extra = Options || {};
+      Shape.Vet(Text, Where(Place.Messages));
+      const Id = Driver.NewId();
+      const Writes = [Put(Place.Messages + "/" + Id, Shape.Message(Me, Text, Extra.Files, Extra.Reply, Place.Limit))];
+      if (Place.Bump) Writes.push(Change(Place.Bump, [[["Updated"], Shape.Now], [["Last"], Id]]));
+      if (Place.Count) Writes.push(Change(Place.Count, [[["Updated"], Shape.Now], [["Replies"], Shape.Increment(1)], [["Last"], Id]]));
+      await Driver.Commit(Writes);
+      return Id;
+    };
+
+    const Snap = async function (Chat, Image, Caption) {
+      const Id = Driver.NewId();
+      const Door = "Chats/" + Chat + "/Sups/" + Id;
+      await Driver.Commit([Put(Door, Shape.Sup(Me, Image, Caption)), Put(Door + "/Body/Image", { Image: Image })]);
+      return Id;
+    };
+
+    const Sups = function (Chat, Count) {
+      return Driver.Query("Chats/" + Chat + "/Sups", { Order: [["At", "desc"]], Limit: Count || 20 });
+    };
+
+    const Waiting = async function (Count) {
+      const Rows = await Driver.Query("Chats", { Where: [["Members", "array-contains", Me]], Order: [["Updated", "desc"]], Limit: Count || 12 });
+      const Found = [];
+      for (const Row of Rows) {
+        const Sent = await Sups(Row.Id, 10);
+        Sent.forEach(function (Sup) {
+          if (Sup.Data.Author !== Me && Sup.Data.Opened.indexOf(Me) === -1) Found.push({ Chat: Row.Id, Room: Row.Data, Id: Sup.Id, Data: Sup.Data });
+        });
+      }
+      Found.sort(function (A, B) { return new Date(B.Data.At).getTime() - new Date(A.Data.At).getTime(); });
+      return Found;
+    };
+
+    const Peek = async function (Chat, Id) {
+      const Door = "Chats/" + Chat + "/Sups/" + Id;
+      const Sheet = await Driver.Get(Door);
+      if (!Sheet || Sheet.Data.Author === Me || Sheet.Data.Opened.indexOf(Me) !== -1) return null;
+      const Body = await Driver.Get(Door + "/Body/Image");
+      if (!Body) return null;
+      await Driver.Commit([Change(Door, [[["Opened"], Shape.Union([Me])]])]);
+      try {
+        await Driver.Commit([Drop(Door + "/Body/Image"), Drop(Door)]);
+      } catch (Problem) {
+        if (Problem.Code !== "Denied") throw Problem;
+      }
+      return { Author: Sheet.Data.Author, Caption: Sheet.Data.Caption, At: Sheet.Data.At, Image: Body.Data.Image };
+    };
+
+    const Unsend = function (Chat, Id) {
+      const Door = "Chats/" + Chat + "/Sups/" + Id;
+      return Driver.Commit([Drop(Door + "/Body/Image"), Drop(Door)]);
+    };
+
+    const Edit = function (Path, Text, Limit) {
+      Shape.Vet(Text, Where(Path));
+      return Driver.Commit([Change(Path, Pairs(Shape.Edit(Text, Limit)))]);
+    };
+
+    const Erase = function (Path) {
+      return Driver.Commit([Change(Path, Pairs(Shape.Erase()))]);
+    };
+
+    const React = async function (Path, Emoji) {
+      const Key = Shape.Key(Emoji);
+      const Found = await Driver.Get(Path);
+      const List = ((Found && Found.Data.Reactions) || {})[Key] || [];
+      const Adding = List.indexOf(Me) === -1;
+      await Driver.Commit([Change(Path, [[["Reactions", Key], Adding ? Shape.Union([Me]) : Shape.Remove([Me])], [["Touched"], Key]])]);
+      return Adding;
+    };
+
+    const Messages = function (Place, Count) {
+      return Driver.Query(Place.Messages, { Order: [["At", "desc"]], Limit: Count || 50 });
+    };
+
+    const Listen = function (Place, Count, Callback, Failed) {
+      return Driver.Watch(Place.Messages, { Order: [["At", "desc"]], Limit: Count || 50 }, Callback, Failed);
+    };
+
+    const Read = function (Chat) {
+      return Driver.Commit([Put("Chats/" + Chat + "/Reads/" + Me, { At: Shape.Now })]);
+    };
+
+    const Reads = function (Chat, Callback, Failed) {
+      return Driver.Watch("Chats/" + Chat + "/Reads", { Limit: 30 }, Callback, Failed);
+    };
+
+    const Register = function (Handle, Name, Bio) {
+      return Driver.Commit([Put("Users/" + Me, Shape.Profile(Handle, Name, Bio, null)), Put("Handles/" + Handle, { Uid: Me })]);
+    };
+
+    const Rehandle = async function (Handle) {
+      if (!Limits.Handle.test(Handle)) throw Shape.Fault("Handle must be 3 to 20 of a-z, 0-9 and _");
+      Shape.Vet(Handle, "Name");
+      const Mine = await Driver.Get("Users/" + Me);
+      if (Mine.Data.Handle === Handle) return;
+      await Driver.Commit([Change("Users/" + Me, [[["Handle"], Handle]]), Put("Handles/" + Handle, { Uid: Me }), Drop("Handles/" + Mine.Data.Handle)]);
+    };
+
+    const Reprofile = function (Name, Bio, Avatar) {
+      Shape.Profile("placeholder", Name, Bio, Avatar);
+      return Driver.Commit([Change("Users/" + Me, [[["Name"], Name], [["Bio"], Bio || ""], [["Avatar"], Avatar || null]])]);
+    };
+
+    const Find = async function (Handle) {
+      const Found = await Driver.Get("Handles/" + Handle);
+      return Found ? Found.Data.Uid : null;
+    };
+
+    const Person = async function (Uid) {
+      const Found = await Driver.Get("Users/" + Uid);
+      return Found ? Found.Data : null;
+    };
+
+    const Block = function (Other) {
+      return Driver.Commit([Put("Users/" + Me + "/Blocks/" + Other, { At: Shape.Now })]);
+    };
+
+    const Unblock = function (Other) {
+      return Driver.Commit([Drop("Users/" + Me + "/Blocks/" + Other)]);
+    };
+
+    const Contacts = function () {
+      return Driver.Query("Users/" + Me + "/Contacts", { Limit: 500 });
+    };
+
+    const Befriend = function (Other) {
+      if (Other === Me) throw new Error("That is you");
+      return Driver.Commit([Put("Users/" + Me + "/Contacts/" + Other, { Nick: "", Note: "", At: Shape.Now })]);
+    };
+
+    const Relabel = function (Other, Nick, Note) {
+      const Name = String(Nick || "").trim();
+      const About = String(Note || "");
+      if (Name.length > 40) throw new Error("Nickname is too long");
+      if (About.length > 300) throw new Error("Note is too long");
+      return Driver.Commit([Change("Users/" + Me + "/Contacts/" + Other, [[["Nick"], Name], [["Note"], About]])]);
+    };
+
+    const Unfriend = function (Other) {
+      return Driver.Commit([Drop("Users/" + Me + "/Contacts/" + Other)]);
+    };
+
+    const Beat = function () {
+      return Driver.Commit([Put("Presence/" + Me, { At: Shape.Now })]);
+    };
+
+    const Presence = async function (Uid) {
+      const Found = await Driver.Get("Presence/" + Uid);
+      return Found ? Found.Data.At : null;
+    };
+
+    const Around = function () {
+      return Driver.Query("Presence", { Where: [["At", ">=", new Date(Date.now() - 5 * 60000)]], Order: [["At", "desc"]], Limit: 100 });
+    };
+
+    const Admin = async function () {
+      return Boolean(await Driver.Get("Admins/" + Me));
+    };
+
+    const Direct = async function (Other) {
+      const Id = Shape.DirectId(Me, Other);
+      let Found = null;
+      try {
+        Found = await Driver.Get("Chats/" + Id);
+      } catch (Problem) {
+        if (Problem.Code !== "Denied") throw Problem;
+      }
+      if (!Found) await Driver.Commit([Put("Chats/" + Id, Shape.Direct(Me, Other))]);
+      return Id;
+    };
+
+    const Group = async function (Name, Others) {
+      const Id = Driver.NewId();
+      await Driver.Commit([Put("Chats/" + Id, Shape.Group(Me, Name, Others))]);
+      return Id;
+    };
+
+    const General = async function () {
+      const Found = await Driver.Get("Chats/General");
+      if (Found) return { Id: "General", Data: Found.Data };
+      try {
+        await Driver.Commit([Put("Chats/General", Shape.General())]);
+      } catch (Problem) {}
+      const Made = await Driver.Get("Chats/General");
+      return Made ? { Id: "General", Data: Made.Data } : null;
+    };
+
+    const Inbox = async function (Count) {
+      const Rows = await Driver.Query("Chats", { Where: [["Members", "array-contains", Me]], Order: [["Updated", "desc"]], Limit: Count || 50 });
+      const Hall = await General().catch(function () { return null; });
+      if (Hall && !Rows.some(function (Row) { return Row.Id === "General"; })) Rows.push(Hall);
+      const Stamp = function (Row) { return Row.Id === "General" && !Row.Data.Last ? 0 : Number(new Date(Row.Data.Updated)) || 0; };
+      return Rows.sort(function (A, B) { return Stamp(B) - Stamp(A); });
+    };
+
+    const Rename = function (Chat, Name) {
+      Shape.Group(Me, Name, []);
+      return Driver.Commit([Change("Chats/" + Chat, [[["Name"], Name]])]);
+    };
+
+    const Restyle = function (Chat, Emoji) {
+      const Glyph = String(Emoji || "");
+      if (!Glyph || Glyph.length > 16) throw new Error("Pick one emoji");
+      return Driver.Get("Chats/" + Chat).then(function (Found) {
+        const Old = Found ? Found.Data.Emoji : null;
+        return Driver.Commit([Change("Chats/" + Chat, [[["Emoji"], Glyph]])]).then(function () {
+          if (Shape.Photo(Old)) return Forget(Old).catch(function () {});
+        });
+      });
+    };
+
+    const Repicture = async function (Chat, Bytes, Type, Hash) {
+      if (!Bytes || !Bytes.length) throw new Error("Pick a picture");
+      if (Bytes.length > 400000) throw new Error("Picture is too large");
+      const Found = await Driver.Get("Chats/" + Chat);
+      if (!Found || Found.Data.Kind !== "Group" || Found.Data.Owner !== Me) throw Shape.Fault("Only the GC owner can change its photo");
+      Type = (await Screen(Bytes, Hash)).Type;
+      const Old = Found.Data.Emoji;
+      const Id = await Upload("Picture", Type || "image/jpeg", Bytes, "Chat/" + Chat);
+      await Driver.Commit([Change("Chats/" + Chat, [[["Emoji"], Id]])]);
+      if (Shape.Photo(Old)) await Forget(Old).catch(function () {});
+      return Id;
+    };
+
+    const Invite = function (Chat, Users) {
+      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Union(Users)]])]);
+    };
+
+    const Exclude = function (Chat, User) {
+      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Remove([User])]])]);
+    };
+
+    const Hand = function (Chat, User) {
+      return Driver.Commit([Change("Chats/" + Chat, [[["Owner"], User]])]);
+    };
+
+    const Leave = function (Chat) {
+      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Remove([Me])]])]);
+    };
+
+    const Found = async function (Name, Public, About) {
+      const Id = Driver.NewId();
+      await Driver.Commit([Put("Servers/" + Id, Shape.Server(Me, Name, Public, About, null)), Put("Servers/" + Id + "/Members/" + Me, Shape.Member("Owner")), Put("Users/" + Me + "/Joined/" + Id, { At: Shape.Now })]);
+      await Driver.Commit([Put("Servers/" + Id + "/Channels/" + Driver.NewId(), Shape.Channel("general", "Text", "", 0))]);
+      return Id;
+    };
+
+    const Join = function (Server, Code) {
+      return Driver.Commit([Put("Servers/" + Server + "/Members/" + Me, Shape.Member("Member", Code)), Put("Users/" + Me + "/Joined/" + Server, { At: Shape.Now })]);
+    };
+
+    const Depart = function (Server) {
+      return Driver.Commit([Drop("Servers/" + Server + "/Members/" + Me), Drop("Users/" + Me + "/Joined/" + Server)]);
+    };
+
+    const Mine = async function () {
+      const Rows = await Driver.Query("Users/" + Me + "/Joined", { Limit: 200 });
+      const Found = [];
+      for (const Row of Rows) {
+        let Seat = null;
+        try {
+          Seat = await Driver.Get("Servers/" + Row.Id + "/Members/" + Me);
+        } catch (Problem) {
+          if (Problem.Code !== "Denied") throw Problem;
+        }
+        if (!Seat) {
+          await Driver.Commit([Drop("Users/" + Me + "/Joined/" + Row.Id)]);
+          continue;
+        }
+        const Home = await Driver.Get("Servers/" + Row.Id);
+        if (Home) Found.push({ Id: Row.Id, Data: Home.Data, Seat: Seat.Data });
+      }
+      return Found;
+    };
+
+    const Agree = function (Version) {
+      if (!/^\d{2}\.\d{2}\.\d+$/.test(Version)) throw Shape.Fault("Version looks like 26.12.1");
+      return Driver.Commit([Put("Users/" + Me + "/Terms/" + Version, { Version: Version, At: Shape.Now })]);
+    };
+
+    const Agreed = async function (Version) {
+      const Found = await Driver.Get("Users/" + Me + "/Terms/" + Version);
+      return Found ? Found.Data : null;
+    };
+
+    const Conversation = async function (Id) {
+      const Sheet = await Driver.Get("Chats/" + Id);
+      return Sheet ? { Id: Id, Data: Sheet.Data } : null;
+    };
+
+    const Venue = async function (Id) {
+      const Home = await Driver.Get("Servers/" + Id);
+      if (!Home) return null;
+      let Seat = null;
+      try {
+        Seat = await Driver.Get("Servers/" + Id + "/Members/" + Me);
+      } catch (Problem) {
+        if (Problem.Code !== "Denied") throw Problem;
+      }
+      return { Id: Id, Data: Home.Data, Seat: Seat ? Seat.Data : null };
+    };
+
+    const Story = async function (Id) {
+      const Sheet = await Driver.Get("Articles/" + Id);
+      return Sheet ? { Id: Id, Data: Sheet.Data } : null;
+    };
+
+    const Hall = async function (Id) {
+      const Sheet = await Driver.Get("Forums/" + Id);
+      return Sheet ? { Id: Id, Data: Sheet.Data } : null;
+    };
+
+    const Topic = async function (Forum, Thread) {
+      const Sheet = await Driver.Get("Forums/" + Forum + "/Threads/" + Thread);
+      return Sheet ? { Id: Thread, Data: Sheet.Data } : null;
+    };
+
+    const Forums = function (Count) {
+      return Driver.Query("Forums", { Limit: Count || 50 });
+    };
+
+    const Blocked = function () {
+      return Driver.Query("Users/" + Me + "/Blocks", { Limit: 200 });
+    };
+
+    const Invites = function (Server) {
+      return Driver.Query("Invites", { Where: [["Server", "==", Server]], Order: [["Created", "desc"]], Limit: 50 });
+    };
+
+    const Banned = function (Server) {
+      return Driver.Query("Servers/" + Server + "/Bans", { Limit: 200 });
+    };
+
+    const Meta = async function (Id) {
+      let Sheet = null;
+      try {
+        Sheet = await Driver.Get("Files/" + Id);
+      } catch (Problem) {
+        if (Problem.Code !== "Denied") throw Problem;
+      }
+      return Sheet ? Sheet.Data : null;
+    };
+
+    const Kick = function (Server, User) {
+      return Driver.Commit([Drop("Servers/" + Server + "/Members/" + User)]);
+    };
+
+    const Ban = async function (Server, User, Reason) {
+      const Seat = await Driver.Get("Servers/" + Server + "/Members/" + User);
+      const Writes = [Put("Servers/" + Server + "/Bans/" + User, Shape.Ban(Me, Reason))];
+      if (Seat) Writes.push(Drop("Servers/" + Server + "/Members/" + User));
+      return Driver.Commit(Writes);
+    };
+
+    const Unban = function (Server, User) {
+      return Driver.Commit([Drop("Servers/" + Server + "/Bans/" + User)]);
+    };
+
+    const Rank = function (Server, User, Rank) {
+      if (!Shape.Level(Rank) || Rank === "Owner") throw Shape.Fault("Rank is Admin, Mod or Member");
+      return Driver.Commit([Change("Servers/" + Server + "/Members/" + User, [[["Rank"], Rank]])]);
+    };
+
+    const Nick = function (Server, Nick) {
+      return Driver.Commit([Change("Servers/" + Server + "/Members/" + Me, [[["Nick"], Nick || null]])]);
+    };
+
+    const Transfer = function (Server, User) {
+      return Driver.Commit([
+        Change("Servers/" + Server, [[["Owner"], User]]),
+        Change("Servers/" + Server + "/Members/" + User, [[["Rank"], "Owner"]]),
+        Change("Servers/" + Server + "/Members/" + Me, [[["Rank"], "Admin"]])
+      ]);
+    };
+
+    const Summon = async function (Server, Days) {
+      const Id = Code(10);
+      await Driver.Commit([Put("Invites/" + Id, Shape.Invite(Me, Server, Days || 7))]);
+      return Id;
+    };
+
+    const Revoke = function (Id) {
+      return Driver.Commit([Drop("Invites/" + Id)]);
+    };
+
+    const Lookup = function (Id) {
+      return Driver.Get("Invites/" + Id);
+    };
+
+    const Open = async function (Server, Name, Kind, Topic, Position) {
+      const Id = Driver.NewId();
+      await Driver.Commit([Put("Servers/" + Server + "/Channels/" + Id, Shape.Channel(Name, Kind, Topic, Position))]);
+      return Id;
+    };
+
+    const Close = function (Server, Channel) {
+      return Driver.Commit([Drop("Servers/" + Server + "/Channels/" + Channel)]);
+    };
+
+    const Channels = function (Server) {
+      return Driver.Query("Servers/" + Server + "/Channels", { Order: [["Position", "asc"]] });
+    };
+
+    const Members = function (Server) {
+      return Driver.Query("Servers/" + Server + "/Members", { Limit: 500 });
+    };
+
+    const Discover = function (Count) {
+      return Driver.Query("Servers", { Where: [["Public", "==", true]], Limit: Count || 50 });
+    };
+
+    const Post = async function (Title, Text, Files) {
+      const Id = Driver.NewId();
+      await Driver.Commit([Put("Board/" + Id, Shape.Post(Me, Title, Text, Files))]);
+      return Id;
+    };
+
+    const Amend = function (Id, Title, Text, Files) {
+      Shape.Post(Me, Title, Text, Files);
+      return Driver.Commit([Change("Board/" + Id, [[["Title"], Title], [["Text"], Text], [["Files"], Files || []], [["Edited"], Shape.Now]])]);
+    };
+
+    const Pin = function (Id, Pinned) {
+      return Driver.Commit([Change("Board/" + Id, [[["Pinned"], Boolean(Pinned)]])]);
+    };
+
+    const Unpost = function (Id) {
+      return Driver.Commit([Change("Board/" + Id, Pairs(Shape.ErasePost()))]);
+    };
+
+    const Board = function (Count) {
+      return Driver.Query("Board", { Order: [["Pinned", "desc"], ["At", "desc"]], Limit: Count || 50 });
+    };
+
+    const Draft = async function (Title, Subtitle, Body, Tags, Cover, Publish) {
+      const Id = Driver.NewId();
+      await Driver.Commit([Put("Articles/" + Id, Shape.Article(Me, Title, Subtitle, Body, Tags, Cover, Publish))]);
+      return Id;
+    };
+
+    const Revise = function (Id, Title, Subtitle, Body, Tags, Cover) {
+      const Clean = Shape.Article(Me, Title, Subtitle, Body, Tags, Cover, false);
+      return Driver.Commit([Change("Articles/" + Id, [[["Title"], Clean.Title], [["Subtitle"], Clean.Subtitle], [["Body"], Clean.Body], [["Tags"], Clean.Tags], [["Cover"], Clean.Cover], [["Edited"], Shape.Now]])]);
+    };
+
+    const Publish = function (Id) {
+      return Driver.Commit([Change("Articles/" + Id, [[["State"], "Published"], [["Published"], Shape.Now], [["Edited"], Shape.Now]])]);
+    };
+
+    const Unpublish = function (Id) {
+      return Driver.Commit([Change("Articles/" + Id, [[["State"], "Draft"], [["Published"], null], [["Edited"], Shape.Now]])]);
+    };
+
+    const Retract = function (Id) {
+      return Driver.Commit([Change("Articles/" + Id, Pairs(Shape.EraseArticle()))]);
+    };
+
+    const Feed = function (Count, Tag) {
+      const Where = [["State", "==", "Published"]];
+      if (Tag) Where.push(["Tags", "array-contains", Tag]);
+      return Driver.Query("Articles", { Where: Where, Order: [["Published", "desc"]], Limit: Count || 30 });
+    };
+
+    const Drafts = function (Count) {
+      return Driver.Query("Articles", { Where: [["Author", "==", Me]], Order: [["Created", "desc"]], Limit: Count || 50 });
+    };
+
+    const Forum = async function (Name, About, Categories, Mods) {
+      const Id = Driver.NewId();
+      await Driver.Commit([Put("Forums/" + Id, Shape.Forum(Name, About, Categories, Mods || []))]);
+      return Id;
+    };
+
+    const Thread = async function (Forum, Category, Title, Text, Tags) {
+      const Id = Driver.NewId();
+      await Driver.Commit([Put("Forums/" + Forum + "/Threads/" + Id, Shape.Thread(Me, Category, Title, Text, Tags))]);
+      return Id;
+    };
+
+    const Rethread = function (Forum, Thread, Title, Text, Tags) {
+      const Clean = Shape.Thread(Me, "x", Title, Text, Tags);
+      return Driver.Commit([Change("Forums/" + Forum + "/Threads/" + Thread, [[["Title"], Clean.Title], [["Text"], Clean.Text], [["Tags"], Clean.Tags], [["Edited"], Shape.Now]])]);
+    };
+
+    const Moderate = function (Forum, Thread, Changes) {
+      const List = [];
+      if ("Pinned" in Changes) List.push([["Pinned"], Boolean(Changes.Pinned)]);
+      if ("Locked" in Changes) List.push([["Locked"], Boolean(Changes.Locked)]);
+      if ("Category" in Changes) List.push([["Category"], Changes.Category]);
+      return Driver.Commit([Change("Forums/" + Forum + "/Threads/" + Thread, List)]);
+    };
+
+    const Unthread = function (Forum, Thread) {
+      return Driver.Commit([Change("Forums/" + Forum + "/Threads/" + Thread, Pairs(Shape.EraseThread()))]);
+    };
+
+    const Threads = function (Forum, Category, Count) {
+      const Shaped = { Order: [["Updated", "desc"]], Limit: Count || 50 };
+      if (Category) Shaped.Where = [["Category", "==", Category]];
+      return Driver.Query("Forums/" + Forum + "/Threads", Shaped);
+    };
+
+    const Upload = async function (Name, Type, Bytes, Scope) {
+      const Id = Driver.NewId();
+      await Driver.Commit([Put("Files/" + Id, Shape.File(Me, Name, Type, Bytes.length, Scope))]);
+      const Parts = Shape.Split(Bytes);
+      for (let Index = 0; Index < Parts.length; Index++) {
+        await Driver.Commit([Put("Files/" + Id + "/Chunks/" + Index, Parts[Index])]);
+      }
+      return Id;
+    };
+
+    const Download = async function (Id) {
+      const Sheet = await Driver.Get("Files/" + Id);
+      if (!Sheet) return null;
+      const Parts = [];
+      for (let Index = 0; Index < Sheet.Data.Chunks; Index++) {
+        Parts.push((await Driver.Get("Files/" + Id + "/Chunks/" + Index)).Data);
+      }
+      return { Name: Sheet.Data.Name, Type: Sheet.Data.Type, Bytes: Shape.Join(Parts, Sheet.Data.Size) };
+    };
+
+    const Prints = async function () {
+      return (await Driver.Query("Banned", { Limit: 1000 })).map(function (Row) { return Row.Id; });
+    };
+
+    const Forbid = function (Hash) {
+      if (!/^[0-9a-f]{16}$/.test(Hash || "")) throw Shape.Fault("A picture print is 16 hex characters");
+      return Driver.Commit([Put("Banned/" + Hash, { At: Shape.Now, By: Me })]);
+    };
+
+    const Screen = async function (Bytes, Hash) {
+      const Verdict = await Shape.Watch.Images.Vet(Bytes, Hash ? await Prints().catch(function () { return []; }) : [], null, Hash);
+      if (!Verdict.Ok) {
+        const Problem = new Error(Verdict.Note);
+        Problem.Code = "Blocked";
+        throw Problem;
+      }
+      return Verdict;
+    };
+
+    const Picture = async function (Bytes, Type, Hash) {
+      if (!Bytes || !Bytes.length) throw new Error("Pick a picture");
+      if (Bytes.length > 400000) throw new Error("Picture is too large");
+      Type = (await Screen(Bytes, Hash)).Type;
+      const Mine = await Driver.Get("Users/" + Me);
+      const Old = Mine ? Mine.Data.Avatar : null;
+      const Id = await Upload("Picture", Type || "image/jpeg", Bytes, "Public");
+      await Driver.Commit([Change("Users/" + Me, [[["Avatar"], Id]])]);
+      if (Shape.Photo(Old)) await Forget(Old).catch(function () {});
+      return Id;
+    };
+
+    const Unpicture = async function (Glyph) {
+      const Mine = await Driver.Get("Users/" + Me);
+      const Old = Mine ? Mine.Data.Avatar : null;
+      await Driver.Commit([Change("Users/" + Me, [[["Avatar"], Glyph || null]])]);
+      if (Shape.Photo(Old)) await Forget(Old).catch(function () {});
+    };
+
+    const Forget = async function (Id) {
+      const Sheet = await Driver.Get("Files/" + Id);
+      const Writes = [];
+      for (let Index = 0; Index < Sheet.Data.Chunks; Index++) Writes.push(Drop("Files/" + Id + "/Chunks/" + Index));
+      Writes.push(Drop("Files/" + Id));
+      return Driver.Commit(Writes);
+    };
+
+    return {
+      Me: Me,
+      Places: Places,
+      Send: Send,
+      Edit: Edit,
+      Erase: Erase,
+      React: React,
+      Messages: Messages,
+      Snap: Snap,
+      Sups: Sups,
+      Waiting: Waiting,
+      Peek: Peek,
+      Unsend: Unsend,
+      Listen: Listen,
+      Read: Read,
+      Reads: Reads,
+      Register: Register,
+      Rehandle: Rehandle,
+      Reprofile: Reprofile,
+      Picture: Picture,
+      Prints: Prints,
+      Forbid: Forbid,
+      Screen: Screen,
+      Unpicture: Unpicture,
+      Find: Find,
+      Person: Person,
+      Block: Block,
+      Unblock: Unblock,
+      Contacts: Contacts,
+      Befriend: Befriend,
+      Relabel: Relabel,
+      Unfriend: Unfriend,
+      Beat: Beat,
+      Presence: Presence,
+      Around: Around,
+      Admin: Admin,
+      Direct: Direct,
+      Group: Group,
+      Inbox: Inbox,
+      General: General,
+      Rename: Rename,
+      Restyle: Restyle,
+      Repicture: Repicture,
+      Invite: Invite,
+      Exclude: Exclude,
+      Hand: Hand,
+      Leave: Leave,
+      Found: Found,
+      Join: Join,
+      Depart: Depart,
+      Mine: Mine,
+      Agree: Agree,
+      Agreed: Agreed,
+      Conversation: Conversation,
+      Venue: Venue,
+      Story: Story,
+      Hall: Hall,
+      Topic: Topic,
+      Forums: Forums,
+      Blocked: Blocked,
+      Invites: Invites,
+      Banned: Banned,
+      Meta: Meta,
+      Kick: Kick,
+      Ban: Ban,
+      Unban: Unban,
+      Rank: Rank,
+      Nick: Nick,
+      Transfer: Transfer,
+      Summon: Summon,
+      Revoke: Revoke,
+      Lookup: Lookup,
+      Open: Open,
+      Close: Close,
+      Channels: Channels,
+      Members: Members,
+      Discover: Discover,
+      Post: Post,
+      Amend: Amend,
+      Pin: Pin,
+      Unpost: Unpost,
+      Board: Board,
+      Draft: Draft,
+      Revise: Revise,
+      Publish: Publish,
+      Unpublish: Unpublish,
+      Retract: Retract,
+      Feed: Feed,
+      Drafts: Drafts,
+      Forum: Forum,
+      Thread: Thread,
+      Rethread: Rethread,
+      Moderate: Moderate,
+      Unthread: Unthread,
+      Threads: Threads,
+      Upload: Upload,
+      Download: Download,
+      Forget: Forget
+    };
+  };
+
+  return { Create: Create };
+})();
+
+if (typeof module !== "undefined") module.exports = Cloud;

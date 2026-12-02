@@ -3,9 +3,10 @@ const Fs = require("node:fs");
 const Os = require("node:os");
 const Path = require("node:path");
 const Config = require("./Config.js");
+const Backend = require("./Backend.js");
 
 const Root = Path.resolve(__dirname, "..", "..");
-const KeyPath = process.env.ZEROKEY || Path.join(Os.homedir(), ".zero", "Signing.json");
+const Secret = process.env.ZEROKEY || Path.join(Os.homedir(), ".zero", "Signing.json");
 
 const Keygen = function (Target) {
   if (Fs.existsSync(Target)) throw new Error("A signing key already exists at " + Target);
@@ -38,6 +39,35 @@ const Sign = function (Text, Private) {
   return Crypto.sign("sha256", Buffer.from(Text), { key: Private, dsaEncoding: "ieee-p1363" }).toString("base64");
 };
 
+const Sha = function (Bytes) {
+  return Crypto.createHash("sha256").update(Bytes).digest("hex");
+};
+
+const Asset = function (Folder, File) {
+  const Bytes = Fs.readFileSync(Path.join(Folder, File));
+  return { File: File, Size: Bytes.length, Sha256: Sha(Bytes) };
+};
+
+const Brand = function (Folder) {
+  const Source = Path.join(Folder, "Brand.json");
+  if (!Fs.existsSync(Source)) return undefined;
+  const Plan = JSON.parse(Fs.readFileSync(Source, "utf8"));
+  const Spec = {};
+  if (Plan.Title !== undefined) Spec.Title = Plan.Title;
+  if (Plan.Keep !== undefined) Spec.Keep = Plan.Keep;
+  if (Plan.Cover !== undefined) Spec.Cover = Plan.Cover;
+  if (Plan.Logo !== undefined) Spec.Logo = Asset(Folder, Plan.Logo);
+  if (Plan.Favicon !== undefined) Spec.Favicon = Asset(Folder, Plan.Favicon);
+  if (Plan.Intro !== undefined) {
+    const Opening = {};
+    if (Plan.Intro.Play !== undefined) Opening.Play = Plan.Intro.Play;
+    if (Plan.Intro.Video !== undefined) Opening.Video = Asset(Folder, Plan.Intro.Video);
+    Spec.Intro = Opening;
+  }
+  Backend.Audit(Spec);
+  return Spec;
+};
+
 const Envelope = function (Base, Private, Issued) {
   const Release = Newest(Base);
   const Bytes = Fs.readFileSync(Path.join(Base, Release.Relative));
@@ -46,7 +76,8 @@ const Envelope = function (Base, Private, Issued) {
     Version: Release.Version,
     Path: Release.Relative,
     Size: Bytes.length,
-    Sha256: Crypto.createHash("sha256").update(Bytes).digest("hex"),
+    Sha256: Sha(Bytes),
+    Brand: Brand(Path.dirname(Path.join(Base, Release.Relative))),
     Issued: Issued
   });
   return { Manifest: Manifest, Signature: Sign(Manifest, Private) };
@@ -55,24 +86,42 @@ const Envelope = function (Base, Private, Issued) {
 const Publish = function (Base, Target) {
   const Private = Crypto.createPrivateKey({ key: JSON.parse(Fs.readFileSync(Target, "utf8")), format: "jwk" });
   const Result = Envelope(Base, Private, new Date().toISOString());
-  Fs.writeFileSync(Path.join(Base, Config.Manifest), JSON.stringify(Result, null, 2) + "\n");
-  return JSON.parse(Result.Manifest);
+  const Text = JSON.stringify(Result, null, 2) + "\n";
+  const Manifest = JSON.parse(Result.Manifest);
+  Fs.writeFileSync(Path.join(Base, Config.Source.Manifest), Text);
+  Fs.writeFileSync(Path.join(Base, Path.dirname(Manifest.Path), "Signed.json"), Text);
+  return Manifest;
+};
+
+const Choose = function (Base, Private, Name, Issued) {
+  const Projects = JSON.parse(Fs.readFileSync(Path.join(__dirname, "Projects.json"), "utf8"));
+  if (!Projects[Name]) throw new Error("Unknown project " + Name + ". Known: " + Object.keys(Projects).join(", "));
+  const Target = Path.join(Base, "Project.json");
+  let Serial = 1;
+  if (Fs.existsSync(Target)) Serial = JSON.parse(JSON.parse(Fs.readFileSync(Target, "utf8")).Manifest).Serial + 1;
+  const Manifest = JSON.stringify({ Product: Config.Product, Name: Name, Serial: Serial, Firebase: Projects[Name].Firebase, Issued: Issued });
+  Fs.writeFileSync(Target, JSON.stringify({ Manifest: Manifest, Signature: Sign(Manifest, Private) }, null, 2) + "\n");
+  return JSON.parse(Manifest);
 };
 
 if (require.main === module) {
   const Command = process.argv[2] || "Sign";
   if (Command === "Keygen") {
-    const Public = Keygen(KeyPath);
-    console.log("Signing key written to " + KeyPath);
+    const Public = Keygen(Secret);
+    console.log("Signing key written to " + Secret);
     console.log("Put this in Config.js as PublicKey:");
     console.log(JSON.stringify(Public));
   } else if (Command === "Sign") {
-    const Manifest = Publish(Root, KeyPath);
-    console.log("Signed " + Manifest.Version + " (" + Manifest.Size + " bytes) into " + Config.Manifest);
+    const Manifest = Publish(Root, Secret);
+    console.log("Signed " + Manifest.Version + " (" + Manifest.Size + " bytes) into " + Config.Source.Manifest);
+  } else if (Command === "Project") {
+    const Private = Crypto.createPrivateKey({ key: JSON.parse(Fs.readFileSync(Secret, "utf8")), format: "jwk" });
+    const Made = Choose(Root, Private, process.argv[3], new Date().toISOString());
+    console.log("Signed Project.json: " + Made.Name + " (" + Made.Firebase.projectId + "), serial " + Made.Serial);
   } else {
-    console.error("Usage: node Publish.js [Keygen|Sign]");
+    console.error("Usage: node Publish.js [Keygen|Sign|Project <Name>]");
     process.exit(1);
   }
 }
 
-module.exports = { Keygen: Keygen, Newest: Newest, Sign: Sign, Envelope: Envelope, Publish: Publish };
+module.exports = { Choose: Choose, Keygen: Keygen, Newest: Newest, Sign: Sign, Envelope: Envelope, Publish: Publish, Brand: Brand };

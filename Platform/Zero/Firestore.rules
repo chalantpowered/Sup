@@ -1,0 +1,843 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function Signed() {
+      return request.auth != null;
+    }
+
+    function Me() {
+      return request.auth.uid;
+    }
+
+    function Admin() {
+      return Signed() && exists(/databases/$(database)/documents/Admins/$(request.auth.uid));
+    }
+
+    function Changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function Exactly(Data, Keys) {
+      return Data.keys().hasAll(Keys) && Data.keys().hasOnly(Keys);
+    }
+
+    function Sized(Value, Least, Most) {
+      return Value is string && Value.size() >= Least && Value.size() <= Most;
+    }
+
+    function Optional(Value, Most) {
+      return Value == null || (Value is string && Value.size() >= 1 && Value.size() <= Most);
+    }
+
+    function Decent(Text) {
+      return !Text.lower().matches('(?s).*([nηпи]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[g96ɡ]+[^a-z]*[e3еёε€]+[^a-z]*[rяг]+|[nηпи]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[g96ɡ]+[^a-z]*[a4@аɑα]+|[fƒ]+[^a-z]*[a4@аɑα]+[^a-z]*[g96ɡ]+[^a-z]*[o0оοσø]+[^a-z]*[t7+тτ]+|[s5$ѕ§]+[^a-z]*[a4@аɑα]+[^a-z]*[nηпи]+[^a-z]*[dԁ]+[^a-z]*[nηпи]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[g96ɡ]+[^a-z]*[e3еёε€]+[^a-z]*[rяг]+|[wωшщ]+[^a-z]*[e3еёε€]+[^a-z]*[t7+тτ]+[^a-z]*[b8вß]+[^a-z]*[a4@аɑα]+[^a-z]*[cс¢]+[^a-z]*[kκк]+|[rяг]+[^a-z]*[a4@аɑα]+[^a-z]*[g96ɡ]+[^a-z]*[hһ#]+[^a-z]*[e3еёε€]+[^a-z]*[a4@аɑα]+[^a-z]*[dԁ]+|[t7+тτ]+[^a-z]*[o0оοσø]+[^a-z]*[wωшщ]+[^a-z]*[e3еёε€]+[^a-z]*[l1|iӏ]+[^a-z]*[hһ#]+[^a-z]*[e3еёε€]+[^a-z]*[a4@аɑα]+[^a-z]*[dԁ]+|(^|[^a-z])[rяг]+[^a-z ]*[e3еёε€]+[^a-z ]*[t7+тτ]+[^a-z ]*[a4@аɑα]+[^a-z ]*[rяг]+[^a-z ]*[dԁ]+s?([^a-z]|$)|(^|[^a-z])[fƒ]+[^a-z ]*[a4@аɑα]+[^a-z ]*[g96ɡ]+s?([^a-z]|$)|(^|[^a-z])[kκк]+[^a-z ]*[i1!|lіїıι¡í]+[^a-z ]*[kκк]+[^a-z ]*[e3еёε€]+s?([^a-z]|$)|(^|[^a-z])[s5$ѕ§]+[^a-z ]*[pрρ]+[^a-z ]*[i1!|lіїıι¡í]+[^a-z ]*[cс¢]+s?([^a-z]|$)|(^|[^a-z])[cс¢]+[^a-z ]*[hһ#]+[^a-z ]*[i1!|lіїıι¡í]+[^a-z ]*[nηпи]+[^a-z ]*[kκк]+s?([^a-z]|$)|(^|[^a-z])[g96ɡ]+[^a-z ]*[o0оοσø]+[^a-z ]*[kκк]+s?([^a-z]|$)|(^|[^a-z])[cс¢]+[^a-z ]*[o0оοσø]+[^a-z ]*[nηпи]+s?([^a-z]|$)|(^|[^a-z])[t7+тτ]+[^a-z ]*[rяг]+[^a-z ]*[a4@аɑα]+[^a-z ]*[nηпи]+[^a-z ]*[yуүγ]+s?([^a-z]|$)|(^|[^a-z])[dԁ]+[^a-z ]*[yуүγ]+[^a-z ]*[kκк]+[^a-z ]*[e3еёε€]+s?([^a-z]|$)|(^|[^a-z])[b8вß]+[^a-z ]*[e3еёε€]+[^a-z ]*[a4@аɑα]+[^a-z ]*[nηпи]+[^a-z ]*[e3еёε€]+[^a-z ]*[rяг]+s?([^a-z]|$)|(^|[^a-z])[nηпи]+[^a-z ]*[e3еёε€]+[^a-z ]*[g96ɡ]+[^a-z ]*[rяг]+[^a-z ]*[o0оοσø]+s?([^a-z]|$)|(^|[^a-z])[rяг]+[^a-z ]*[e3еёε€]+[^a-z ]*[t7+тτ]+[^a-z ]*[a4@аɑα]+[^a-z ]*[rяг]+[^a-z ]*[dԁ]+[^a-z ]*[e3еёε€]+[^a-z ]*[dԁ]+s?([^a-z]|$)|[l1|iӏ]+[^a-z]*[o0оοσø]+[^a-z]*[l1|iӏ]+[^a-z]*[i1!|lіїıι¡í]+|[s5$ѕ§]+[^a-z]*[hһ#]+[^a-z]*[o0оοσø]+[^a-z]*[t7+тτ]+[^a-z]*[a4@аɑα]+|[jј]+[^a-z]*[a4@аɑα]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[l1|iӏ]+[^a-z]*[b8вß]+[^a-z]*[a4@аɑα]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[t7+тτ]+|[pрρ]+[^a-z]*[e3еёε€]+[^a-z]*[dԁ]+[^a-z]*[o0оοσø]+|[pрρ]+[^a-z]*[a4@аɑα]+[^a-z]*[e3еёε€]+[^a-z]*[dԁ]+[^a-z]*[o0оοσø]+|(^|[^a-z])[uυµцv]+[^a-z ]*[nηпи]+[^a-z ]*[dԁ]+[^a-z ]*[e3еёε€]+[^a-z ]*[rяг]+[^a-z ]*[a4@аɑα]+[^a-z ]*[g96ɡ]+[^a-z ]*[e3еёε€]+s?([^a-z]|$)|(^|[^a-z])[pрρ]+[^a-z ]*[rяг]+[^a-z ]*[e3еёε€]+[^a-z ]*[t7+тτ]+[^a-z ]*[e3еёε€]+[^a-z ]*[nηпи]+s?([^a-z]|$)|[kκк]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[l1|iӏ]+[^a-z]*[yуүγ]+[^a-z]*[o0оοσø]+[^a-z]*[uυµцv]+[^a-z]*[rяг]+[^a-z]*[s5$ѕ§]+[^a-z]*[e3еёε€]+[^a-z]*[l1|iӏ]+[^a-z]*[fƒ]+|[kκк]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[l1|iӏ]+[^a-z]*[uυµцv]+[^a-z]*[rяг]+[^a-z]*[s5$ѕ§]+[^a-z]*[e3еёε€]+[^a-z]*[l1|iӏ]+[^a-z]*[fƒ]+|(^|[^a-z])[kκк]+[^a-z ]*[yуүγ]+[^a-z ]*[s5$ѕ§]+s?([^a-z]|$)).*');
+    }
+
+    function Bag(Value, Most) {
+      return Value is list && Value.size() <= Most && Value.toSet().size() == Value.size();
+    }
+
+    function Fresh(Data, Limit) {
+      return Exactly(Data, ['Author', 'Text', 'Files', 'Reply', 'At', 'Edited', 'Deleted', 'Reactions', 'Touched'])
+        && Data.Touched == null
+        && Data.Author == Me()
+        && Sized(Data.Text, 0, Limit)
+        && Decent(Data.Text)
+        && Bag(Data.Files, 10)
+        && (Data.Text.size() > 0 || Data.Files.size() > 0)
+        && Optional(Data.Reply, 64)
+        && Data.At == request.time
+        && Data.Edited == null
+        && Data.Deleted == false
+        && Data.Reactions is map
+        && Data.Reactions.size() == 0;
+    }
+
+    function Edit(Limit) {
+      return resource.data.Author == Me()
+        && resource.data.Deleted == false
+        && Changed().hasOnly(['Text', 'Edited'])
+        && Sized(request.resource.data.Text, 0, Limit)
+        && Decent(request.resource.data.Text)
+        && (request.resource.data.Text.size() > 0 || resource.data.Files.size() > 0)
+        && request.resource.data.Edited == request.time;
+    }
+
+    function Erase() {
+      return resource.data.Deleted == false
+        && Changed().hasOnly(['Text', 'Files', 'Deleted', 'Reactions'])
+        && request.resource.data.Deleted == true
+        && request.resource.data.Text == ''
+        && request.resource.data.Files.size() == 0
+        && request.resource.data.Reactions.size() == 0;
+    }
+
+    function Toggled(Was, Now) {
+      return (!(request.auth.uid in Was) && Now == Was.concat([request.auth.uid]))
+        || (request.auth.uid in Was && Now == Was.removeAll([request.auth.uid]));
+    }
+
+    function React() {
+      let Old = resource.data.Reactions;
+      let New = request.resource.data.Reactions;
+      let Key = request.resource.data.Touched;
+      return resource.data.Deleted == false
+        && Changed().hasOnly(['Reactions', 'Touched'])
+        && New is map
+        && New.size() <= 20
+        && Key is string
+        && Key.size() >= 1
+        && Key.size() <= 16
+        && New.diff(Old).affectedKeys().size() == 1
+        && New.diff(Old).affectedKeys().hasOnly([Key])
+        && New.get(Key, []) is list
+        && Toggled(Old.get(Key, []), New.get(Key, []));
+    }
+
+    function Level(Rank) {
+      return Rank == 'Owner' ? 4 : (Rank == 'Admin' ? 3 : (Rank == 'Mod' ? 2 : (Rank == 'Member' ? 1 : 0)));
+    }
+
+    function Power(Server) {
+      return exists(/databases/$(database)/documents/Servers/$(Server)/Members/$(request.auth.uid))
+        ? Level(get(/databases/$(database)/documents/Servers/$(Server)/Members/$(request.auth.uid)).data.Rank)
+        : 0;
+    }
+
+    function Blocked(User) {
+      return exists(/databases/$(database)/documents/Users/$(User)/Blocks/$(request.auth.uid));
+    }
+
+    function Other(Members) {
+      return Members[0] == request.auth.uid ? Members[1] : Members[0];
+    }
+
+    function DirectId(Members) {
+      return Members[0] < Members[1]
+        ? 'Direct_' + Members[0] + '_' + Members[1]
+        : 'Direct_' + Members[1] + '_' + Members[0];
+    }
+
+    function Visible(Scope) {
+      return Scope == 'Public'
+        || Scope == 'Chat/General'
+        || (Scope.matches('Chat/[A-Za-z0-9_]+')
+            && request.auth.uid in get(/databases/$(database)/documents/Chats/$(Scope.split('/')[1])).data.Members)
+        || (Scope.matches('Server/[A-Za-z0-9]+')
+            && exists(/databases/$(database)/documents/Servers/$(Scope.split('/')[1])/Members/$(request.auth.uid)));
+    }
+
+    match /Admins/{User} {
+      allow read: if Signed();
+      allow write: if false;
+    }
+
+    match /Banned/{Hash} {
+      allow read: if Signed();
+      allow create: if Admin()
+        && Hash.matches('[0-9a-f]{16}')
+        && Exactly(request.resource.data, ['At', 'By'])
+        && request.resource.data.At == request.time
+        && request.resource.data.By == Me();
+      allow delete: if Admin();
+      allow update: if false;
+    }
+
+    function Profile(Data) {
+      return Exactly(Data, ['Handle', 'Name', 'Bio', 'Avatar', 'Created'])
+        && Data.Handle is string
+        && Data.Handle.matches('[a-z0-9_]{3,20}')
+        && Sized(Data.Name, 1, 40)
+        && Sized(Data.Bio, 0, 300)
+        && Decent(Data.Handle)
+        && Decent(Data.Name)
+        && Decent(Data.Bio)
+        && Optional(Data.Avatar, 64);
+    }
+
+    match /Users/{User} {
+      allow read: if Signed();
+      allow create: if Signed()
+        && Me() == User
+        && Profile(request.resource.data)
+        && request.resource.data.Created == request.time
+        && getAfter(/databases/$(database)/documents/Handles/$(request.resource.data.Handle)).data.Uid == User;
+      allow update: if Signed()
+        && Me() == User
+        && Profile(request.resource.data)
+        && request.resource.data.Created == resource.data.Created
+        && (request.resource.data.Handle == resource.data.Handle
+            || getAfter(/databases/$(database)/documents/Handles/$(request.resource.data.Handle)).data.Uid == User);
+      allow delete: if false;
+
+      match /Terms/{Version} {
+        allow read: if Signed() && Me() == User;
+        allow create: if Signed()
+          && Me() == User
+          && Version.matches('[0-9]{2}[.][0-9]{2}[.][0-9]+')
+          && Exactly(request.resource.data, ['Version', 'At'])
+          && request.resource.data.Version == Version
+          && request.resource.data.At == request.time;
+        allow update, delete: if false;
+      }
+
+      match /Joined/{Server} {
+        allow read, delete: if Signed() && Me() == User;
+        allow create, update: if Signed()
+          && Me() == User
+          && Exactly(request.resource.data, ['At'])
+          && request.resource.data.At == request.time
+          && existsAfter(/databases/$(database)/documents/Servers/$(Server)/Members/$(User));
+      }
+
+      match /Blocks/{Other} {
+        allow read, delete: if Signed() && Me() == User;
+        allow create: if Signed()
+          && Me() == User
+          && Other != User
+          && Exactly(request.resource.data, ['At'])
+          && request.resource.data.At == request.time;
+        allow update: if false;
+      }
+
+      match /Contacts/{Other} {
+        allow read, delete: if Signed() && Me() == User;
+        allow create: if Signed()
+          && Me() == User
+          && Other != User
+          && exists(/databases/$(database)/documents/Users/$(Other))
+          && Exactly(request.resource.data, ['Nick', 'Note', 'At'])
+          && Sized(request.resource.data.Nick, 0, 40)
+          && Sized(request.resource.data.Note, 0, 300)
+          && request.resource.data.At == request.time;
+        allow update: if Signed()
+          && Me() == User
+          && Changed().hasOnly(['Nick', 'Note'])
+          && Sized(request.resource.data.Nick, 0, 40)
+          && Sized(request.resource.data.Note, 0, 300);
+      }
+    }
+
+    match /Presence/{User} {
+      allow read: if Signed();
+      allow create, update: if Signed()
+        && Me() == User
+        && Exactly(request.resource.data, ['At'])
+        && request.resource.data.At == request.time;
+      allow delete: if false;
+    }
+
+    match /Handles/{Handle} {
+      allow get: if Signed();
+      allow list: if false;
+      allow create: if Signed()
+        && Handle.matches('[a-z0-9_]{3,20}')
+        && Exactly(request.resource.data, ['Uid'])
+        && request.resource.data.Uid == Me()
+        && getAfter(/databases/$(database)/documents/Users/$(request.auth.uid)).data.Handle == Handle;
+      allow update: if false;
+      allow delete: if Signed()
+        && resource.data.Uid == Me()
+        && getAfter(/databases/$(database)/documents/Users/$(request.auth.uid)).data.Handle != Handle;
+    }
+
+    function Lobby(Id, Data) {
+      return Id == 'General'
+        && Data.Kind == 'General'
+        && Data.Members == []
+        && Data.Owner == null
+        && Data.Name == 'Sup General'
+        && Data.Emoji == '👋';
+    }
+
+    function NewChat(Id, Data) {
+      return Exactly(Data, ['Kind', 'Members', 'Owner', 'Name', 'Emoji', 'Created', 'Updated', 'Last'])
+        && Data.Created == request.time
+        && Data.Updated == request.time
+        && Data.Last == null
+        && (Lobby(Id, Data)
+          || (Id != 'General'
+        && Data.Emoji == null
+        && Bag(Data.Members, 25)
+        && request.auth.uid in Data.Members
+        && ((Data.Kind == 'Direct'
+              && Data.Members.size() == 2
+              && Data.Owner == null
+              && Data.Name == null
+              && Id == DirectId(Data.Members)
+              && exists(/databases/$(database)/documents/Users/$(Other(Data.Members)))
+              && !Blocked(Other(Data.Members)))
+          || (Data.Kind == 'Group'
+              && Data.Members.size() >= 1
+              && Data.Owner == Me()
+              && Sized(Data.Name, 1, 60)
+              && Decent(Data.Name)))));
+    }
+
+    function Manage() {
+      return resource.data.Kind == 'Group'
+        && resource.data.Owner == Me()
+        && Changed().hasOnly(['Name', 'Members', 'Owner', 'Emoji'])
+        && Sized(request.resource.data.Name, 1, 60)
+        && Decent(request.resource.data.Name)
+        && (Optional(request.resource.data.get('Emoji', null), 16) || request.resource.data.Emoji.matches('[A-Za-z0-9]{20}'))
+        && Bag(request.resource.data.Members, 25)
+        && request.resource.data.Members.size() >= 1
+        && request.resource.data.Owner in request.resource.data.Members;
+    }
+
+    function Leave() {
+      return resource.data.Kind == 'Group'
+        && resource.data.Owner != Me()
+        && Changed().hasOnly(['Members'])
+        && request.resource.data.Members == resource.data.Members.removeAll([request.auth.uid]);
+    }
+
+    match /Chats/{Chat} {
+      function Room() {
+        return get(/databases/$(database)/documents/Chats/$(Chat)).data;
+      }
+
+      function Inside() {
+        return Chat == 'General' || request.auth.uid in Room().Members;
+      }
+
+      function Reachable() {
+        return Chat == 'General' || Room().Kind == 'Group' || !Blocked(Other(Room().Members));
+      }
+
+      function Bump() {
+        return Changed().hasOnly(['Updated', 'Last'])
+          && request.resource.data.Updated == request.time
+          && request.resource.data.Last is string
+          && getAfter(/databases/$(database)/documents/Chats/$(Chat)/Messages/$(request.resource.data.Last)).data.Author == Me()
+          && getAfter(/databases/$(database)/documents/Chats/$(Chat)/Messages/$(request.resource.data.Last)).data.At == request.time;
+      }
+
+      allow read: if Signed() && (Chat == 'General' || request.auth.uid in resource.data.Members);
+      allow create: if Signed() && NewChat(Chat, request.resource.data);
+      allow update: if Signed() && ((Chat == 'General' && Bump()) || (Chat != 'General' && request.auth.uid in resource.data.Members && (Bump() || Manage() || Leave())));
+      allow delete: if false;
+
+      match /Messages/{Message} {
+        allow read: if Signed() && Inside();
+        allow create: if Signed() && Inside() && Reachable() && Fresh(request.resource.data, 4000);
+        allow update: if Signed()
+          && Inside()
+          && ((Edit(4000) && request.time < resource.data.At + duration.value(15, 'm'))
+              || (Erase() && ((resource.data.Author == Me() && request.time < resource.data.At + duration.value(60, 'h'))
+                              || (Room().Kind == 'Group' && Room().Owner == Me())
+                              || (Chat == 'General' && Admin())))
+              || React());
+        allow delete: if false;
+      }
+
+      match /Reads/{User} {
+        allow read: if Signed() && Inside();
+        allow create, update: if Signed()
+          && Me() == User
+          && Inside()
+          && Exactly(request.resource.data, ['At'])
+          && request.resource.data.At == request.time;
+        allow delete: if false;
+      }
+
+      match /Sups/{Sup} {
+        function Door() {
+          return /databases/$(database)/documents/Chats/$(Chat)/Sups/$(Sup);
+        }
+
+        function Glance() {
+          return resource.data.Author != Me()
+            && Changed().hasOnly(['Opened'])
+            && !(Me() in resource.data.Opened)
+            && request.resource.data.Opened == resource.data.Opened.concat([Me()]);
+        }
+
+        function Finished(Data) {
+          return Data.Author != Me()
+            && Me() in Data.Opened
+            && Room().Members.removeAll([Data.Author]).hasOnly(Data.Opened);
+        }
+
+        allow read: if Signed() && Inside();
+        allow create: if Signed()
+          && Chat != 'General'
+          && Inside()
+          && Reachable()
+          && Exactly(request.resource.data, ['Author', 'Caption', 'At', 'Opened', 'Size'])
+          && request.resource.data.Author == Me()
+          && Sized(request.resource.data.Caption, 0, 120)
+          && request.resource.data.At == request.time
+          && request.resource.data.Opened is list
+          && request.resource.data.Opened.size() == 0
+          && request.resource.data.Size is int
+          && request.resource.data.Size >= 200
+          && request.resource.data.Size <= 300000;
+        allow update: if Signed() && Inside() && Glance();
+        allow delete: if Signed() && Inside() && (resource.data.Author == Me() || Finished(resource.data));
+
+        match /Body/{Part} {
+          allow read: if Signed() && Inside();
+          allow create: if Signed()
+            && Inside()
+            && Part == 'Image'
+            && Exactly(request.resource.data, ['Image'])
+            && Sized(request.resource.data.Image, 200, 300000)
+            && getAfter(Door()).data.Author == Me()
+            && getAfter(Door()).data.Size == request.resource.data.Image.size();
+          allow update: if false;
+          allow delete: if Signed() && Inside() && (get(Door()).data.Author == Me() || Finished(get(Door()).data));
+        }
+      }
+    }
+
+    function ServerShape(Data) {
+      return Exactly(Data, ['Name', 'Owner', 'Icon', 'Public', 'About', 'Created'])
+        && Sized(Data.Name, 1, 60)
+        && Optional(Data.Icon, 64)
+        && Data.Public is bool
+        && Sized(Data.About, 0, 500);
+    }
+
+    function Invited(Server, Code) {
+      return exists(/databases/$(database)/documents/Invites/$(Code))
+        && get(/databases/$(database)/documents/Invites/$(Code)).data.Server == Server
+        && get(/databases/$(database)/documents/Invites/$(Code)).data.Expires > request.time;
+    }
+
+    match /Servers/{Server} {
+      function Home() {
+        return /databases/$(database)/documents/Servers/$(Server);
+      }
+
+      function Seat(User) {
+        return /databases/$(database)/documents/Servers/$(Server)/Members/$(User);
+      }
+
+      allow read: if Signed() && (resource.data.Public == true || Power(Server) >= 1);
+      allow create: if Signed()
+        && ServerShape(request.resource.data)
+        && request.resource.data.Owner == Me()
+        && request.resource.data.Created == request.time
+        && getAfter(Seat(request.auth.uid)).data.Rank == 'Owner';
+      allow update: if Signed()
+        && ServerShape(request.resource.data)
+        && request.resource.data.Created == resource.data.Created
+        && ((Power(Server) >= 3 && request.resource.data.Owner == resource.data.Owner)
+            || (resource.data.Owner == Me()
+                && request.resource.data.Owner != Me()
+                && getAfter(Seat(request.resource.data.Owner)).data.Rank == 'Owner'
+                && getAfter(Seat(request.auth.uid)).data.Rank == 'Admin'));
+      allow delete: if Signed() && resource.data.Owner == Me();
+
+      match /Members/{User} {
+        function Seated(Data) {
+          return Exactly(Data, ['Rank', 'Joined', 'Nick', 'Invite'])
+            && Level(Data.Rank) > 0
+            && Optional(Data.Nick, 32)
+            && (Data.Invite == null || (Data.Invite is string && Data.Invite.size() <= 32));
+        }
+
+        allow read: if Signed() && Power(Server) >= 1;
+        allow create: if Signed()
+          && User == Me()
+          && Seated(request.resource.data)
+          && request.resource.data.Joined == request.time
+          && request.resource.data.Nick == null
+          && ((request.resource.data.Rank == 'Owner'
+                && request.resource.data.Invite == null
+                && !exists(Home())
+                && getAfter(Home()).data.Owner == Me())
+            || (request.resource.data.Rank == 'Member'
+                && !exists(/databases/$(database)/documents/Servers/$(Server)/Bans/$(request.auth.uid))
+                && (get(Home()).data.Public == true
+                    || (request.resource.data.Invite is string && Invited(Server, request.resource.data.Invite)))));
+        allow update: if Signed()
+          && Seated(request.resource.data)
+          && Changed().hasOnly(['Nick', 'Rank'])
+          && ((User == Me() && request.resource.data.Rank == resource.data.Rank)
+            || (User != Me()
+                && Power(Server) >= 3
+                && request.resource.data.Rank != 'Owner'
+                && Level(resource.data.Rank) < Power(Server)
+                && Level(request.resource.data.Rank) < Power(Server)
+                && request.resource.data.Nick == resource.data.Nick)
+            || (User != Me()
+                && request.resource.data.Rank == 'Owner'
+                && get(Home()).data.Owner == Me()
+                && getAfter(Home()).data.Owner == User)
+            || (User == Me()
+                && resource.data.Rank == 'Owner'
+                && request.resource.data.Rank == 'Admin'
+                && getAfter(Home()).data.Owner != Me()));
+        allow delete: if Signed()
+          && ((User == Me() && resource.data.Rank != 'Owner')
+            || (User == Me() && resource.data.Rank == 'Owner' && !existsAfter(Home()))
+            || (User != Me() && Power(Server) >= 2 && Level(resource.data.Rank) < Power(Server)));
+      }
+
+      match /Bans/{User} {
+        allow read: if Signed() && Power(Server) >= 2;
+        allow create: if Signed()
+          && Power(Server) >= 3
+          && User != Me()
+          && Exactly(request.resource.data, ['By', 'At', 'Reason'])
+          && request.resource.data.By == Me()
+          && request.resource.data.At == request.time
+          && Sized(request.resource.data.Reason, 0, 500)
+          && (!exists(Seat(User)) || Level(get(Seat(User)).data.Rank) < Power(Server));
+        allow update: if false;
+        allow delete: if Signed() && Power(Server) >= 3;
+      }
+
+      match /Channels/{Channel} {
+        function Lane(Data) {
+          return Exactly(Data, ['Name', 'Kind', 'Topic', 'Position', 'Created'])
+            && Data.Name is string
+            && Data.Name.matches('[a-z0-9-]{1,40}')
+            && Data.Kind in ['Text', 'Board']
+            && Sized(Data.Topic, 0, 200)
+            && Data.Position is int
+            && Data.Position >= 0
+            && Data.Position <= 1000;
+        }
+
+        function Kind() {
+          return get(/databases/$(database)/documents/Servers/$(Server)/Channels/$(Channel)).data.Kind;
+        }
+
+        function Limit() {
+          return Kind() == 'Board' ? 20000 : 4000;
+        }
+
+        allow read: if Signed() && Power(Server) >= 1;
+        allow create: if Signed()
+          && Power(Server) >= 3
+          && Lane(request.resource.data)
+          && request.resource.data.Created == request.time;
+        allow update: if Signed()
+          && Power(Server) >= 3
+          && Lane(request.resource.data)
+          && request.resource.data.Created == resource.data.Created;
+        allow delete: if Signed() && Power(Server) >= 3;
+
+        match /Messages/{Message} {
+          allow read: if Signed() && Power(Server) >= 1;
+          allow create: if Signed()
+            && Power(Server) >= (Kind() == 'Board' ? 3 : 1)
+            && Fresh(request.resource.data, Limit());
+          allow update: if Signed()
+            && Power(Server) >= 1
+            && (Edit(Limit())
+                || (Erase() && (resource.data.Author == Me() || Power(Server) >= 2))
+                || React());
+          allow delete: if false;
+
+          match /Comments/{Comment} {
+            function Parent() {
+              return get(/databases/$(database)/documents/Servers/$(Server)/Channels/$(Channel)/Messages/$(Message)).data;
+            }
+
+            allow read: if Signed() && Power(Server) >= 1;
+            allow create: if Signed()
+              && Power(Server) >= 1
+              && Parent().Deleted == false
+              && Fresh(request.resource.data, 2000);
+            allow update: if Signed()
+              && Power(Server) >= 1
+              && (Edit(2000)
+                  || (Erase() && (resource.data.Author == Me() || Power(Server) >= 2))
+                  || React());
+            allow delete: if false;
+          }
+        }
+      }
+    }
+
+    match /Invites/{Code} {
+      allow get: if Signed();
+      allow list: if Signed() && Power(resource.data.Server) >= 2;
+      allow create: if Signed()
+        && Code.matches('[A-Za-z0-9]{8,32}')
+        && Exactly(request.resource.data, ['Server', 'By', 'Created', 'Expires'])
+        && request.resource.data.Server is string
+        && Power(request.resource.data.Server) >= 2
+        && request.resource.data.By == Me()
+        && request.resource.data.Created == request.time
+        && request.resource.data.Expires is timestamp
+        && request.resource.data.Expires > request.time
+        && request.resource.data.Expires < request.time + duration.value(31, 'd');
+      allow update: if false;
+      allow delete: if Signed() && (resource.data.By == Me() || Power(resource.data.Server) >= 3);
+    }
+
+    function Notice(Data) {
+      return Exactly(Data, ['Author', 'Title', 'Text', 'Files', 'At', 'Edited', 'Deleted', 'Pinned', 'Reactions', 'Touched'])
+        && Sized(Data.Title, 1, 150)
+        && Sized(Data.Text, 0, 20000)
+        && Bag(Data.Files, 10)
+        && (Data.Text.size() > 0 || Data.Files.size() > 0)
+        && Data.Pinned is bool;
+    }
+
+    function ErasePost() {
+      return resource.data.Deleted == false
+        && Changed().hasOnly(['Title', 'Text', 'Files', 'Deleted', 'Pinned', 'Reactions'])
+        && request.resource.data.Deleted == true
+        && request.resource.data.Title == ''
+        && request.resource.data.Text == ''
+        && request.resource.data.Files.size() == 0
+        && request.resource.data.Pinned == false
+        && request.resource.data.Reactions.size() == 0;
+    }
+
+    match /Board/{Post} {
+      allow read: if Signed();
+      allow create: if Admin()
+        && Notice(request.resource.data)
+        && request.resource.data.Author == Me()
+        && request.resource.data.At == request.time
+        && request.resource.data.Edited == null
+        && request.resource.data.Deleted == false
+        && request.resource.data.Pinned == false
+        && request.resource.data.Reactions.size() == 0
+        && request.resource.data.Touched == null;
+      allow update: if Signed()
+        && ((Admin()
+              && resource.data.Deleted == false
+              && Notice(request.resource.data)
+              && Changed().hasOnly(['Title', 'Text', 'Files', 'Edited'])
+              && request.resource.data.Edited == request.time)
+          || (Admin() && resource.data.Deleted == false && Changed().hasOnly(['Pinned']) && request.resource.data.Pinned is bool)
+          || (Admin() && ErasePost())
+          || React());
+      allow delete: if false;
+
+      match /Comments/{Comment} {
+        allow read: if Signed();
+        allow create: if Signed()
+          && get(/databases/$(database)/documents/Board/$(Post)).data.Deleted == false
+          && Fresh(request.resource.data, 2000);
+        allow update: if Signed()
+          && (Edit(2000) || (Erase() && (resource.data.Author == Me() || Admin())) || React());
+        allow delete: if false;
+      }
+    }
+
+    function Story(Data) {
+      return Exactly(Data, ['Author', 'Title', 'Subtitle', 'Body', 'Cover', 'Tags', 'State', 'Created', 'Published', 'Edited', 'Deleted', 'Reactions', 'Touched'])
+        && Sized(Data.Title, 1, 150)
+        && Sized(Data.Subtitle, 0, 300)
+        && Sized(Data.Body, 0, 100000)
+        && Optional(Data.Cover, 64)
+        && Bag(Data.Tags, 5)
+        && Data.State in ['Draft', 'Published'];
+    }
+
+    function EraseArticle() {
+      return resource.data.Deleted == false
+        && Changed().hasOnly(['Title', 'Subtitle', 'Body', 'Cover', 'Tags', 'Deleted', 'Reactions'])
+        && request.resource.data.Deleted == true
+        && request.resource.data.Title == ''
+        && request.resource.data.Subtitle == ''
+        && request.resource.data.Body == ''
+        && request.resource.data.Cover == null
+        && request.resource.data.Tags.size() == 0
+        && request.resource.data.Reactions.size() == 0;
+    }
+
+    match /Articles/{Article} {
+      function Piece() {
+        return get(/databases/$(database)/documents/Articles/$(Article)).data;
+      }
+
+      allow read: if Signed() && (resource.data.State == 'Published' || resource.data.Author == Me());
+      allow create: if Signed()
+        && Story(request.resource.data)
+        && request.resource.data.Author == Me()
+        && request.resource.data.Created == request.time
+        && request.resource.data.Edited == null
+        && request.resource.data.Deleted == false
+        && request.resource.data.Reactions.size() == 0
+        && request.resource.data.Touched == null
+        && (request.resource.data.State == 'Draft'
+            ? request.resource.data.Published == null
+            : request.resource.data.Published == request.time);
+      allow update: if Signed()
+        && ((resource.data.Author == Me()
+              && resource.data.Deleted == false
+              && Story(request.resource.data)
+              && Changed().hasOnly(['Title', 'Subtitle', 'Body', 'Cover', 'Tags', 'State', 'Published', 'Edited'])
+              && request.resource.data.Edited == request.time
+              && (request.resource.data.State == resource.data.State
+                  ? request.resource.data.Published == resource.data.Published
+                  : (request.resource.data.State == 'Published'
+                      ? request.resource.data.Published == request.time
+                      : request.resource.data.Published == null)))
+          || ((resource.data.Author == Me() || Admin()) && EraseArticle())
+          || (resource.data.State == 'Published' && React()));
+      allow delete: if false;
+
+      match /Comments/{Comment} {
+        allow read: if Signed() && (Piece().State == 'Published' || Piece().Author == Me());
+        allow create: if Signed()
+          && Piece().State == 'Published'
+          && Piece().Deleted == false
+          && Fresh(request.resource.data, 2000);
+        allow update: if Signed()
+          && (Edit(2000)
+              || (Erase() && (resource.data.Author == Me() || Piece().Author == Me() || Admin()))
+              || React());
+        allow delete: if false;
+      }
+    }
+
+    function Hall(Data) {
+      return Exactly(Data, ['Name', 'About', 'Categories', 'Mods', 'Created'])
+        && Sized(Data.Name, 1, 60)
+        && Sized(Data.About, 0, 500)
+        && Bag(Data.Categories, 20)
+        && Data.Categories.size() >= 1
+        && Bag(Data.Mods, 50);
+    }
+
+    function EraseThread() {
+      return resource.data.Deleted == false
+        && Changed().hasOnly(['Title', 'Text', 'Tags', 'Deleted', 'Pinned', 'Reactions'])
+        && request.resource.data.Deleted == true
+        && request.resource.data.Title == ''
+        && request.resource.data.Text == ''
+        && request.resource.data.Tags.size() == 0
+        && request.resource.data.Pinned == false
+        && request.resource.data.Reactions.size() == 0;
+    }
+
+    match /Forums/{Forum} {
+      function Place() {
+        return get(/databases/$(database)/documents/Forums/$(Forum)).data;
+      }
+
+      function Moderator() {
+        return Admin() || request.auth.uid in Place().Mods;
+      }
+
+      function Topic(Data) {
+        return Exactly(Data, ['Author', 'Title', 'Text', 'Category', 'Tags', 'At', 'Updated', 'Edited', 'Deleted', 'Pinned', 'Locked', 'Replies', 'Last', 'Reactions', 'Touched'])
+          && Sized(Data.Title, 1, 150)
+          && Sized(Data.Text, 1, 20000)
+          && Data.Category in Place().Categories
+          && Bag(Data.Tags, 5)
+          && Data.Pinned is bool
+          && Data.Locked is bool
+          && Data.Replies is int;
+      }
+
+      allow read: if Signed();
+      allow create: if Admin() && Hall(request.resource.data) && request.resource.data.Created == request.time;
+      allow update: if Admin() && Hall(request.resource.data) && request.resource.data.Created == resource.data.Created;
+      allow delete: if false;
+
+      match /Threads/{Thread} {
+        function Current() {
+          return get(/databases/$(database)/documents/Forums/$(Forum)/Threads/$(Thread)).data;
+        }
+
+        function Answer() {
+          return getAfter(/databases/$(database)/documents/Forums/$(Forum)/Threads/$(Thread)/Replies/$(request.resource.data.Last)).data;
+        }
+
+        allow read: if Signed();
+        allow create: if Signed()
+          && Topic(request.resource.data)
+          && request.resource.data.Author == Me()
+          && request.resource.data.At == request.time
+          && request.resource.data.Updated == request.time
+          && request.resource.data.Edited == null
+          && request.resource.data.Deleted == false
+          && request.resource.data.Pinned == false
+          && request.resource.data.Locked == false
+          && request.resource.data.Replies == 0
+          && request.resource.data.Last == null
+          && request.resource.data.Reactions.size() == 0
+          && request.resource.data.Touched == null;
+        allow update: if Signed()
+          && ((resource.data.Author == Me()
+                && resource.data.Deleted == false
+                && Topic(request.resource.data)
+                && Changed().hasOnly(['Title', 'Text', 'Tags', 'Edited'])
+                && request.resource.data.Edited == request.time)
+            || (Moderator()
+                && resource.data.Deleted == false
+                && Topic(request.resource.data)
+                && Changed().hasOnly(['Pinned', 'Locked', 'Category']))
+            || ((resource.data.Author == Me() || Moderator()) && EraseThread())
+            || (resource.data.Deleted == false
+                && resource.data.Locked == false
+                && Changed().hasOnly(['Updated', 'Replies', 'Last'])
+                && request.resource.data.Updated == request.time
+                && request.resource.data.Replies == resource.data.Replies + 1
+                && request.resource.data.Last is string
+                && Answer().Author == Me()
+                && Answer().At == request.time)
+            || React());
+        allow delete: if false;
+
+        match /Replies/{Reply} {
+          allow read: if Signed();
+          allow create: if Signed()
+            && Current().Deleted == false
+            && Current().Locked == false
+            && Fresh(request.resource.data, 10000)
+            && getAfter(/databases/$(database)/documents/Forums/$(Forum)/Threads/$(Thread)).data.Last == Reply;
+          allow update: if Signed()
+            && (Edit(10000) || (Erase() && (resource.data.Author == Me() || Moderator())) || React());
+          allow delete: if false;
+        }
+      }
+    }
+
+    function Upload(Data) {
+      return Exactly(Data, ['Owner', 'Name', 'Type', 'Size', 'Chunks', 'Scope', 'Created'])
+        && Sized(Data.Name, 1, 120)
+        && Sized(Data.Type, 1, 100)
+        && Data.Size is int
+        && Data.Size >= 1
+        && Data.Size <= 4194304
+        && Data.Chunks is int
+        && Data.Chunks == math.ceil(Data.Size / 524288.0)
+        && Data.Scope is string;
+    }
+
+    match /Files/{File} {
+      function Sheet() {
+        return /databases/$(database)/documents/Files/$(File);
+      }
+
+      allow get: if Signed() && Visible(resource.data.Scope);
+      allow list: if Signed() && resource.data.Owner == Me();
+      allow create: if Signed()
+        && Upload(request.resource.data)
+        && request.resource.data.Owner == Me()
+        && request.resource.data.Created == request.time
+        && Visible(request.resource.data.Scope);
+      allow update: if false;
+      allow delete: if Signed() && resource.data.Owner == Me();
+
+      match /Chunks/{Index} {
+        allow read: if Signed() && Visible(get(Sheet()).data.Scope);
+        allow create: if Signed()
+          && getAfter(Sheet()).data.Owner == Me()
+          && Index.matches('[0-9]{1,2}')
+          && int(Index) < getAfter(Sheet()).data.Chunks
+          && Exactly(request.resource.data, ['Data'])
+          && request.resource.data.Data is string
+          && request.resource.data.Data.size() <= 699052;
+        allow update: if false;
+        allow delete: if Signed() && get(Sheet()).data.Owner == Me();
+      }
+    }
+  }
+}

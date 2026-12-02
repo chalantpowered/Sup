@@ -1,25 +1,48 @@
 # Gingerbread
 
-Project Gingerbread. Follows the shared conventions in `../CLAUDE.md`. This folder is the root of `chalantpowered/Zero`.
+Project Gingerbread. Follows the shared conventions in `../CLAUDE.md`. This folder is the root of the GitHub repo `chalantpowered/Sup`.
+
+The product is called **Sup** for now. The product name lives in one place, `Product` in `Config.js`. The release file is `Sup.html`, and the cover text, error messages and storage names all follow `Product`. Note that `Platform/Zero/` is the source folder from the shared conventions, not the product name.
 
 ## Layout
 
 - `Platform/Zero/` all source, flat:
-  - `Launcher.html` page and styles
-  - `Frontend.js` cover, progress bar, error card, journal, page handoff
+  - `Launcher.html` page and styles. Motion rules (durations as variables, the intro reveal, the bar dim) come first in the stylesheet, then layout, then modes
+  - `Sup.svg` default cover logo, the hand-drawn green Sup. A copy of the master with the viewBox trimmed to the artwork (480 700 1440 1000); the drawing itself is unchanged. `Icon.svg` is the same art cropped square for the tab icon. A release's `Brand.json` logo and favicon override both
+  - `Config.js` every setting, grouped, with `Motion` first (see the map below)
+  - `Motion.js` every fade and animation: intro timings, text swap, bar drawing, error dim, the dissolve veil
+  - `Intro.js` the intro: the Sup logo drawn live as a 3D extrusion on a canvas (about 7 KB of code, no video), plus the player for a release's video
+  - `Errors.js` error codes: which code, the detail text, the on-device log
   - `Backend.js` manifest, signature check, resumable download, checksum, offline store
-  - `Config.js` repo, mirrors, timeouts, progress phases, public key
-  - `Publish.js` writes and signs `Latest.json`
-  - `Bundle.js` inlines the scripts into one portable file
-- `Platform/Releases/YY/MM/N/` shipped builds, `Zero.html` lives here
+  - `Frontend.js` orchestration only: the cover's words and skin, the timeline, the handoff
+  - `Publish.js` writes and signs `Latest.json`, and a copy beside the release as `Signed.json`
+  - `Bundle.js` inlines the scripts and images into one portable file, and embeds the signed build the Launcher ships with (the `Shipped` version). It refuses to build if that build does not match its signed manifest
+  - `Model.js` Sup's data shapes, limits and ids (pure, shared by app and tests)
+  - `Firestore.rules` Sup's whole backend: every permission and invariant
+  - `Indexes.json` Firestore composite indexes
+  - `Cloud.js` every Sup operation (DMs, groups, servers, board, stacks, forums, files), written against a driver
+  - `Web.js` driver over the Firebase browser SDK; `Rest.js` driver over the Firestore REST API (tests, Node tools)
+  - The app (version 26.12.1), bundled into `Platform/Releases/26/12/1/Sup.html` by `Bundle.js`:
+    - `Shell.html` page, styles and script order; plain on purpose
+    - `Setup.js` the app's version, the opening marker key, and the Firebase config (`Firebase` is `null` until a project is chosen; `Emulator` is `{ Host, Auth, Firestore }` for local use)
+    - `Remote.js` picks the backend project: signed `Project.json` from the mirrors, the saved copy, or the built-in one
+    - `Link.js` loads the Firebase SDK from gstatic, password sign in, and hands out a `Web.js` driver
+    - `Mark.js` draws the Account screen's decoration: one wavy line in the intro's 3D style (green face, dark green extrusion, round caps) per corner, top left and bottom right, on transparent canvases sized by CSS and redrawn on resize
+    - `Dom.js` the element builder and small helpers (text only, no innerHTML)
+    - `Terms.js` the Terms Of Service text as data. `Terms.Sections(Limits, Version)` builds it from the real limits in `Model.js` (group size, file size, attachments, message length) and the app version, so the numbers it states cannot drift from what the rules enforce. It is a draft written to match what Sup actually does and has not been reviewed by a lawyer; it names no jurisdiction or contact address
+    - `Parts.js` shared pieces: message feed with edit, delete, reply, reactions, files and comments; reactions; file attach and download
+    - `Screens.js` every screen: Account (sign in and sign up), Profile, Sups, Chats and Chat (both `Messages.js`), Contacts (`Contacts.js`), Servers, Server, Channel, Board, Stacks, Article, Write, Forums, Forum, Thread, Me
+    - `App.js` boot, routing, sign in state, and the temporary R hotkey
+- `Firebase.json` Firebase CLI config (always pass `--config Firebase.json`)
+- `Platform/Releases/YY/MM/N/` shipped builds, `Sup.html` lives here
 - `Platform/SDK/` tests
 - `Platform/Dist/` bundled `Launcher.html`, ignored by git
-- `Latest.json` signed manifest of the newest release
+- `Latest.json` signed manifest of the newest release. Each release folder also has its own `Signed.json`, the same signed manifest, which the Launcher embeds as its shipped build
 - `Docs/Overview.md` the full manual
 
 ## Releases
 
-- Path is year, month, version: `Platform/Releases/26/11/1/Zero.html`.
+- Path is year, month, version: `Platform/Releases/26/12/1/Sup.html`.
 - Version counts within the month and restarts at 1 when the month changes. Next in November is `26/11/2`; December starts at `26/12/1`.
 - The year works the same way: January restarts at `27/01/1`.
 - Year and month are two digits (`26`, `11`). Version is a plain number (`1`, `2`, `10`).
@@ -27,16 +50,92 @@ Project Gingerbread. Follows the shared conventions in `../CLAUDE.md`. This fold
 
 ## Shipping a release
 
-1. Put the build in `Platform/Releases/YY/MM/N/Zero.html`.
-2. `node Platform/Zero/Publish.js Sign` rewrites and signs `Latest.json`.
-3. Commit and push. Launcher picks it up on its next start.
+1. Put the build in `Platform/Releases/YY/MM/N/Sup.html`.
+2. `node Platform/Zero/Publish.js Sign` rewrites and signs `Latest.json` and the release's own `Signed.json`.
+3. Commit and push. Launcher picks it up on its next start (a normal load, with the update screen).
+
+To ship a new Launcher with a newer build inside it: set `Shipped` in `Config.js` to that version, run `Sign` for it, then `node Platform/Zero/Bundle.js`. The bundle embeds the release matching `Shipped`, so `Shipped`, the release folder and its `Signed.json` must agree. A mismatch fails the build rather than shipping the wrong thing.
 
 The signing key is `~/.zero/Signing.json` (override with `ZEROKEY`). It never goes in the repo. The matching public key is `PublicKey` in `Config.js`. Losing the key means issuing a new one and re-shipping Launcher.
 
+## App look
+
+- The cards and panels follow REDLINE's menu: page `#0c0c0c`, panel `#161616` with a 22 px radius and 18 px padding (nested panels `#0f0f0f` with the faint top highlight), inputs `#0a0a0a` with a 1 px inset `#222` edge (`#3a3a3a` on focus) and a 12 px radius, small uppercase `#737373` captions, press-scale on buttons, and the rise-in entrance (`.55s cubic-bezier(.2,.8,.2,1)`). The accent is Sup green `#25D366`. Tokens are the `:root` variables at the top of `Shell.html`; the font is Geist when present, else the system font (no font file is shipped).
+- The Account screen opens on Sign Up. It is a centered card with Sign Up (left) and Sign In (right) tabs (a pill slides between them; the confirm box and an "I'm Not A Furry" checkbox, a joke that is not enforced or saved, fold away for Sign In; the error note folds open and shut; the button word crossfades between Sign In and Sign Up), no caption text and no version text, each box's placeholder naming its purpose (Username, Password, Confirm Password; `Bare: true` in `Parts.Field`), Enter submits, and Firebase errors are shown in plain words. Everything on this screen is in Pascal Case, messages included (`Friendly` in `Screens.js`). The checkbox line reads "I'm Not A Furry & Agree To TOS." with TOS an underlined button that opens the Terms Of Service modal (it fades in like everything else; Close, Esc and a click outside close it). Sign Up needs the box ticked ("Agree To The TOS To Create An Account."); on sign up the agreement is recorded on the server as `Users/{uid}/Terms/{version}` (`{ Version, At }`, written once by its owner, readable only by them, never changed or deleted; ops `Cloud.Agree` and `Cloud.Agreed`). It is written as soon as the new account signs in, before the profile step; signing in to an existing account records nothing. If the write fails the app says so and carries on. Text boxes have no edge, and the TOS line has no hover effect. Spacing is one rule: the card is a flex column with a 12 px gap, fields have no margin of their own, and a folded-away part also cancels its gap with `margin-top: -12px`, so the spacing is the same in every state. Two large wavy 3D lines, one top left and one bottom right, sit mostly off screen. Each one's visible part is limited to the space beside the card (50vw minus 230 px for the card minus a 32 px margin, at most 490 px), so neither overlaps the card, and they are hidden below 820 px wide. They fade in once drawn. The shape, wave count, amplitude, thickness and camera angle for each are constants at the top of `Mark.js` (`Kinds`, `Width`, `Gap`, `Layers`); the placement is `.Wave` in `Shell.html`. Each canvas is drawn at most 2400 px wide.
+
+Minimum size: below `Minimum` in `Setup.js` (480 wide or 520 high) the app fades out and "Screen Too Small." fades in, white and centered; it fades back when the window grows. It is pure CSS (`#Small` and the media query in `Shell.html`, 0.4 s), so the two numbers appear in both places and `Platform/SDK/Shell.js` checks that they agree. The 480 by 520 comes from the Account card (460 px wide, shrinking to fit, plus 24 px padding each side) and its height; change it when screens need more room.
+
+Motion: nothing in the app cuts. REDLINE's menu uses `transition: background .15s, color .15s, transform .1s` with `:active { transform: scale(.97) }` on buttons (primary buttons `transform .18s cubic-bezier(.4,0,.2,1), background .2s`, mode buttons `.3s`), inputs `box-shadow .15s`, and panels rising in with `opacity .3s ease, transform .55s cubic-bezier(.2,.8,.2,1)` after a .12 s delay (`rl-rise`: from opacity 0 and 16 px down). Ours keep the same curves and gestures but are quieter and snappier, in the feel of the launcher's error text swap (a short, clean crossfade with almost no movement): hover, colour and edge changes `.2s ease`, press in `.12s cubic-bezier(.4,0,.2,1)` to `scale(.98)`, release `.3s cubic-bezier(.22,1,.36,1)`, the button word crossfade `.22s`, tab pill `.3s`, folds `.32s` (fade `.22s`), entrance 6 px of movement over `.4s` with a `.3s` fade, waves fading in over `.9s`, the too-small message `.3s`. They are the variables `--Soft`, `--Press`, `--Release`, `--Ease` in `Shell.html`. Screen changes fade the page out for 180 ms (`Fade` in the boot script; `App.js` swaps only after it) and the next screen rises in. Anything that appears or disappears does it with a transition, including the error note, the confirm box, and the button word.
+
+## Building the app
+
+- Set `Version` in `Setup.js`, then `node Platform/Zero/Bundle.js App 26.12.1` writes `Platform/Releases/26/12/1/Sup.html` (it refuses if `Setup.js` disagrees with the version asked for).
+- Then `node Platform/Zero/Publish.js Sign`, then `node Platform/Zero/Bundle.js` to put the new build inside the Launcher if it is the `Shipped` version.
+- The app has no connection until `Firebase` in `Setup.js` holds a real project config, with Email/Password sign in enabled and `Firestore.rules` and `Indexes.json` deployed. Until then it opens to "Not connected" and the version.
+- Every backend operation has a screen: profile and handle, blocks, direct and group chats, servers with channels, ranks, nicknames, invites, bans and ownership, the admin board, stacks (drafts, publishing, tags), forums with categories and moderation, files, reactions, comments, edits and soft deletes. Rule refusals show in the status line.
+- Test the app (needs the emulator; it runs the real screens on a small fake DOM against the real `Cloud.js` and rules, no browser): `node --test --test-concurrency=1 Platform/SDK/App.js` inside the emulator command below, together with `Cloud.js` and `Backend.js`.
+- Not covered by tests: `Link.js` and `Web.js` against the real Firebase SDK, real Firebase Auth, and everything about how it looks.
+
+## Choosing the backend project
+
+The app starts on the project built into `Setup.js` (UniFi Switcher I, `unifiswitcheri`) and can be moved to any other project remotely, at any time, with no new release and no new Launcher.
+
+- `Platform/Zero/Projects.json` lists the Firebase web configs by name: `I`, `II`, `III`. Add a project by adding its web app config there.
+- `node Platform/Zero/Publish.js Project II` signs `Project.json` at the repo root (same key as releases) with the next serial. Commit and push it. The Launcher does not need to change.
+- On each start the app (`Remote.js`) fetches `Project.json` from the same mirrors as releases, waits at most `Wait` (3 s), verifies the signature, and uses it. It saves the last good one and uses that when offline. An older serial never replaces a newer one, and a forged, wrong-product or malformed file is ignored. With nothing saved and nothing reachable it uses the built-in project.
+- The move takes effect on the next start of the app. Accounts and data live in each project, so moving means people sign in again against the new project, and data does not carry over.
+- Me shows the backend in use and where it came from.
+- Each project must have Email/Password sign in enabled, a Firestore database, and the rules and indexes deployed (`firebase deploy --only firestore --project <id> --config Firebase.json`).
+- Test: `Platform/SDK/Remote.js` (no emulator needed).
+
+## Temporary
+
+Remove these before shipping for real.
+
+- R hotkey, replays the intro on the next reload by clearing `SupOpening`. In `Platform/Zero/Frontend.js`: the `Replay` variable, the `keydown` listener beside it, and the `!Replay` check in `Finale`. In `Platform/Zero/App.js`: the `keydown` listener in `Start`. Tests: the three R cases at the end of `Platform/SDK/Cover.js` and the R case in `Platform/SDK/App.js`.
+- D hotkey, toggles hardcoded demo data on Messages and Contacts (no database writes; ignored while typing in a field). On Messages it stays on Messages and shows five demo chats (two DMs, two GCs and a demo Sup General) with reactions, a reply, an edit and the people's bios; reacting, sending, editing and deleting work against an in-memory copy that is thrown away when D turns it off. Whole file `Platform/Zero/Demo.js` (a stand-in `Cloud`, names and an SVG picture), its `<script>` line in `Shell.html`, the `Ctx.Demo ? Demo.Wrap(Ctx) : Ctx` in `Chats`, `Chat` and `Contacts` in `Platform/Zero/Screens.js`, and the second `keydown` listener in `Start` in `Platform/Zero/App.js`. On Contacts it shows five demo contacts (two online, one nicknamed Jonny) and one blocked, and Online lists three people (Nova is online but not a contact). Tests: the D cases in `Platform/SDK/App.js` and `Demo` in its `Order` list.
+
+## Branding a release
+
+Look and tab metadata ship with a release, signed into `Latest.json`. Add `Brand.json` next to `Sup.html` in the release folder, with the logo and favicon files beside it:
+
+```
+{
+  "Title": "Sup",
+  "Keep": true,
+  "Cover": { "Mode": "Full", "Accent": "#25D366", "Left": "Sup {Version}", "Note": "© Chalant ARX", "Blank": 500, "Appear": 600, "Dim": 600, "Hold": 1000, "Linger": 1800, "Tail": 1000, "Dissolve": 700 },
+  "Logo": "Logo.svg",
+  "Favicon": "Favicon.png"
+}
+```
+
+- Every field is optional. No `Brand.json` means the built-in look, and a release without one clears whatever brand was saved.
+- `Cover.Mode` is `Full` (logo, bar, the corner texts, the timeline below), `Bar` (bar only, opens 250 ms after it is ready) or `Skip` (nothing visible, opens the moment it is ready; errors still show). Only `Full` plays the timeline.
+- `Cover.Blank` is the blank-black time, `Cover.Appear` the fade-in, `Cover.Dim` the error fade to gray, `Cover.Floor` the minimum time before a no-update start opens, `Cover.Hold`, `Cover.Linger` and `Cover.Tail` the real-update timeline, and `Cover.Dissolve` the fade into the release (0 means a hard cut). All are whole numbers from 0 to 10000. Any you leave out use the built-in value.
+- The bottom-left is one line, `Cover.Left` (default `Sup {Version}`). The bottom-right is `Cover.Note` (default `© Chalant ARX`). While an update downloads, the `{Version}` text fades to `(Updating)` and fades back to the new version when done.
+- `Title` and `Favicon` set the tab. `Keep` (default true) reapplies them after the release page opens, over the release's own.
+- Logo: svg, png, webp or jpg. Favicon: svg, png, webp or ico. 256 KB each. `Cover.Accent` is a hex colour; texts are 120 characters max.
+- `Publish.js Sign` hashes the assets and refuses anything invalid. Launcher verifies each hash, caches the brand, and shows it instantly on the next start.
+
+## Logo
+
+- The cover logo is `Platform/Zero/Sup.svg` and the tab icon is `Platform/Zero/Icon.svg`. Both are hand-made art, not rendered. To swap them, replace the files keeping the names (trim the viewBox to the artwork), then run `node Platform/Zero/Bundle.js`, which inlines PNG and SVG files into the bundled Launcher.
+- `Docs/Light.png` and `Docs/Dark.png` are the standard repo wordmarks from the Wordmark rules in `../CLAUDE.md`, rendered by the Logo project:
+
+```bash
+node ../Logo/Platform/Zero/Render.js Gingerbread
+```
+
 ## Commands
 
-- Test: `node --test Platform/SDK/Backend.js`
+- Test the launcher: `node --test Platform/SDK/Backend.js Platform/SDK/Cover.js Platform/SDK/Bundle.js` (`Cover.js` plays the whole cover, timeline and every error against a fake clock, so no browser is needed)
+- Test the Sup backend (needs Java 21, installed keg-only at `/opt/homebrew/opt/openjdk@21`):
+
+```bash
+JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH firebase emulators:exec --only firestore --project demo-sup --config Firebase.json "node --test --test-concurrency=1 Platform/SDK/Cloud.js Platform/SDK/Backend.js Platform/SDK/App.js"
+```
 - Bundle: `node Platform/Zero/Bundle.js` writes `Platform/Dist/Launcher.html`
+- Beta: `node Platform/Zero/Bundle.js Beta` writes `Platform/Dist/Beta.html`: the Launcher with the current app built from `Shell.html` embedded and signed (key at `~/.zero/Signing.json` or `ZEROKEY`). It never touches Git: the launcher's `Source.Hosts` and the app's `Setup.Source.Hosts` are emptied, the app's remote project picker (`Pick` in `Shell.html`, removed by `Bundle.Detach`) is gone so it uses the built-in Firebase config, and its saved build lives in its own IndexedDB (`SupBeta` plus the first 12 hex of the build's SHA-256), so every Beta opens its own build. R and D work after the hand-off (the app registers its own). The build fails if any Git host is left in it.
 
 ## Launcher rules
 
@@ -44,6 +143,106 @@ The signing key is `~/.zero/Signing.json` (override with `ZEROKEY`). It never go
 - The manifest is never older than the saved copy. No rollbacks.
 - Progress is real. The bar moves only on actual phase or byte progress and never goes backwards.
 - Nothing is saved to the offline store until it passes verification.
+- A verified saved copy always beats an error: offline, forged manifest, or a failed new release all open it.
+
+## Config map
+
+Every key is one Pascal word, grouped by what it controls. Groups are in priority order in `Config.js`.
+
+| Group | Keys | Controls |
+| --- | --- | --- |
+| `Motion` | `Blank`, `Appear`, `Fade`, `Dim`, `Ramp`, `Hold`, `Linger`, `Tail`, `Dissolve`, `Floor` | every fade and animation, in ms (see below) |
+| `Intro` | `Key`, `Wait` | the on-device marker for which opening has played, and how long a remote video may take to start (ms) |
+| top level | `Product`, `Shipped` | the name, and the version of the build embedded in the Launcher |
+| `Source` | `Repo`, `Branch`, `Manifest`, `Hosts`, `Key` | where releases come from and the public key that signs them |
+| `Net` | `Rounds`, `Backoff`, `Check`, `Connect`, `Stall`, `Asset`, `Reel`, `Watchdog`, `Limit` | retries and timeouts in ms, and the largest allowed release |
+| `Phases` | `Check`, `Download`, `Verify`, `Save` | how the bar's 0 to 99% is split |
+| `Store` | `Database`, `Table`, `Build`, `Brand` | names inside the on-device IndexedDB |
+| `Page` | `Handoff`, `Chunk` | the handoff key and the page write size |
+| `Errors` | `Log`, `Table`, `Keep`, `Codes` | the on-device error log and the code meanings |
+
+`Motion` in detail:
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Blank` | 500 | the cover is blank black this long first |
+| `Appear` | 600 | then every component fades in together over this |
+| `Fade` | 520 | the version text crossfade: the old text fades out while the new text fades in, both over this, starting and finishing together |
+| `Dim` | 520 | on an error, the bar and the logo fade to gray over this. Keep it equal to `Fade`, so the bar, the logo and the error text all start and finish together (a test enforces the default) |
+| `Ramp` | 200 | the bar's width easing |
+| `Hold`, `Linger`, `Tail` | 1000, 1800, 1000 | the real-update timeline below |
+| `Floor` | 3000 | the minimum time a start with no update takes before it opens |
+| `Dissolve` | 700 | the fade from the cover into the release |
+
+The stylesheet reads these as CSS variables (`--Appear`, `--Fade`, `--Dim`, `--Ramp`), which `Motion.Tune` sets from the plan, so a release's `Brand.json` can change them too.
+
+## Intro and the first load
+
+The Launcher is shipped with the baseline build inside it (`Shipped`, 26.12.1). The signed manifest and the build are embedded in `Launcher.html`, and verified when used, exactly like a download: the manifest's signature against `Source.Key`, then the build's size and SHA-256 against the manifest.
+
+**First load** (nothing in the browser's local storage under `SupOpening`):
+
+- The loading screen does not run at all. The intro plays and fades straight into the app.
+- The page opens the embedded build directly, with no network and no update check. The intro is the whole experience: its first frame is black and the logo fades in at once over 0.5 s, it plays silently for 10.5 s, then the last frame fades out over `Dissolve` while the app fades in underneath.
+- The build is saved to the device on the way, so the next load has it.
+- Any newer release is found on the next load, not this one.
+- If the embedded build is damaged (it does not match its signature), the loading screen appears after the intro with `Error E9`.
+
+**Every load after the first** runs the loading and update screen (see Opening below). The built-in animation never plays again.
+
+**The one exception: a release video.** A release can flag a video to play on open after it installs. In `Brand.json`: `"Intro": { "Play": "Update", "Video": "Intro.mp4" }` with the file beside it. `Play` is only valid with a `Video`, so a flag alone is refused when signing. The launcher saves each brand with the release version it came from. On the next open, if the saved brand carries a flagged video and its version differs from the version whose opening last played, the video plays, then fades into the loading screen as usual. That is the open after the update installs, never mid-update. It is hashed into the signed manifest like the logo, fetched and verified when the update installs, and saved so it plays offline. MP4 or WebM, at most 12 MB, with up to 60 seconds to download. A video that errors or does not start within `Intro.Wait` (4 s) is skipped. It does not play in `Skip` mode.
+
+The animation is not a video file. It is the logo's own vector paths drawn live on a canvas, with four camera shots, so it costs about 7 KB of code. `SupOpening` stores the version whose opening last played. Clearing the site data makes the next load a first load again (the build is still saved, so it opens locally).
+
+If the Launcher is built without an embedded build (a development copy), a first load falls back to: intro, then the normal loading screen.
+
+The built-in animation is silent for now. Sound comes later with release videos, which carry their own audio. The old track is kept in `~/.zero/Archive/Intro.m4a` (AAC 64 kbps). To change the animation itself, edit `Intro.js`: the camera shots are the `Shots` list. The four shots are the same length (2.625 s each, the first starting at -0.5 s so the 0.5 s fade-in sits inside it) and a test enforces that. If you change the length of one, change them all.
+
+## Opening: no update, or an update
+
+The cover first sits blank black for `Blank` (0.5 s), then every component fades in together over `Appear`.
+
+**No update (the common case).** The file loads quickly into the app. There is no fake `(Updating)`. The version just shows, the bar fills, and the app opens at the 3 second minimum (`Floor`, measured from the page start, or from the end of the intro when one plays). The minimum exists so the screen never flashes past. If the check itself is slow, the app opens a quarter second after it finishes at most, so it is never delayed by the minimum on top. This applies to every start that is not a real download: from the saved copy, offline, and the fallback after a failed update. `Skip` mode ignores the minimum and opens the moment the release is ready. `Bar` mode keeps it.
+
+**A real update.** The bottom-left version text follows one timeline, and the timeline clock starts when the cover appears so the version is visible for its full hold:
+
+1. The version holds for 1 second (`Hold`; `Cover.Hold` overrides it). `(Updating)` never appears earlier, even if a download starts sooner.
+2. It crossfades to `(Updating)` and stays for at least `Linger` ms (`Config.js` default 1800; `Cover.Linger` overrides it), or until the real download finishes if that takes longer.
+3. It crossfades back to the version (the new one) and holds for the last second (`Tail`; `Cover.Tail` overrides it). Each fade is `Fade`, 520 ms. Then the release opens.
+- There is no separate first-install download any more: the embedded build is always the installed version to start from, so the first update the launcher finds is an ordinary update on top of it.
+- The version shown stays pinned to the installed one until the update finishes, so it never changes during the first second. The backend announces the saved version in its very first progress event, so the cover shows nothing until it knows which version to show. With no saved copy the embedded build is used (and saved), so the version is always known.
+- The bar is aligned with this. Before the result arrives it fills at the slower of the real progress and a clock, so it never runs ahead of real work. Once the result is known, it ramps linearly from where it is and reaches 100% exactly when the release opens.
+- When the timeline ends, a copy of the finished cover is mounted over the release in an isolated shadow root and fades out over `Dissolve` ms (`Config.js` default 700; `Cover.Dissolve` overrides it). The release is already running underneath, so the cover dissolves into it.
+- What is not remote: the built-in fallback look and wording, the 520 ms fade speed, the bar size, the error codes and their wording, the sources and the signing key. Those change only by shipping a new `Launcher.html`.
+
+## Errors
+
+There is no error screen. No card, no buttons, no log viewer. When something fails, the version text in the bottom-left crossfades into `Error E[X]` (the version fades out as the error fades in), the bar and the logo fade to gray, and the bar stops. All three fades use the same duration and the same easing, and begin in the same instant: the bar fades to a mid gray (`#7a7a7a`) over `Dim`, the logo fades to the same gray through a CSS filter (`grayscale` then `brightness`, tuned so the default green logo lands exactly on it), and the text crossfades over `Fade`, which equals `Dim`. Nothing cuts. If an error lands while the text is already mid-swap, the error text gets its own layer, so it starts at that instant and everything finishes together. A release that overrides `Cover.Dim` breaks that match on purpose. A release logo in other colors goes gray by the same filter, so its gray is close to the bar's, not exact. In `Bar` and `Skip` mode the corner is shown anyway, and an error that lands during the intro still waits for it to end, so the screen always starts blank and the error then fades in with everything else.
+
+| Code | Meaning |
+| --- | --- |
+| E1 | No network, and nothing is saved on this device yet |
+| E2 | The release is not published: every source answered 404 |
+| E3 | The sources refused the request: blocked or rate-limited (403 or 429) |
+| E4 | The sources did not answer: timeouts, server errors or a network problem |
+| E5 | A release manifest failed its signature check, so nothing was opened |
+| E6 | The release manifest is malformed or belongs to another product |
+| E7 | The download was damaged: it did not match its signed checksum |
+| E8 | No source delivered the release file |
+| E9 | The saved copy on this device is damaged and nothing newer could be fetched |
+| E10 | This browser is missing something the launcher needs |
+| E11 | Unexpected launcher error |
+| E12 | The release downloaded and verified but could not be opened |
+| E13 | The launcher made no progress for 60 seconds and gave up |
+
+- The meanings live in one place, `Errors` in `Config.js`. Add a code there, make `Errors.Which` in `Errors.js` return it, and add a case to `Platform/SDK/Cover.js`.
+- The backend says why a start found nothing (`Why`: Missing, Blocked, Signature, Format or Silent, plus the per-source `Causes`). `Which` turns that into E1 to E6. E1 versus E4 depends on whether the browser reports being online.
+- The log is kept on the device in `localStorage`: `SupErrors` holds the last 50 errors, each with time, code, what it means, the technical detail, the version and whether the browser was online. `SupErrorCodes` holds the full code to meaning table, so the device always carries it. Read them in the browser console, for example `JSON.parse(localStorage.SupErrors)`.
+- There is no other logging: no debug journal, and no device details are collected.
+
+## Working with Claude
+
+- No visual checks from Claude: no screenshots, no browser or headless Chrome runs to look at the page. The user always tests the visuals. Claude verifies with the test suite and by reading code only.
 
 ## Rules
 
@@ -51,3 +250,77 @@ The signing key is `~/.zero/Signing.json` (override with `ZEROKEY`). It never go
 - Every file and folder name is one word, PascalCase.
 - No comments. Variables are PascalWords.
 - Source stays flat in `Platform/Zero/`, no feature subfolders.
+- No gradients in the app: flat colors only (faces, tiles, overlays, the clock, the grip). A test in `Platform/SDK/Shell.js` fails on the word `gradient` in the app's styles and screens. The 3D waves are drawn in solid colors on a canvas and are not gradients.
+- Chats are called DMs and GCs everywhere on screen (the data kinds stay `Direct` and `Group`). Not Solos and Squads.
+
+Center rule: every animation in Sup.html grows from the center. There is no sideways or vertical movement anywhere (no `translate` in `Shell.html`, enforced by `Shell.js`); entrances, the TOS sheet and folds scale from the center, the tab highlight fades and scales in behind the active tab instead of sliding, and `transform-origin: center` is set globally.
+
+TOS modal: it covers the Account card (a 484 px wide sheet, never reaching the two lines) and has no dimmed backdrop; a click outside, Close and Esc close it. Only the Terms Of Service title is fixed, over a blurred strip; everything else, including Version and Close, scrolls beneath it with no scrollbar. All its text is white, weight 500, in the one font.
+
+Panel changes (tab highlight, folds, button word) use `--Curve: cubic-bezier(.65, 0, .35, 1)`, slow-fast-slow, at .24 to .26 s. The TOS title is a 12 px radius blur bubble (not a full-width bar), the sheet does not bounce (`overscroll-behavior: none`), the TOS word turns white only on hover, and the checkbox line stays gray when checked.
+
+TOS scrolling: the sheet's wheel scrolling is handled in `Screens.js` (`Aim`, `Glide`): each wheel tick moves the target by 0.45 of its distance and the sheet glides to it, so it scrolls slower and eased. Change `Aim.Speed` (0.45) to tune it. CSS `scroll-behavior` is not used.
+
+Instant fade on submit: pressing Sign In or Sign Up (or Enter) fades the page out at once (`Ctx.Fade(true)` sets `#Root.Out`, which also blocks clicks), before the sign in answers. When it succeeds, the next screen swaps in right away because the page is already faded; when it fails, the page fades back in with the error note (`Ctx.Fade(false)`). Validation errors (passwords differ, TOS not ticked) do not fade the page.
+
+Sidebar (home screens): on every tab screen the page gets `Home` on the body: a 92 px sidebar on the left like REDLINE's nav (`#Side`, filled by `App.js` once from `Icons.js`) and the content in a rounded 22 px frame (`#Root`, inset 22 px) on a `#161616` page. The sidebar has the S of the logo at the top (`Icons.Mark`), the four tabs centered (Messages, Camera, Contacts, Profile; routes `Chats`, `Sups`, `Contacts`, `Me`, defined as `Tabs` objects with `Route`, `Label` and `Icon` in `App.js`) as Gravity UI icons (21 px, gray `#949494`, white when open, scale `.9` on press), and Back at the bottom. The open tab includes its sub-screens (`Group` in `App.js`). The header and version line are gone from these screens (the version is on Me). The sidebar and page colour fade instead of cutting. Icons are Gravity UI (MIT): comment, circle-dashed (Camera), persons (Contacts), person, arrow-left (plus megaphone, layers, hashtag, xmark, arrow-rotate-left, plus, check, copy for tiles and screens), copied as strings into `Icons.js` so the app stays one file. The app's favicon is the Launcher's icon (`Icon.svg`, the `href` of the icon link in `Shell.html`, inlined by `Bundle.js`). To change it later, point that `href` at another one-word `.svg` or `.png` in `Platform/Zero/` (`Letter.svg`, the S alone, is kept for that) and rebuild; a release's `Brand.json` `Favicon` with `Keep` still overrides it.
+
+Today is gone: no tab, no screen, no `Today.js`. Messages (`Chats`) is the default screen after sign in (`Setup.Home`). The empty right column on Messages is one plain line, `Pick a Chat` (`.Hollow2`, centered in the pane, no badge, no second line). Forums and Stacks are hidden: no tab, but their screens, backend and tests stay (reachable only through `Run.Go` in tests); the old Board screen is reachable the same way.
+
+
+## Usernames
+
+People sign up and sign in with a username, not an email. Firebase Auth still needs an email, so `Screens.Login` turns `ann` into the hidden login `ann@sup.invalid` (`.invalid` can never be a real address). The username is trimmed, a leading @ dropped and lowercased, must match `Limits.Handle` (3 to 20 of a-z, 0-9, _), and on sign up must pass `Guard.Check(Name)`. The profile step takes the handle from the login (`Screens.Named`), so the username and the handle are always the same; Profile shows it read only and there is no handle change any more. An older email account (not `@sup.invalid`) still gets the Handle box on the profile step. No password reset: there is no inbox to send it to.
+
+## Sups
+
+A Sup is a Snap: a photo from the camera, encoded as base64 text, sent to one or more chats, viewed once. Camera is the Sups tab, in the middle of the sidebar, with a dotted-ring icon. Chats are worded DMs (two people) and GCs (groups of up to 25); the data kinds stay `Direct` and `Group`. Servers merging into GCs is a later round.
+
+- Data: `Chats/{Chat}/Sups/{Sup}` holds `{Author, Caption, At, Opened, Size}` and `Chats/{Chat}/Sups/{Sup}/Body/Image` holds `{Image}` (JPEG base64, 200 to 300000 characters, captions up to 120). The body is a separate document so lists never download pictures. `Model.Sup` validates, `Firestore.rules` guards it (`Door`, `Glance`, `Finished`).
+- View once: opening a Sup (`Cloud.Peek`) fetches the body and adds you to `Opened`, then tries to delete body and Sup. The delete is allowed once every member except the author is in `Opened`, so a DM's Sup is gone after one view and a GC's after everyone has looked. The author can unsend any time (`Cloud.Unsend`). Hiding after opening is enforced by the app, not the rules, and there is no expiry (no Cloud Functions on Spark).
+- Cloud ops: `Snap`, `Sups`, `Waiting` (everything unopened and not yours, newest first), `Peek`, `Unsend`.
+- Screen (`Sups.js`): camera stage with a round shutter, a still with caption, chat chips (DM or GC, preselected when opened from a chat via Send A Sup) and Retake and Send, a "Waiting For You" rail, and a full-frame viewer that closes on Close, Esc or the backdrop. Pictures are re-encoded to 240000 characters or fewer (640, 480, then 360 px, quality .7, .55, .4, mirrored like the preview). The camera is `Ctx.Gear` (`Open`, `Shoot`), replaced by a fake in tests; the real one uses `getUserMedia` and a canvas.
+- Not yet checked by hand: the real camera, the canvas encode, the live Firebase and every visual. The Sups rules need a deploy to the project.
+
+## Camera, Contacts and Profile
+
+- Camera (`Sups.js`, route `Sups`): the Messages layout (`Booth Mail`, flush): a 340 px left pane with a Camera heading and Waiting For You as inbox-style rows (`Gift`: face, sender, DM or GC name, age, eye; an empty state with a badge), and a right pane (`Studio`) holding the deck. In the deck a portrait frame (9:16, `.Stage`, centered in `.Deck`; the two free columns of the deck hold the Account's 3D green waves, `Mark.Mount` canvases `Wave Top` on the left and `Wave Low` on the right, clipped inside their columns with a 24 px gap so they never touch the frame, and hidden below 980 px) with one primary take button, the round shutter. Flow, as the stage class: `Dark` (no camera, Allow Camera), `Aim` (live view; Flip Camera or double-click flips front and back, Flash is a white screen for the front and the torch for the back), then the shutter blinks black (`.Blink.Hit`, 70 ms, fades out in .22 s) and the stage becomes `Edit` (the still, with Retake, Draw, Add Text, Undo and the primary Send To), then `Choose` (Send To: DMs and GCs as rows with a check, never Sup General, Back, and Send, dim until one is picked; the chat that opened the camera is preselected), then `Aim Thanks` for 1.4 s. Stage class names avoid the older rules `Live`, `Off`, `Done`, `Sent` and `Gone`. Drawings: pen strokes in six colors, stored as relative points on the `.Ink` canvas (360 by 640). Text boxes: full-width dark bands with a grip you drag up and down, as many as you like, stored by relative Y. Nothing is sent as separate data: on Send, `Gear.Compose(Shot, Marks)` paints the strokes and bands onto the picture (`Paint`, shared by the screen and the encoder) and re-encodes it under the 240000-character budget; an unmarked picture goes as taken. Captions are not used now (the Sup caption is empty). The shot is center-cropped to 9:16 at up to 1280 px, mirrored for the front camera only. No video, filters or Memories yet.
+- Contacts (`Contacts.js`, route `Contacts`, persons icon) replaced Calls. It reuses the Messages layout (`Mail`, so it is flush too): a list pane with the All, Online and Blocked tabs and a square Add Contact button (person-plus) that folds open a Handle field and Add, and a card pane. A row is the face, with REDLINE's online ring when online (`.Face.Live2`: `box-shadow: 0 0 0 2px <row color>, 0 0 0 4px` green, copied from REDLINE's friend rows, which use `#3ddc84`; ours uses the Sup accent), the nickname or name in white, and under it `Online` in green when online, else `@handle` (`Blocked` on the Blocked tab). Online lists everyone online, not just contacts (`Cloud.Around`: `Presence` with `At` in the last 5 minutes, newest first, up to 100, you left out); a non-contact's card offers Add Contact. Blocked people leave All and Online. The card: a 56 px face, name, `@handle · Online` (or `Last Seen ...`), the bio, Message (opens the DM) and Send A Sup, Edit (Nickname up to 40, Note up to 300, only you see either), and Manage (Remove or Add Contact, Block or Unblock). Empty texts: No Contacts Yet, Nobody Online, Nobody Blocked, and the card pane's one plain line `Pick a Contact` (`.Hollow2`, like Messages).
+- Contacts data: `Users/{uid}/Contacts/{other}` `{ Nick, Note, At }`, read and written only by the owner, only for a real user, never yourself, `At` fixed at creation (ops `Contacts`, `Befriend`, `Relabel`, `Unfriend`). Presence: `Presence/{uid}` `{ At }`, readable by anyone signed in, written only by its owner with the server time (ops `Beat`, `Presence`). `App.js` beats on a screen change at most once a minute, with no timers, so online means seen in the last 5 minutes (`Contacts.Live`). The rules need a deploy. Calls (audio and video) come later.
+- Profile (`Settings.js`, route `Me`): the Messages layout (`Settings Mail`, flush). Left pane: you (`Card3`: an 88 px face that opens Picture, name, `@handle · Admin`, bio), then the sections as inbox-style rows with a badge and a hint (Account, Picture, Privacy, About), and Sign out at the bottom. Right pane: the open section with a heading (`Top3`). Account: the username (read only, it is the sign-in name), name, bio, Save. Picture: a 120 px preview, Upload Photo (or Replace Photo) and Remove Photo, and the emoji grid always open. Privacy: blocked people with Unblock, and Block a handle. About: the version only. No preference toggles yet.
+- Servers are not in the nav now (they merge into GCs later); their screens stay reachable through `Go` in tests.
+
+## Messages
+
+`Messages.js` (routes `Chats` and `Chat`, the Messages tab, chat icon) holds every DM and GC conversation on one screen: an inbox pane (340 px) and a thread pane side by side, one column below 980 px. Everything is the Account's motion and parts reused as they are: the sliding-pill `.Tabs` (All, DMs, GCs), the `.Fold` and `.Inner` collapse (the New Chat form, the DM and GC field groups, the emoji picker and the reply note), the crossfading `.Word` pair on the `.Go` button (Open and Create), the `Rise` entrance when a thread opens, `Bloom` on the panes, `Appear` on each message, the eased wheel glide (`Parts.Glide`, the same 0.45 as the Terms sheet) on both scroll areas, no scrollbars, `--Curve` timings and no sliding. A new motion needs a new reason; it does not get new curves.
+
+- Inbox: a row per chat, and nothing else on it: a thumbnail (the person's emoji face for a DM, the GC's emoji for a GC; `Parts.Room`), the DM or GC name in white, and under it the latest message in gray, cut with an ellipsis when it is too long (`This Message Was Deleted`, `Attachment` or `No Messages Yet` when there is no text). No age, no kind label, no unread dot. Previews are fetched per row (`Cloud.Messages` with a count of 1) and kept; they update when the open thread receives or sends. Filtered by the tabs. The pencil button folds open New Chat: DM (a handle) or GC (a name and handles, up to the limit); Open and Create start it and open it. The list refreshes after you create or send.
+- Thread, modelled on WhatsApp (researched: WhatsApp's help pages on check marks, its 15 minute edit window and roughly 60 hour delete for everyone, and the chat list patterns in Stream's and MUI's chat kits): header with the thumbnail, the name as a button with a chevron (`Who2`, AriaLabel Details) and under it `N Members` for a GC or, for a DM, `Online` in green, `Last Seen <day> At <time>` or the `@handle`; and a square Send A Sup.
+  - Stream: newest at the bottom, stuck there while you are near it; a centered day label (`Day2`: Today, Yesterday, a weekday within the week, then the date); once per open, an `N Unread Messages` divider before the first message from others newer than your last visit (`Ctx.Seen`), opened scrolled to it; it goes away once you scroll to the bottom yourself (a wheel, touch, key or pointer in the stream, then reaching the bottom), press Down, or send; a `Down` button appears when you scroll up, with a green count of new messages, and jumps back; scrolling to the top loads 50 older (re-listens with a larger count and keeps your place).
+  - Bubbles: grouped into runs by sender and day; yours dark green on the right, others `#1d1d1d` on the left; the first bubble of a run has a sharper 7 px corner on its outer top, like a tail. In GCs the sender's name heads a run in one of five colors (`Ink0` to `Ink4`, by `Parts.Hue`) and the sender's face sits beside the run's last bubble; DMs have no faces. The time sits inside the bubble at the bottom right (`Meta`, with an invisible copy, `Room3`, holding the space at the end of the text), with `Edited` before it and, on yours, a clock while sending, one check when sent, two blue checks once every other member has read it. A message of only emoji (up to 8) shows large with no bubble. Links are clickable and open in a new tab (`noopener noreferrer`). A reply shows a quote (sender in their color, one line of text, accent bar) that scrolls to and flashes the original. Deleted reads `This Message Was Deleted` (`You Deleted This Message` for yours) in gray italics with a ban icon. Reactions are chips overlapping the bubble's bottom edge, most used first, green when yours.
+  - Actions on hover beside the bubble: React (the six quick emoji) and More (Reply, Copy, Edit for your own within 15 minutes, Delete For Everyone for your own within 60 hours or anything if you own the GC, and Delete For Me, which hides it on this device in localStorage `SupHidden:<uid>`).
+  - Composer: an emoji tray button, the attach clip, a text box that grows to about six lines, and Send. Enter sends, Shift+Enter breaks the line, Esc cancels a reply or edit, Up in an empty box edits your last message. Edit happens in the composer (an `Editing Message` note above it). Sending shows the message at once with a clock (`Wait`), and it becomes the real one when stored; if sending fails the text comes back.
+  - Read receipts: `Chats/{chat}/Reads/{uid}` `{ At }`, written only by that member with the server time, readable by members (ops `Read`, `Reads`). Opening a chat, or a new message from others arriving while it is open, writes yours. The rules also enforce the 15 minute edit and 60 hour delete windows for chat messages (a GC owner can still delete anything). These rules need a deploy.
+  - Not yet: typing indicator, delivered (two gray checks), message info, forward, star, pin, voice notes, search in a chat, and delete-for-me syncing across devices.
+- Sup General: one GC everyone is in, always (chat id `General`, `Kind: "General"`, `Members: []`, no owner, name `Sup General`, emoji 👋, `Model.General`). `Cloud.Inbox` fetches it (creating it if it is missing; the rules allow only that exact document at that id) and merges it in; with no messages it sorts last. The rules treat every signed-in person as inside it (read, send, react, read receipts, files scoped `Chat/General`), let anyone bump it with their own message, and refuse rename, emoji, add, remove, leave and Sups; admins (`Admins`) can delete anyone's message there. No join limit. The header says `Everyone`, there is no Send A Sup, and the details panel has an About line instead of members and no Leave. Read ticks stay at one check there. These rules need a deploy.
+- Details panel: the name chevron slides a 320 px panel in from the right (`.Split`: the second grid track grows from 0 to 320 px with `--Curve`, the panel scales .96 to 1 and fades, nothing translates; the chevron turns 180 degrees; Close or the chevron folds it; it stays open across chat redraws while it is that chat). It holds the head (thumbnail, name, members, Close), Members (face, name, Owner tag, `@handle · bio`; Remove and Make owner for the GC owner, Block in a DM), Settings (GC owner only: GC Emoji, Upload Photo and Remove Photo, Rename and Add handles), Permissions (read only, from the rules: everyone sends, reacts and edits or deletes their own; the owner deletes anyone's, renames, adds, removes and hands over; everyone but the owner can leave), and Leave for members who are not the owner.
+- Opening a chat (and receiving in it) marks it seen. The stream is live (`Cloud.Listen`), so new messages appear without a reload.
+- Not checked by hand: how it looks and feels, long threads, attachments in a real browser. Older messages beyond the newest 50 are not loaded yet.
+- Radii, one scale for the whole app (a `Shell.js` test enforces it): 22 px surfaces (frame, panes, panels, tiles, stage, sheets), 14 px groups (tabs, the composer, 56 px faces and badges), 12 px controls (buttons, inputs, rows, bubbles, 40 px faces, Round and Square), 10 px nested (the tab pill, Send, 34 px faces), 7 px small things up to 28 px (badges, 24 and 28 px faces, Tiny, chips, emoji, pills, ticks). Circles only where round is the point: the clock and the shutter and its ring. Never a face.
+- Faces: a person's face is their photo or, without one, an emoji on a dark tint (`Hue0` to `Hue4` by a hash of the uid), on the radius scale, never initials (`Parts.Face`, `Parts.Paint`, `Parts.Room`). The profile's `Avatar` is either an emoji (up to 16 characters) or a photo's file id (20 letters and digits, `Model.Photo`); the model and rules allow up to 64. Photos: Profile's Picture section crops the picked image to a 256 px square JPEG at .85 on a canvas (`Settings.Square`), `Cloud.Picture` uploads it as a Public file (`Files`, at most 400000 bytes), points `Avatar` at it and forgets the old photo; `Cloud.Unpicture(emoji)` goes back to an emoji and forgets the photo. Faces download a photo once per session and show it as an object URL (`Parts.Snap`); if it fails they keep the emoji. The emoji grid's cells are bare: dimmed, full on hover, the chosen one larger. With no `Avatar` the emoji is picked from `Parts.Glyphs` by a hash of the uid (`Parts.Glyph`). Picking an emoji on Profile saves on pick. A GC's face is the chat's `Emoji` field (null at creation, set only by the owner): an emoji (`Cloud.Restyle`, 16 characters at most) or a photo's file id (`Cloud.Repicture(Chat, Bytes, Type, Hash)`: screened like a profile photo, uploaded scoped `Chat/<id>` so only members can download it, and the old photo is forgotten; picking an emoji forgets it too). The owner changes it from Settings in the details panel: GC Emoji, Upload Photo (Replace Photo) and Remove Photo, which goes back to the hashed emoji. With none set it is hashed from the chat id. The rules allow an emoji or a 20 letter id; they need a deploy. The Chats rules now expect `Emoji` on new chats, so they need a deploy. When in doubt, match the Account page.
+- Placement: on Messages, Camera, Contacts and Profile the page drops the rounded frame (`body.Home.Flush`, set by `App.js` when the screen's classes include `Mail`): the two panels sit straight on the `#0c0c0c` page, their top level with the top of the S logo (26 px, the same number as `#Side .Mark`), with the same 26 px below and to the right, and the left edge at the sidebar's 92 px. A test keeps the logo top and the panel margins equal.
+
+## Block list
+
+`Platform/Zero/Guard.js` (loaded before `Model.js`; `Model.Vet` and `Model.Watch` use it). Tests: `Platform/SDK/Guard.js`, plus the block list and banned picture cases in `Platform/SDK/Cloud.js`.
+
+- Kinds, worst first: `Minor` (sexual content with an age under 18 or child words nearby, or loli and the like), `Slur`, `Harm` (self harm, said about yourself or at someone: kys, kill yourself, I want to die), `Sexual`, `Strong` (fuck, shit, bitch...), `Mild` (damn, hell, crap...). The words are stored base64 in `Lists` so the source is not a wall of slurs; `Part` terms match inside words, `Whole` terms only as whole words (plus an s or z). `Safe` words are dropped first (Scunthorpe, Niger, cockpit, therapist...).
+- Policy (`Guard.Check(Text, Where)`, `Where` is `Private` for DMs and GCs, `Public` for Sup General, bios, posts, and `Name` for names and handles): Minor, Slur, Harm and Sexual are blocked everywhere; Strong is fine in private, blocked in public and names, and blocked anywhere when it is most of the message (4 or more, or half the words); Mild is fine except in names. Harm's message points to 988 and findahelpline.com. Blocked writes throw `Code: "Blocked"` with that message.
+- Evasion (`Guard.Fold`): NFKC (fullwidth, circled and math letters), strip zero width and invisible characters and variation selectors, strip accents, regional indicator flags to letters, Cyrillic and Greek lookalikes and leet (0 1 3 4 5 7 8 9 @ $ ! | + ...) to letters, runs of single letters joined (`n i g g e r`), repeats squeezed (`niiiigger`), and slurs, minors and self harm are matched across word gaps (`kill your self`), while other kinds stay inside one word so `push it` is not shit.
+- Server side (Spark has no Functions, so this is the backstop for anyone writing to Firestore directly): `Guard.Rule()` turns the Slur and Minor lists and kys or kill yourself into one regex with lookalike classes and gaps, and `Firestore.rules` has it in `Decent(Text)`, checked on chat messages and edits, handles, names, bios and GC names. A test fails if the rules copy differs from `Guard.Rule()`; to update, regenerate it into `Firestore.rules`. The rules engine rejects `(` inside a character class, so the regex has none, and it uses no backslashes or quotes. Sexual words and cursing are client-side only.
+- Pictures: `Guard.Sniff` reads the real type from the bytes (JPEG, PNG, GIF, WebP; anything else is not a picture, whatever it claims). `Guard.Fingerprint` makes a 64-bit difference hash (dHash, 9 by 8 gray) in the browser, and `Guard.Distance` compares two. Admins ban a print with `Cloud.Forbid(hash)` into `Banned/{hash}` (rules: admins create and delete, everyone signed in reads), and `Cloud.Screen` refuses a picture within 10 bits of any banned print, so resized or recompressed copies are caught. Profile photos and image attachments go through it. `Guard.Images.Classify` is an empty hook for a real nudity classifier (an on-device model, or a vision API from a server).
+- Not done, and honest about it: the image checks run on the client, so someone writing to Firestore directly skips them; real image moderation needs a server (Blaze plan with Functions and a vision API). No reporting button or review queue yet, no per-language lists, and sexual words and cursing are not enforced by the rules. Lists need growing from real reports.
+
+## Wording
+
+The app never names Firebase, UniFi, the project or "backend" on screen. Error text goes through `Parts.Plain`, which turns permission errors into "You Can't Do That", network errors into "No Connection. Try Again." and anything else that mentions Firebase, Firestore, Google APIs, the project or the emulator into "Something Failed". The config in `Setup.js` still holds the project id, since the app needs it to connect.

@@ -1,0 +1,11 @@
+{
+  "firestore": {
+    "rules": "Platform/Zero/Firestore.rules",
+    "indexes": "Platform/Zero/Indexes.json"
+  },
+  "emulators": {
+    "singleProjectMode": true,
+    "firestore": { "host": "127.0.0.1", "port": 8181 },
+    "ui": { "enabled": false }
+  }
+}

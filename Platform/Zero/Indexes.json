@@ -1,0 +1,13 @@
+{
+  "indexes": [
+    { "collectionGroup": "Chats", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Members", "arrayConfig": "CONTAINS" }, { "fieldPath": "Updated", "order": "DESCENDING" }] },
+    { "collectionGroup": "Articles", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "State", "order": "ASCENDING" }, { "fieldPath": "Published", "order": "DESCENDING" }] },
+    { "collectionGroup": "Articles", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "State", "order": "ASCENDING" }, { "fieldPath": "Tags", "arrayConfig": "CONTAINS" }, { "fieldPath": "Published", "order": "DESCENDING" }] },
+    { "collectionGroup": "Articles", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Author", "order": "ASCENDING" }, { "fieldPath": "Created", "order": "DESCENDING" }] },
+    { "collectionGroup": "Threads", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Category", "order": "ASCENDING" }, { "fieldPath": "Updated", "order": "DESCENDING" }] },
+    { "collectionGroup": "Threads", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Pinned", "order": "DESCENDING" }, { "fieldPath": "Updated", "order": "DESCENDING" }] },
+    { "collectionGroup": "Board", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Pinned", "order": "DESCENDING" }, { "fieldPath": "At", "order": "DESCENDING" }] },
+    { "collectionGroup": "Invites", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Server", "order": "ASCENDING" }, { "fieldPath": "Created", "order": "DESCENDING" }] }
+  ],
+  "fieldOverrides": []
+}

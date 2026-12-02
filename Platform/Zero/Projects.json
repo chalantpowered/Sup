@@ -1,0 +1,32 @@
+{
+  "I": {
+    "Project": "unifiswitcheri",
+    "Firebase": {
+      "apiKey": "AIzaSyB5wqrN-O8gFOhLTol5T-fQliQWqXpAWj8",
+      "authDomain": "unifiswitcheri.firebaseapp.com",
+      "projectId": "unifiswitcheri",
+      "appId": "1:566731937132:web:ce557f0fce344644080f49",
+      "messagingSenderId": "566731937132"
+    }
+  },
+  "II": {
+    "Project": "unifiswitcherii",
+    "Firebase": {
+      "apiKey": "AIzaSyDYkxdPfu8NUKoLrWQ-ew4zkd5f1flZNyk",
+      "authDomain": "unifiswitcherii.firebaseapp.com",
+      "projectId": "unifiswitcherii",
+      "appId": "1:720635431921:web:cbf91ee9119591b7f2d250",
+      "messagingSenderId": "720635431921"
+    }
+  },
+  "III": {
+    "Project": "unifiswitcheriii",
+    "Firebase": {
+      "apiKey": "AIzaSyCAOdkfjmXK1GHHxK6C-a-c3NHkXHpyjtE",
+      "authDomain": "unifiswitcheriii.firebaseapp.com",
+      "projectId": "unifiswitcheriii",
+      "appId": "1:962454754538:web:0a473410da1ec0d0c43393",
+      "messagingSenderId": "962454754538"
+    }
+  }
+}

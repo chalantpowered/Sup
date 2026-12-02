@@ -1,0 +1,179 @@
+const Test = require("node:test");
+const Assert = require("node:assert/strict");
+const Fs = require("node:fs");
+const Path = require("node:path");
+const Setup = require("../Zero/Setup.js");
+
+const Page = Fs.readFileSync(Path.join(__dirname, "..", "Zero", "Shell.html"), "utf8");
+
+Test("the minimum size in Setup matches the media query that fades the app out", function () {
+  const Query = "@media (max-width: " + (Setup.Minimum.Wide - 1) + "px), (max-height: " + (Setup.Minimum.High - 1) + "px)";
+  Assert.ok(Page.includes(Query), "missing: " + Query);
+});
+
+Test("below the minimum the page fades to the message, and fades back, with no cut", function () {
+  const Block = Page.slice(Page.indexOf("#Small {"));
+  Assert.ok(/#Small \{[^}]*opacity: 0[^}]*transition: opacity \.3s ease/.test(Block));
+  Assert.ok(/#Root \{ opacity: 0 !important; pointer-events: none; transition: opacity \.3s ease;/.test(Block));
+  Assert.ok(/#Small \{ opacity: 1; \}/.test(Block));
+  Assert.ok(Page.includes('<div id="Small" role="status">Screen Too Small.</div>'));
+  Assert.ok(/#Small \{[^}]*color: #fff[^}]*justify-content: center[^}]*align-items: center|#Small \{[^}]*align-items: center[^}]*justify-content: center[^}]*color: #fff/.test(Block));
+});
+
+Test("the Account page never scrolls and folded parts can not be scrolled by focus or autofill", function () {
+  Assert.ok(/\.Account \{ position: fixed; inset: 0; overflow: hidden; overflow: clip; \}/.test(Page));
+  Assert.ok(/\.Middle \{[^}]*height: 100%/.test(Page));
+  Assert.ok(!/\.Middle \{[^}]*min-height: 100vh/.test(Page));
+  Assert.ok(/\.Inner \{[^}]*overflow: hidden; overflow: clip/.test(Page));
+  Assert.ok(/\.Check input \{[^}]*width: 20px; height: 20px/.test(Page));
+});
+
+Test("the page fade-out time in the boot script equals the root's opacity transition, so the swap happens when it is fully faded", function () {
+  const Fade = Number(/Fade: (\d+),/.exec(Page)[1]);
+  const Root = /#Root \{[^}]*transition: opacity ([\d.]+)s ease/.exec(Page)[1];
+  Assert.equal(Fade, Number(Root) * 1000);
+});
+
+Test("every animation grows from the center: no sideways or vertical movement anywhere in the page", function () {
+  Assert.ok(!/translate/i.test(Page));
+  Assert.ok(/\*, \*::before, \*::after \{ transform-origin: center; \}/.test(Page));
+  Assert.ok(!/transform-origin: (?!center)/.test(Page));
+});
+
+Test("the TOS sheet sits on the card, not over the lines, with one blurred title, no scrollbar and all-white text", function () {
+  Assert.ok(/\.Modal \{[^}]*position: absolute; inset: 0; z-index: 3/.test(Page));
+  Assert.ok(/\.Title \{[^}]*backdrop-filter: blur\(/.test(Page));
+  Assert.ok(/\.Body \{[^}]*scrollbar-width: none/.test(Page));
+  Assert.ok(/\.Body::-webkit-scrollbar \{ display: none; \}/.test(Page));
+  Assert.ok(/\.Sheet \{[^}]*width: min\(484px, 100%\)/.test(Page));
+  Assert.ok(!/\.(Sub|Part h3|Part p|Title|Body) \{[^}]*color: (?!#fff)/.test(Page));
+  Assert.ok(!/\.(Part h3|Title|Body) \{[^}]*font: 6\d\d/.test(Page));
+});
+
+Test("the TOS title is a button-radius bubble, the sheet never bounces, and the TOS word only turns white on hover", function () {
+  Assert.ok(/\.Title \{[^}]*left: 12px[^}]*border-radius: 12px/.test(Page));
+  Assert.ok(!/\.Title \{[^}]*right: 0/.test(Page));
+  Assert.ok(/\.Body \{[^}]*overscroll-behavior: none/.test(Page));
+  Assert.ok(/\.Terms:hover \{[^}]*color: #fff/.test(Page));
+  Assert.ok(!/\.Check input:checked ~ \.Say/.test(Page));
+});
+
+Test("the card's changes use one slow-fast-slow curve and stay snappy", function () {
+  Assert.ok(/--Curve: cubic-bezier\(\.65, 0, \.35, 1\)/.test(Page));
+  Assert.ok(/\.Fold \{[^}]*grid-template-rows \.26s var\(--Curve\)/.test(Page));
+  Assert.ok(/\.Word \{[^}]*opacity \.2s var\(--Curve\)/.test(Page));
+});
+
+Test("the sidebar follows REDLINE's nav: 92 px wide, centered 44 px buttons with 21 px icons, 18 px gap, gray that turns white when open", function () {
+  Assert.ok(/#Side \{[^}]*width: 92px/.test(Page));
+  Assert.ok(/#Side \.Nav \{[^}]*justify-content: center; gap: 18px/.test(Page));
+  Assert.ok(/#Side button \{[^}]*width: 44px; height: 44px[^}]*color: #949494/.test(Page));
+  Assert.ok(/#Side button svg \{[^}]*width: 21px; height: 21px/.test(Page));
+  Assert.ok(/#Side button\.On \{[^}]*color: #fff/.test(Page));
+  Assert.ok(/body\.Home #Root \{[^}]*left: 92px; top: 22px; right: 22px; bottom: 22px[^}]*border-radius: 22px/.test(Page));
+});
+
+Test("the page carries the S as its favicon", function () {
+  Assert.ok(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,/.test(Page) || /<link rel="icon"[^>]*href="Icon\.svg"/.test(Page));
+  Assert.ok(Page.includes('href="Icon.svg"'));
+});
+
+Test("Sups: the screen styles, the viewer fades and scales from the center, nothing translates", function () {
+  Assert.ok(/<script src="Sups\.js"><\/script>/.test(Page));
+  Assert.ok(/\.Viewer\.Open \{[^}]*transform: scale\(1\)/.test(Page));
+  Assert.ok(/\.Shutter \{[^}]*border-radius: 50%/.test(Page));
+  Assert.ok(/\.Dest\.On/.test(Page));
+  Assert.ok(/\.Stage \{[^}]*aspect-ratio: 9 \/ 16/.test(Page));
+  Assert.ok(/\.Blink\.Hit \{ opacity: 1; transition: none; \}/.test(Page));
+  Assert.ok(!/translate/.test(Page));
+});
+
+Test("Camera: the free space beside the frame carries the Account's 3D waves, clipped inside their columns so they never touch the frame", function () {
+  Assert.ok(/\.Deck \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\)/.test(Page));
+  Assert.ok(/\.Rule \{[^}]*overflow: clip[^}]*pointer-events: none/.test(Page));
+  Assert.ok(/\.Rule \.Wave\.Top \{[^}]*right: 24px/.test(Page));
+  Assert.ok(/\.Rule \.Wave\.Low \{[^}]*left: 24px/.test(Page));
+  Assert.ok(!/translate/.test(Page));
+});
+
+Test("Messages reuse the Account's motion verbatim: its tabs, folds, crossfading word and curve, with nothing sliding", function () {
+  const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
+  for (const Name of ["Tab", "Fold", "Inner", "Word", "Go", "Split", "Drawer", "Send", "Rise"]) Assert.ok(new RegExp('"[^"]*\\b' + Name + '\\b').test(Source), Name);
+  Assert.ok(/\.Fold \{[^}]*grid-template-rows \.26s var\(--Curve\)/.test(Page));
+  Assert.ok(/\.Modal\.Open \.Sheet \{ transform: scale\(1\); \}/.test(Page));
+  Assert.ok(/\.Convos \{[^}]*scrollbar-width: none[^}]*overscroll-behavior: none/.test(Page));
+  Assert.ok(/\.Scroll \{[^}]*overflow-y: auto[^}]*scrollbar-width: none/.test(Page));
+  Assert.ok(!/translate/.test(Page));
+});
+
+Test("Messages: the two panels line up with the top of the S logo and sit centered, with the same gap above, below and to the right", function () {
+  const Mark = /#Side \.Mark \{[^}]*top: (\d+)px/.exec(Page);
+  const Flush = /body\.Home\.Flush #Root \{[^}]*top: (\d+)px; right: (\d+)px; bottom: (\d+)px/.exec(Page);
+  Assert.ok(Mark && Flush);
+  Assert.equal(Flush[1], Mark[1]);
+  Assert.equal(Flush[1], Flush[2]);
+  Assert.equal(Flush[1], Flush[3]);
+  Assert.ok(/body\.Home\.Flush \{ background: var\(--Bg\); \}/.test(Page));
+});
+
+Test("the app has no gradients anywhere: not in the styles and not in the screens", function () {
+  const Fs2 = require("node:fs");
+  const Where = require("node:path").join(__dirname, "../Zero");
+  for (const Name of ["Shell.html", "Sups.js", "Messages.js", "Settings.js", "Contacts.js", "Parts.js", "Screens.js", "Mark.js"]) {
+    Assert.ok(!/gradient/i.test(Fs2.readFileSync(require("node:path").join(Where, Name), "utf8")), Name);
+  }
+});
+
+Test("the New Chat button is a square secondary like the TOS Close button, with the pencil icon", function () {
+  const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
+  Assert.ok(/Class: "Square"[^}]*AriaLabel: "New Chat"[^}]*Icons\.Pencil/.test(Source));
+  Assert.ok(/\.Square \{[^}]*width: 44px; height: 44px[^}]*background: var\(--Well\)/.test(Page));
+  Assert.ok(!/\.Square \{[^}]*border-radius: 50%/.test(Page));
+  Assert.ok(/\.Done \{[^}]*height: 44px; background: var\(--Well\)/.test(Page));
+});
+
+Test("the empty texts are centered on the screen, not their panel, and the New Chat pencil is the sidebar's gray", function () {
+  Assert.ok(/\.Hollow \{[^}]*position: fixed; inset: 0[^}]*place-items: center[^}]*pointer-events: none/.test(Page));
+  Assert.ok(/\.Square \{[^}]*color: #949494/.test(Page));
+  Assert.ok(/#Side button \{[^}]*color: #949494/.test(Page));
+});
+
+Test("inbox rows: the name is white, the latest message is gray and cut with an ellipsis, nothing else", function () {
+  Assert.ok(/\.Convo \.Prev \{[^}]*overflow: hidden; white-space: nowrap; text-overflow: ellipsis/.test(Page));
+  Assert.ok(/\.Convo \.Big \{ color: #fff/.test(Page));
+  Assert.ok(!/\.Pip\b/.test(Page));
+});
+
+Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls, 10 nested, 7 small, and circles only where round is the point (the clock, the shutter, presence lamps), never a face", function () {
+  const Found = [];
+  Page.replace(/([^{}]*)\{([^}]*)\}/g, function (Whole, Selector, Body) {
+    const Hit = /border-radius:\s*([^;]+);/.exec(Body);
+    if (Hit) Found.push({ Selector: Selector.trim(), Value: Hit[1].trim() });
+    return Whole;
+  });
+  Assert.ok(Found.length > 30);
+  for (const Each of Found) {
+    Assert.ok(["0", "22px", "14px", "12px", "10px", "7px", "50%"].includes(Each.Value), Each.Selector + " " + Each.Value);
+    if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring/.test(Each.Selector), Each.Selector);
+  }
+  Assert.ok(/\.Face \{[^}]*border-radius: 7px/.test(Page));
+  Assert.ok(!/Circle/.test(Page));
+  Assert.ok(/\.Slot \.Face \{[^}]*border-radius: 7px/.test(Page));
+});
+
+Test("the details panel folds in from the right by growing a grid track, never by translating", function () {
+  Assert.ok(/\.Split \{[^}]*grid-template-columns: minmax\(0, 1fr\) 0px[^}]*transition: grid-template-columns/.test(Page));
+  Assert.ok(/\.Split\.Open \{[^}]*grid-template-columns: minmax\(0, 1fr\) 320px/.test(Page));
+  Assert.ok(/\.Who2\.On \.Chev \{ transform: rotate\(180deg\); \}/.test(Page));
+  const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
+  Assert.ok(/AriaLabel: "Details"/.test(Source));
+  Assert.ok(!/AriaLabel: "Info"/.test(Source));
+});
+
+Test("faces are a photo or an emoji on a dark tint, online is REDLINE's ring, and the picker cells have no box", function () {
+  for (let Index = 0; Index < 5; Index++) Assert.ok(new RegExp("\\.Hue" + Index + " \\{ background: #").test(Page), "Hue" + Index);
+  Assert.ok(/\.Face img \{[^}]*object-fit: cover/.test(Page));
+  Assert.ok(/\.Face\.Live2 \{ box-shadow: 0 0 0 2px var\(--Panel\), 0 0 0 4px var\(--Accent\); \}/.test(Page));
+  Assert.ok(!/\.Lamp/.test(Page));
+  Assert.ok(/\.Glyph \{[^}]*background: none/.test(Page));
+});

@@ -1,4 +1,4 @@
 {
-  "Manifest": "{\"Product\":\"Zero\",\"Version\":\"26.11.1\",\"Path\":\"Platform/Releases/26/11/1/Zero.html\",\"Size\":473,\"Sha256\":\"8ad0da78ec87e96a931888bb1d40588bb90eaf9b34c676458452a9063e80ac69\",\"Issued\":\"2026-11-30T00:49:11.513Z\"}",
-  "Signature": "ULCddDLYrYgt1J0jlNAa910uciD7xZrjn+rolbEpdH5a49w08NMc17lquqqC5OAq0i9/r2cZqWdrPK4m8cEaDA=="
+  "Manifest": "{\"Product\":\"Sup\",\"Version\":\"26.12.1\",\"Path\":\"Platform/Releases/26/12/1/Sup.html\",\"Size\":276609,\"Sha256\":\"6d334f2cd09bf80dfe07cfaf38cf8536c52dcfce78fdedc53eeea9ba8a97efef\",\"Issued\":\"2026-12-02T13:56:44.816Z\"}",
+  "Signature": "mYSdp3sLIf7GiYyW/E+HKr2NoeZ1YVVZTBMC9SmCwxlmDLP4zav1tQX/a3oVltxsSAcj4PPTVaDKcez6e7hO6g=="
 }

@@ -1,40 +1,54 @@
 <!DOCTYPE html>
-<html lang="en" style="background:#000">
+<html lang="en" style="background:#000;color-scheme:dark">
 <head>
 <meta charset="utf-8">
-<title>Zero</title>
+<title>Sup</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Zero launcher.">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Sup launcher.">
+<link id="Icon" rel="icon" type="image/svg+xml" href="Icon.svg">
 <style>
+#Cover { --Appear: 600ms; --Fade: 520ms; --Dim: 520ms; --Ramp: 200ms; }
+#Cover > * { opacity: 0; transition: opacity var(--Appear) ease; }
+#Cover.Shown > * { opacity: 1; }
+#Cover .Track i { transition: width var(--Ramp) linear, background-color var(--Dim) ease; }
+#Stage { position: fixed; inset: 0; width: 100vw; height: 100vh; display: none; background: #000; z-index: 2; transition: opacity 600ms ease; }
+#Stage.On { display: block; }
+#Stage.Out { opacity: 0; }
+#Edition { display: inline-grid; vertical-align: top; }
+#Edition > span { grid-area: 1 / 1; opacity: 0; transition: opacity var(--Fade) ease; }
+#Cover .Logo img { filter: grayscale(0) brightness(1); transition: filter var(--Dim) ease; }
+#Cover.Failed .Logo img { filter: grayscale(1) brightness(0.7345); }
+
 html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
 #Cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #000; color: #e8eaed; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
-#Cover .Logo { font-weight: 900; font-size: 56px; letter-spacing: 0.12em; color: #fff; margin-bottom: 28px; }
-#Cover .Track { width: min(260px, 56vw); height: 7px; background: #0f0f0f; border-radius: 999px; overflow: hidden; }
-#Cover .Track i { display: block; height: 5px; width: 0; margin: 1px; background: #fff; border-radius: 999px; max-width: calc(100% - 2px); transition: width 0.2s linear; }
-#Cover.Failed .Track { opacity: 0.25; }
-#Status { height: 16px; margin-top: 14px; font-size: 12px; line-height: 16px; font-weight: 500; color: #878787; font-variant-numeric: tabular-nums; }
-#Stamp { position: absolute; left: 17px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; color: #878787; }
-#Failure { position: absolute; left: 50%; top: calc(50% + 34px); transform: translate(-50%, 6px); width: min(360px, 84vw); text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.4s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
-#Failure.On { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-#Failure b { display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: #fff; }
-#Failure span { display: block; margin-top: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: #878787; }
-#Failure .Acts { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
-#Failure button { height: 30px; padding: 0 12px; border: 0; border-radius: 8px; background: #1a1a1a; color: #fff; font-weight: 500; font-size: 12px; font-family: inherit; cursor: pointer; }
-#Failure button:hover { background: #262626; }
-#Failure button.Main { background: #fff; color: #111; }
-#Failure pre { display: none; margin: 12px 0 0; max-height: 34vh; overflow: auto; padding: 10px 12px; text-align: left; white-space: pre-wrap; word-break: break-word; background: #0b0b0b; border-radius: 10px; font: 500 10px/14px ui-monospace, Menlo, monospace; color: #9a9a9a; user-select: text; -webkit-user-select: text; }
-#Failure.Open pre { display: block; }
+
+#Cover .Logo { display: flex; justify-content: center; font-weight: 900; font-size: 56px; letter-spacing: 0.12em; color: #fff; margin-bottom: 34px; }
+#Cover .Logo img { display: block; width: min(122px, 24.5vw); height: auto; max-height: 80px; object-fit: contain; }
+#Cover .Track { width: min(207px, 41.3vw); height: 8px; background: #0f0f0f; border-radius: 999px; overflow: hidden; }
+#Cover .Track i { display: block; height: 6px; width: 0; margin: 1px; background: #25D366; border-radius: 999px; max-width: calc(100% - 2px); }
+#Corner { position: absolute; left: 17px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+#Stamp { color: #fff; }
+#Note { position: absolute; right: 20px; bottom: 17px; font-size: 12px; line-height: 16px; font-weight: 500; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+
+#Cover[data-mode="bar"] .Logo, #Cover[data-mode="bar"] #Corner, #Cover[data-mode="bar"] #Note { display: none; }
+#Cover[data-mode="skip"] .Logo, #Cover[data-mode="skip"] .Track, #Cover[data-mode="skip"] #Corner, #Cover[data-mode="skip"] #Note { display: none; }
+#Cover.Failed #Corner { display: block; }
 </style>
 </head>
 <body>
-<div id="Cover">
-<div class="Logo">ZERO</div>
+<canvas id="Stage"></canvas>
+<div id="Cover" data-mode="full">
+<div class="Logo"><img src="Sup.svg" alt="Sup"></div>
 <div class="Track"><i id="Fill"></i></div>
-<div id="Status">Starting</div>
-<div id="Failure"><b></b><span></span><div class="Acts"><button class="Main" data-act="Retry">Try again</button><button data-act="Details">Show details</button><button data-act="Copy">Copy log</button></div><pre></pre></div>
-<div id="Stamp">Zero</div>
+<div id="Corner"><div id="Stamp"><span id="Before">Sup </span><span id="Edition"><span></span><span></span><span></span></span><span id="After"></span></div></div>
+<div id="Note">© Chalant ARX</div>
 </div>
 <script src="Config.js"></script>
+<script src="Motion.js"></script>
+<script src="Intro.js"></script>
+<script src="Errors.js"></script>
 <script src="Backend.js"></script>
 <script src="Frontend.js"></script>
 <script>Frontend.Start();</script>

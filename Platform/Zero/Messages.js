@@ -1,0 +1,665 @@
+const Messages = (function () {
+  const H = Dom.Make;
+  const Emojis = ["👍", "❤️", "😂", "🔥", "🎉", "😮"];
+
+  const Handles = async function (Ctx, Text) {
+    const Uids = [];
+    for (const Handle of Dom.Words(Text)) {
+      const Uid = await Ctx.Cloud.Find(Handle.replace(/^@/, ""));
+      if (!Uid) throw new Error("No such handle: " + Handle);
+      Uids.push(Uid);
+    }
+    return Uids;
+  };
+
+  const Other = function (Ctx, Data) {
+    return Data.Kind === "Direct" ? Data.Members.find(function (Uid) { return Uid !== Ctx.Me; }) : null;
+  };
+
+  let Drawn = null;
+
+  const Look = function (Ctx, Id, Data) {
+    return Parts.Room(Ctx, Id, Data);
+  };
+
+  const Count = function (Data) {
+    if (Data.Kind === "General") return "Everyone";
+    return Data.Members.length + (Data.Members.length === 1 ? " Member" : " Members");
+  };
+
+  const Name = function (Ctx, Data) {
+    const Uid = Other(Ctx, Data);
+    return Uid ? Parts.Who(Ctx, Uid, true) : H("span", { Text: Data.Name });
+  };
+
+  const Windows = { Edit: 15 * 60000, Erase: 60 * 3600000 };
+
+  const Clock = function (At) {
+    return At ? new Date(At).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+  };
+
+  const Day = function (At) {
+    const Then = new Date(At || Date.now());
+    const Start = function (Date2) { return new Date(Date2.getFullYear(), Date2.getMonth(), Date2.getDate()).getTime(); };
+    const Gap = Math.round((Start(new Date()) - Start(Then)) / 86400000);
+    if (Gap <= 0) return "Today";
+    if (Gap === 1) return "Yesterday";
+    if (Gap < 7) return Then.toLocaleDateString([], { weekday: "long" });
+    return Then.toLocaleDateString([], { month: "long", day: "numeric", year: "numeric" });
+  };
+
+  const Alone = function (Text) {
+    const Bare = String(Text || "").replace(/\s/g, "");
+    return Bare.length > 0 && Array.from(Bare).length <= 8 && /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u.test(Bare);
+  };
+
+  const Linked = function (Text) {
+    return H("span", { Class: "Text" }, String(Text || "").split(/(https?:\/\/[^\s]+)/g).map(function (Part, Index) {
+      return Index % 2 ? H("a", { Href: Part, Text: Part, Target: "_blank", Rel: "noopener noreferrer" }) : Part;
+    }));
+  };
+
+  const All2 = function (Root) {
+    const Found = [];
+    const Walk = function (Node) {
+      Array.prototype.forEach.call(Node.children || [], function (Kid) { Found.push(Kid); Walk(Kid); });
+    };
+    Walk(Root);
+    return Found;
+  };
+
+  const Hidden = function (Ctx) {
+    try {
+      return new Set(JSON.parse(localStorage.getItem("SupHidden:" + Ctx.Me) || "[]"));
+    } catch (Problem) {
+      return new Set();
+    }
+  };
+
+  const Hide = function (Ctx, Kept, Path) {
+    Kept.add(Path);
+    try {
+      localStorage.setItem("SupHidden:" + Ctx.Me, JSON.stringify(Array.from(Kept)));
+    } catch (Problem) {}
+  };
+
+  const Brief = function (Row) {
+    if (!Row) return "No Messages Yet";
+    if (Row.Data.Deleted) return "This Message Was Deleted";
+    return Row.Data.Text || "Attachment";
+  };
+
+  const Make = function (Ctx, Start) {
+    const Seen = Ctx.Seen || { Get: function () { return 0; }, Mark: function () {} };
+    const State = { Rows: [], Filter: "All", Id: null, Stop: null, Group: false, Last: {} };
+    const Root = H("div", { Class: "Mail" });
+
+    const Tabs = [["All", "All"], ["DM", "DMs"], ["GC", "GCs"]].map(function (Pair) {
+      return H("button", { Class: "Tab" + (Pair[0] === "All" ? " On" : ""), Type: "button", Text: Pair[1] });
+    });
+    Tabs.forEach(function (Tab, Index) {
+      Tab.addEventListener("click", function () {
+        State.Filter = ["All", "DM", "GC"][Index];
+        Tabs.forEach(function (Each) { Each.className = Each === Tab ? "Tab On" : "Tab"; });
+        Draw();
+      });
+    });
+    const Plus = H("button", { Class: "Square", Type: "button", AriaLabel: "New Chat", Html: Icons.Pencil });
+    const Strip = H("div", { Class: "Row" }, H("div", { Class: "Tabs Grow" }, Tabs), Plus);
+
+    const DM = H("button", { Class: "Tab On", Type: "button", Text: "DM" });
+    const GC = H("button", { Class: "Tab", Type: "button", Text: "GC" });
+    const Handle = Parts.Field("Handle", { Placeholder: "Handle", Bare: true });
+    const Title = Parts.Field("GC name", { Bare: true });
+    const Crowd = Parts.Field("Handles, comma separated", { Bare: true });
+    const Single = H("div", { Class: "Fold" }, H("div", { Class: "Inner" }, Handle.Element));
+    const Many = H("div", { Class: "Fold Shut" }, H("div", { Class: "Inner" }, Title.Element, Crowd.Element));
+    const WordA = H("span", { Class: "Word On", Text: "Open" });
+    const WordB = H("span", { Class: "Word", Text: "Create" });
+    const Go = H("button", { Class: "Go", Type: "button", AriaLabel: "Open" }, WordA, WordB);
+    const Form = H("div", { Class: "Fold Shut" }, H("div", { Class: "Inner" }, H("div", { Class: "Tabs" }, DM, GC), Single, Many, Go));
+
+    const Mode = function (Group) {
+      State.Group = Group;
+      DM.className = Group ? "Tab" : "Tab On";
+      GC.className = Group ? "Tab On" : "Tab";
+      Single.className = Group ? "Fold Shut" : "Fold";
+      Many.className = Group ? "Fold" : "Fold Shut";
+      WordA.className = Group ? "Word" : "Word On";
+      WordB.className = Group ? "Word On" : "Word";
+      Go.ariaLabel = Group ? "Create" : "Open";
+    };
+    DM.addEventListener("click", function () { Mode(false); });
+    GC.addEventListener("click", function () { Mode(true); });
+    Plus.addEventListener("click", function () {
+      const Shut = Form.className === "Fold Shut";
+      Form.className = Shut ? "Fold" : "Fold Shut";
+      Plus.className = Shut ? "Square On" : "Square";
+    });
+
+    const Rows = H("div", { Class: "Convos" });
+    Parts.Glide(Rows);
+    const Inbox = H("section", { Class: "Pane Inbox" }, Strip, Form, Rows);
+    const Holder = H("section", { Class: "Pane Thread" });
+    const Card = H("section", { Class: "Pane Side2" });
+    const Drawer = H("div", { Class: "Drawer" }, Card);
+    const Split = H("div", { Class: "Split" }, Holder, Drawer);
+    const Toggles = [];
+    const Slide = function (On) {
+      Drawn = On ? State.Id : null;
+      Split.className = On ? "Split Open" : "Split";
+      Toggles.forEach(function (Each) { Each.className = On ? "Who2 On" : "Who2"; });
+    };
+
+    const Empty = function (Words) {
+      return H("div", { Class: "Hollow2 Fresh", Text: Words });
+    };
+    Dom.Fill(Holder, Empty("Pick a Chat"));
+
+    const Draw = function () {
+      const Kept = State.Rows.filter(function (Row) { return State.Filter === "All" || (State.Filter === "DM") === (Row.Data.Kind === "Direct"); });
+      Dom.Fill(Rows, Kept.map(function (Row) {
+        const Line = H("span", { Class: "Prev", Text: Row.Id in State.Last ? Brief(State.Last[Row.Id]) : "" });
+        if (!(Row.Id in State.Last)) {
+          Ctx.Cloud.Messages(Ctx.Cloud.Places.Chat(Row.Id), 1).then(function (Found) {
+            State.Last[Row.Id] = Found[0] || null;
+            Line.textContent = Brief(State.Last[Row.Id]);
+          }).catch(function () {});
+        }
+        return H("button", { Class: "Convo" + (Row.Id === State.Id ? " On" : ""), Type: "button", Click: function () { Open(Row.Id); } },
+          Look(Ctx, Row.Id, Row.Data),
+          H("span", { Class: "Whose" }, H("span", { Class: "Big" }, Name(Ctx, Row.Data)), Line));
+      }));
+      if (!Kept.length) Rows.appendChild(H("div", { Class: "Hollow", Text: State.Rows.length ? "Nothing Here" : "No Chats Yet" }));
+    };
+
+    const Reload = function () {
+      return Ctx.Cloud.Inbox().then(function (Found) {
+        State.Rows = Found;
+        State.Last = {};
+        Draw();
+        if (!Found.length && !State.Id) Dom.Clear(Holder);
+      }).catch(function (Problem) { Parts.Say(Ctx, Problem); });
+    };
+
+    const Halt = function () {
+      if (State.Stop) State.Stop();
+      State.Stop = null;
+      if (State.Id) Seen.Mark(State.Id);
+    };
+    Ctx.Stops.push(Halt);
+
+    const Info = function (Id, Data) {
+      const Everyone = Data.Kind === "General";
+      const Group = Data.Kind !== "Direct";
+      const Owner = Group && Data.Owner === Ctx.Me;
+      const Pill = function (Text, Work) { return H("button", { Class: "Pill Soft", Type: "button", Text: Text, Click: Work }); };
+      const Redo = function () { Ctx.Redo(); };
+      const Close = H("button", { Class: "Square", Type: "button", AriaLabel: "Close", Html: Icons.Close, Click: function () { Slide(false); } });
+      const Head = H("div", { Class: "Row Head3" }, Look(Ctx, Id, Data), H("div", { Class: "Whose Grow" }, H("div", { Class: "Words" }, Name(Ctx, Data)), H("div", { Class: "Small", Text: Count(Data) })), Close);
+      const People = H("div", { Class: "Blocks" }, Data.Members.map(function (Uid) {
+        const About = H("span", { Class: "Small Cut", Text: "" });
+        Ctx.People[Uid] = Ctx.People[Uid] || Ctx.Cloud.Person(Uid).catch(function () { return null; });
+        Ctx.People[Uid].then(function (Found) { if (Found) About.textContent = "@" + Found.Handle + (Found.Bio ? " · " + Found.Bio : ""); });
+        const Line = H("div", { Class: "Line Person" }, Parts.Face(Ctx, Uid), H("span", { Class: "Whose Grow" }, H("span", { Class: "Big" }, Parts.Who(Ctx, Uid, true), Data.Owner === Uid ? H("span", { Class: "Tag2", Text: "Owner" }) : null), About));
+        const Moves = H("div", { Class: "Row Ends Moves" });
+        if (Owner && Uid !== Ctx.Me) {
+          Moves.appendChild(Pill("Remove", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Exclude(Id, Uid); }, Redo); }));
+          Moves.appendChild(Pill("Make owner", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Hand(Id, Uid); }, Redo); }));
+        }
+        if (!Group && Uid !== Ctx.Me) Moves.appendChild(Pill("Block", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Block(Uid); }, function () { Ctx.Say("Blocked"); }); }));
+        return H("div", { Class: "Member" }, Line, Moves.children.length ? Moves : null);
+      }));
+      const Block = function (Title, Body) { return H("div", { Class: "Group2" }, H("div", { Class: "Cap", Text: Title }), Body); };
+      const Parts2 = [Head, Everyone ? Block("About", H("div", { Class: "Bio2", Text: "Everyone on Sup is in here, always. You can't leave it." })) : Block(Group ? "Members" : "People", People)];
+      if (Owner) {
+        const Shot = Parts.Photo(Data.Emoji);
+        const Pick = Parts.Chooser(Shot ? null : Parts.Glyph(Id, Data.Emoji), function (Glyph) { Parts.Try(Ctx, function () { return Ctx.Cloud.Restyle(Id, Glyph); }, Redo); });
+        const Swap = H("button", { Class: "Line Change", Type: "button", AriaLabel: "Change Emoji" }, Parts.Room(Ctx, Id, Data), H("span", { Class: "Grow", Text: "GC Emoji" }), H("span", { Class: "Small", Text: "Change" }));
+        Swap.addEventListener("click", function () { Swap.className = Pick.Toggle() ? "Line Change On" : "Line Change"; });
+        const Tools = Ctx.Gear || {};
+        const Chosen = H("input", { Type: "file", Accept: "image/*", Class: "Hidden2" });
+        Chosen.addEventListener("change", function () {
+          const File = Chosen.files && Chosen.files[0];
+          if (!File) return;
+          Parts.Try(Ctx, async function () {
+            const Bytes = Tools.Square ? await Tools.Square(File) : await Settings.Square(File);
+            const Hash = typeof createImageBitmap === "function" ? await Guard.Fingerprint(new Blob([Bytes])).catch(function () { return null; }) : null;
+            return Ctx.Cloud.Repicture(Id, Bytes, "image/jpeg", Hash);
+          }, function () {
+            Ctx.Say("GC Photo Updated");
+            Redo();
+          });
+        });
+        const Snap2 = H("div", { Class: "Row Ends" },
+          Pill(Shot ? "Replace Photo" : "Upload Photo", function () { Chosen.click(); }),
+          Shot ? Pill("Remove Photo", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Restyle(Id, Parts.Glyph(Id, null)); }, Redo); }) : null,
+          Chosen);
+        const Rename = Parts.Field("Rename");
+        const Add = Parts.Field("Add handles");
+        Parts2.push(Block("Settings", H("div", { Class: "Panel2" },
+          Swap, Pick.Element, Snap2,
+          Rename.Element, H("div", { Class: "Row Ends" }, Pill("Rename", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Rename(Id, Rename.Input.value); }, Redo); })),
+          Add.Element, H("div", { Class: "Row Ends" }, Pill("Add", function () { Parts.Try(Ctx, async function () { return Ctx.Cloud.Invite(Id, await Handles(Ctx, Add.Input.value)); }, Redo); })))));
+      }
+      const Rule = function (Text, Who) { return H("div", { Class: "Line Rule2" }, H("span", { Class: "Grow", Text: Text }), H("span", { Class: "Small", Text: Who })); };
+      Parts2.push(Block("Permissions", H("div", { Class: "Blocks" }, Everyone ? [
+        Rule("Send, React, Reply", "Everyone"),
+        Rule("Edit Or Delete Own Messages", "Everyone"),
+        Rule("Delete Anyone's Messages", "Admins"),
+        Rule("Leave", "Nobody")
+      ] : Group ? [
+        Rule("Send, React, Reply", "Everyone"),
+        Rule("Edit Or Delete Own Messages", "Everyone"),
+        Rule("Delete Anyone's Messages", "Owner"),
+        Rule("Rename, Change Photo Or Emoji, Add, Remove People", "Owner"),
+        Rule("Hand Over Ownership", "Owner"),
+        Rule("Leave", "Everyone But The Owner")
+      ] : [
+        Rule("Send, React, Reply", "Both"),
+        Rule("Edit Or Delete Own Messages", "Both"),
+        Rule("Block", "Either")
+      ])));
+      if (Group && !Everyone && !Owner) Parts2.push(H("div", { Class: "Row Ends" }, Pill("Leave", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Leave(Id); }, function () { Slide(false); Ctx.Go("Chats"); }); })));
+      Dom.Fill(Card, H("div", { Class: "Body2" }, Parts2));
+    };
+
+    const Thread = function (Id, Data) {
+      const Place = Ctx.Cloud.Places.Chat(Id);
+      const Before = Seen.Get(Id);
+      const Everyone = Data.Kind === "General";
+      const Group = Data.Kind !== "Direct";
+      const Boss = (Group && Data.Owner === Ctx.Me) || (Everyone && Boolean(Ctx.Admin));
+      const Others = Data.Members.filter(function (Uid) { return Uid !== Ctx.Me; });
+      const State2 = { Rows: [], Pending: [], Reads: {}, Reply: null, Edit: null, Open: null, Menu: null, Count: 50, Fresh: 0, Marked: 0, Hidden: Hidden(Ctx) };
+      const Stream = H("div", { Class: "Stream" });
+      const Scroll = H("div", { Class: "Scroll" }, Stream);
+      Parts.Glide(Scroll);
+      const Tally = H("span", { Class: "Tally" });
+      const Down = H("button", { Class: "Down", Type: "button", AriaLabel: "Latest", Html: Icons.Down }, Tally);
+      const Field2 = H("div", { Class: "Field3" }, Scroll, Down);
+      const Note = H("div", { Class: "Cite Fold Shut" }, H("div", { Class: "Inner" }));
+      const Box = H("textarea", { Class: "Compose", Placeholder: "Message", MaxLength: Place.Limit, AriaLabel: "Message", Rows: 1 });
+      const File = Parts.Attach(Ctx, "Chat/" + Id);
+      const Okay = H("span", { Class: "Okay", Html: Icons.Check });
+      const Send = H("button", { Class: "Send", Type: "button", AriaLabel: "Send" }, H("span", { Class: "Arrow", Html: Icons.Up }), Okay);
+      const Clip = H("label", { Class: "Pick2", AriaLabel: "Attach" }, H("span", { Class: "Clip", Html: Icons.Clip }), File.Element);
+      const Smiley = H("button", { Class: "Pick2", Type: "button", AriaLabel: "Emoji", Html: Icons.Smile });
+      const Tray = H("div", { Class: "Fold Shut Tray" }, H("div", { Class: "Inner Glyphs" }, Parts.Glyphs.concat(Emojis).filter(function (Each, Index, All) { return All.indexOf(Each) === Index; }).map(function (Each) {
+        return H("button", { Class: "Glyph", Type: "button", Text: Each, AriaLabel: "Insert " + Each, Click: function () { Box.value += Each; Grow(); if (Box.focus) Box.focus(); } });
+      })));
+      const Bar = H("div", { Class: "Reply Bar2" }, Smiley, Clip, Box, Send);
+      const Mine = function (Row) { return Row.Data.Author === Ctx.Me; };
+      const Rows = function () { return State2.Rows.slice().reverse().concat(State2.Pending); };
+      const Find = function (Key) { return State2.Rows.find(function (Row) { return Row.Id === Key; }); };
+
+      const Grow = function () {
+        Box.style.height = "auto";
+        Box.style.height = Math.min(Box.scrollHeight || 36, 132) + "px";
+      };
+      Box.addEventListener("input", Grow);
+      Smiley.addEventListener("click", function () {
+        Tray.className = Tray.className === "Fold Shut Tray" ? "Fold Tray" : "Fold Shut Tray";
+        Smiley.className = Tray.className === "Fold Tray" ? "Pick2 On" : "Pick2";
+      });
+
+      const Near = function () { return Scroll.scrollHeight - Scroll.scrollTop - Scroll.clientHeight < 120; };
+      const Bottom = function () { Scroll.scrollTop = Scroll.scrollHeight; State2.Fresh = 0; Tally.textContent = ""; Down.className = "Down"; };
+      const Clear = function () {
+        if (State2.Cleared) return;
+        State2.Cleared = true;
+        Show();
+      };
+      Down.addEventListener("click", function () { Bottom(); Clear(); });
+      ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (Name) { Scroll.addEventListener(Name, function () { State2.User = true; }); });
+      Scroll.addEventListener("scroll", function () {
+        if (Near() && State2.User) Clear();
+        if (Near()) {
+          State2.Fresh = 0;
+          Tally.textContent = "";
+          Down.className = "Down";
+        } else Down.className = "Down On";
+        if (Scroll.scrollTop < 40 && State2.Rows.length >= State2.Count) More();
+      });
+
+      const Mark = function () {
+        Seen.Mark(Id);
+        const Newest = State2.Rows.find(function (Row) { return !Mine(Row); });
+        if (!Newest || !Newest.Data.At || Newest.Data.At <= State2.Marked) return;
+        State2.Marked = Newest.Data.At;
+        if (Ctx.Cloud.Read) Ctx.Cloud.Read(Id).catch(function () {});
+      };
+
+      const Cite = function (Kind, Row) {
+        const Inner = Note.firstChild;
+        if (!Kind) {
+          Dom.Clear(Inner);
+          Note.className = "Cite Fold Shut";
+          return;
+        }
+        const Who = Kind === "Edit" ? H("span", { Text: "Editing Message" }) : (Mine(Row) ? H("span", { Text: "You" }) : Parts.Who(Ctx, Row.Data.Author, true));
+        Dom.Fill(Inner, H("div", { Class: "Quote2 Still3" + (Kind === "Edit" ? " Edit4" : "") }, H("span", { Class: "Who3 Ink" + Parts.Hue(Row.Data.Author) }, Who), H("span", { Class: "Gist", Text: Brief(Row) })),
+          H("button", { Class: "Square Small2", Type: "button", AriaLabel: "Cancel", Html: Icons.Close, Click: Quit }));
+        Note.className = "Cite Fold";
+      };
+
+      const Quit = function () {
+        if (State2.Edit) Box.value = "";
+        State2.Reply = null;
+        State2.Edit = null;
+        Cite(null);
+        Grow();
+      };
+
+      const Begin = function (Row) {
+        State2.Reply = null;
+        State2.Edit = Row.Id;
+        Box.value = Row.Data.Text;
+        Cite("Edit", Row);
+        Grow();
+        if (Box.focus) Box.focus();
+      };
+
+      const Answer = function (Row) {
+        State2.Edit = null;
+        State2.Reply = Row.Id;
+        Cite("Reply", Row);
+        if (Box.focus) Box.focus();
+      };
+
+      const Ticks = function (Row) {
+        if (Row.Data.Pending) return H("span", { Class: "Tick3", AriaLabel: "Sending", Html: Icons.Clock });
+        const Read = Others.length && Others.every(function (Uid) { return (State2.Reads[Uid] || 0) >= (Row.Data.At || 0); });
+        return Read ? H("span", { Class: "Tick3 Read", AriaLabel: "Read", Html: Icons.Twice }) : H("span", { Class: "Tick3", AriaLabel: "Sent", Html: Icons.Check });
+      };
+
+      const Meta = function (Row) {
+        return H("span", { Class: "Meta" }, Row.Data.Edited && !Row.Data.Deleted ? H("span", { Text: "Edited" }) : null, H("span", { Text: Clock(Row.Data.At) }), Mine(Row) && !Row.Data.Deleted ? Ticks(Row) : null);
+      };
+
+      const Jump = function (Key) {
+        const Target = All2(Stream).find(function (Item) { return Item.Key === Key; });
+        if (!Target) return;
+        if (Target.scrollIntoView) Target.scrollIntoView({ block: "center", behavior: "smooth" });
+        Target.className += " Flash";
+        setTimeout(function () { Target.className = Target.className.replace(" Flash", ""); }, 1200);
+      };
+
+      const Menu = function (Row, Path) {
+        const Items = [H("button", { Class: "Item2", Type: "button", Text: "Reply", Click: function () { Shut(); Answer(Row); } })];
+        if (Row.Data.Text) Items.push(H("button", { Class: "Item2", Type: "button", Text: "Copy", Click: function () {
+          Shut();
+          Parts.Try(Ctx, function () { return navigator.clipboard.writeText(Row.Data.Text); }, function () { Ctx.Say("Copied"); });
+        } }));
+        if (Mine(Row) && Date.now() - Row.Data.At < Windows.Edit) Items.push(H("button", { Class: "Item2", Type: "button", Text: "Edit", Click: function () { Shut(); Begin(Row); } }));
+        if ((Mine(Row) && Date.now() - Row.Data.At < Windows.Erase) || Boss) Items.push(H("button", { Class: "Item2 Hot2", Type: "button", Text: "Delete For Everyone", Click: function () { Shut(); Parts.Try(Ctx, function () { return Ctx.Cloud.Erase(Path); }, Refresh); } }));
+        Items.push(H("button", { Class: "Item2", Type: "button", Text: "Delete For Me", Click: function () { Shut(); Hide(Ctx, State2.Hidden, Path); Show(); } }));
+        return Items;
+      };
+
+      const Shut = function () {
+        State2.Open = null;
+        State2.Menu = null;
+        All2(Stream).forEach(function (Item) {
+          if (Item.className === "Fold Pop") Item.className = "Fold Pop Shut";
+          if (Item.className === "Fold Menu3") Item.className = "Fold Menu3 Shut";
+        });
+      };
+
+      const Show = function () {
+        const Stick = Near() || !Scroll.scrollTop;
+        const List = Rows().filter(function (Row) { return !State2.Hidden.has(Place.Messages + "/" + Row.Id); });
+        const Out = [];
+        let Day2 = "";
+        let Split2 = false;
+        List.forEach(function (Row, Index) {
+          const Data2 = Row.Data;
+          const Path = Place.Messages + "/" + Row.Id;
+          const Own = Mine(Row);
+          const Before2 = List[Index - 1];
+          const After = List[Index + 1];
+          const Today2 = Day(Data2.At);
+          if (Today2 !== Day2) {
+            Out.push(H("div", { Class: "Day2" }, H("span", { Text: Today2 })));
+            Day2 = Today2;
+          }
+          if (!Split2 && !State2.Cleared && !Own && !Data2.Pending && Data2.At > Before) {
+            const Unread = List.slice(Index).filter(function (Each) { return !Mine(Each); }).length;
+            Out.push(H("div", { Class: "Day2 New2" }, H("span", { Text: Unread + (Unread === 1 ? " Unread Message" : " Unread Messages") })));
+            Split2 = true;
+          }
+          const First = !Before2 || Before2.Data.Author !== Data2.Author || Day(Before2.Data.At) !== Today2;
+          const Last = !After || After.Data.Author !== Data2.Author || Day(After.Data.At) !== Today2;
+          const Bub = H("div", { Class: "Bub" + (First ? " First" : "") });
+          const Item = H("div", { Class: "Msg" + (Own ? " Own" : "") + (First ? " Head2" : "") + (Data2.Pending ? " Wait" : "") });
+          Item.Key = Row.Id;
+          const Slot = Group && !Own ? (Last ? H("span", { Class: "Slot" }, Parts.Face(Ctx, Data2.Author)) : H("span", { Class: "Slot" })) : null;
+          if (First && Group && !Own) Bub.appendChild(H("div", { Class: "Sender Ink" + Parts.Hue(Data2.Author) }, Parts.Who(Ctx, Data2.Author, true)));
+          if (Data2.Deleted) {
+            Bub.className += " Gone2";
+            Bub.appendChild(H("div", { Class: "Body3" }, H("span", { Class: "Ban", Html: Icons.Ban }), H("span", { Text: Own ? "You Deleted This Message" : "This Message Was Deleted" }), H("span", { Class: "Room3" }, Meta(Row)), Meta(Row)));
+            Item.appendChild(H("div", { Class: "Lane" }, Slot, Bub));
+            Out.push(Item);
+            return;
+          }
+          if (Data2.Reply) {
+            const Target = Find(Data2.Reply);
+            Bub.appendChild(H("button", { Class: "Quote2", Type: "button", Click: function () { Jump(Data2.Reply); } },
+              H("span", { Class: "Who3 Ink" + Parts.Hue(Target ? Target.Data.Author : "") }, Target ? (Mine(Target) ? H("span", { Text: "You" }) : Parts.Who(Ctx, Target.Data.Author, true)) : H("span", { Text: "Message" })),
+              H("span", { Class: "Gist Cite2", Text: Target ? Brief(Target) : "Earlier Message" })));
+          }
+          if (Data2.Files && Data2.Files.length) Bub.appendChild(Parts.Files(Ctx, Data2.Files));
+          const Lone2 = Alone(Data2.Text) && !Data2.Reply && !(Data2.Files && Data2.Files.length);
+          if (Lone2) Bub.className += " Big3";
+          Bub.appendChild(H("div", { Class: "Body3" }, Linked(Data2.Text), H("span", { Class: "Room3" }, Meta(Row)), Meta(Row)));
+          const Seen2 = Data2.Reactions || {};
+          const Keys = Object.keys(Seen2).filter(function (Key) { return Seen2[Key].length; }).sort(function (A, B) { return Seen2[B].length - Seen2[A].length; });
+          const Chips = Keys.length ? H("div", { Class: "Chips2" }, Keys.map(function (Key) {
+            const Mine2 = Seen2[Key].indexOf(Ctx.Me) !== -1;
+            return H("button", { Class: "Chip2" + (Mine2 ? " On" : ""), Type: "button", Text: Key + " " + Seen2[Key].length, Click: function () { Parts.Try(Ctx, function () { return Ctx.Cloud.React(Path, Key); }, Refresh); } });
+          })) : null;
+          const Pop = H("div", { Class: State2.Open === Row.Id ? "Fold Pop" : "Fold Pop Shut" }, H("div", { Class: "Inner Emojis" }, Emojis.map(function (Emoji) {
+            const On = Seen2[Emoji] && Seen2[Emoji].indexOf(Ctx.Me) !== -1;
+            return H("button", { Class: "Emoji" + (On ? " On" : ""), Type: "button", Text: Emoji, Click: function () { Shut(); Parts.Try(Ctx, function () { return Ctx.Cloud.React(Path, Emoji); }, Refresh); } });
+          })));
+          const Fold3 = H("div", { Class: State2.Menu === Row.Id ? "Fold Menu3" : "Fold Menu3 Shut" }, H("div", { Class: "Inner" }, Data2.Pending ? [] : Menu(Row, Path)));
+          const Tools3 = Data2.Pending ? null : H("div", { Class: "Acts" },
+            H("button", { Class: "Tiny", Type: "button", AriaLabel: "React", Html: Icons.Smile, Click: function () {
+              const Was = State2.Open === Row.Id;
+              Shut();
+              if (!Was) { State2.Open = Row.Id; Pop.className = "Fold Pop"; }
+            } }),
+            H("button", { Class: "Tiny", Type: "button", AriaLabel: "More", Html: Icons.Down, Click: function () {
+              const Was = State2.Menu === Row.Id;
+              Shut();
+              if (!Was) { State2.Menu = Row.Id; Fold3.className = "Fold Menu3"; }
+            } }));
+          Item.appendChild(H("div", { Class: "Lane" }, Slot, H("div", { Class: "Stack3" }, Bub, Chips), Tools3));
+          if (!Data2.Pending) {
+            Item.appendChild(Pop);
+            Item.appendChild(Fold3);
+          }
+          Out.push(Item);
+        });
+        Dom.Fill(Stream, Out);
+        if (!List.length) Stream.appendChild(H("div", { Class: "Hollow", Text: "No Messages Yet" }));
+        const Flag = All2(Stream).find(function (Item) { return Item.className === "Day2 New2"; });
+        if (Flag && !State2.Placed && typeof Flag.offsetTop === "number") {
+          State2.Placed = true;
+          const Place2 = function () { Scroll.scrollTop = Math.max(0, Flag.offsetTop - (Scroll.offsetTop || 0) - 24); };
+          Place2();
+          setTimeout(Place2, 0);
+        } else if (Stick) {
+          Bottom();
+          setTimeout(Bottom, 0);
+        }
+      };
+
+      const Refresh = function () {
+        return Ctx.Cloud.Messages(Place, State2.Count).then(function (Found) { State2.Rows = Found; Show(); });
+      };
+
+      const Watch = function () {
+        if (State.Stop) State.Stop();
+        const Stops = [];
+        Stops.push(Ctx.Cloud.Listen(Place, State2.Count, function (Found) {
+          const Was = State2.Rows[0] ? State2.Rows[0].Id : null;
+          const Away = !Near() && Scroll.scrollTop;
+          State2.Rows = Found;
+          State2.Pending = State2.Pending.filter(function (Row) { return !Found.some(function (Each) { return Each.Id === Row.Data.Real; }); });
+          State.Last[Id] = Found[0] || null;
+          if (Away && Found[0] && Found[0].Id !== Was && !Mine(Found[0])) {
+            State2.Fresh += 1;
+            Tally.textContent = String(State2.Fresh);
+          }
+          Mark();
+          Show();
+          Draw();
+        }, function (Problem) { Parts.Say(Ctx, Problem); }));
+        if (Ctx.Cloud.Reads) Stops.push(Ctx.Cloud.Reads(Id, function (Found) {
+          Found.forEach(function (Row) { State2.Reads[Row.Id] = Row.Data.At || 0; });
+          Show();
+        }, function () {}));
+        State.Stop = function () { Stops.forEach(function (Stop) { if (Stop) Stop(); }); };
+      };
+
+      const More = function () {
+        const From = Scroll.scrollHeight - Scroll.scrollTop;
+        State2.Count += 50;
+        Watch();
+        setTimeout(function () { Scroll.scrollTop = Scroll.scrollHeight - From; }, 0);
+      };
+
+      const Deliver = function () {
+        const Text = Box.value;
+        const Files = File.Element.files && File.Element.files.length;
+        if (!Text.trim() && !Files) return Promise.resolve();
+        Clear();
+        if (State2.Edit) {
+          const Path = Place.Messages + "/" + State2.Edit;
+          return Parts.Try(Ctx, function () { return Ctx.Cloud.Edit(Path, Text, Place.Limit); }, function () { Quit(); Box.value = ""; Grow(); return Refresh(); });
+        }
+        const Ghost = { Id: "Wait" + Date.now(), Data: { Author: Ctx.Me, Text: Text, Files: [], Reply: State2.Reply, At: Date.now(), Pending: true, Reactions: {} } };
+        if (!Files) {
+          State2.Pending.push(Ghost);
+          Box.value = "";
+          Quit();
+          Show();
+          Bottom();
+        }
+        const Reply = Ghost.Data.Reply;
+        return Parts.Try(Ctx, async function () {
+          const Ids = await File.Take();
+          return Ctx.Cloud.Send(Place, Text, { Files: Ids, Reply: Reply });
+        }, function (Real) {
+          Ghost.Data.Real = Real;
+          if (Files) {
+            Box.value = "";
+            Quit();
+            File.Clear();
+            Grow();
+          }
+          Send.className = "Send Sent";
+          setTimeout(function () { Send.className = "Send"; }, 1500);
+          Seen.Mark(Id);
+          return Refresh().then(function () {
+            State2.Pending = State2.Pending.filter(function (Row) { return Row !== Ghost; });
+            Show();
+            return Reload();
+          });
+        }).then(function (Result) {
+          if (Result === undefined) {
+            State2.Pending = State2.Pending.filter(function (Row) { return Row !== Ghost; });
+            if (!Box.value) Box.value = Text;
+            Show();
+          }
+        });
+      };
+      Send.addEventListener("click", Deliver);
+      Box.addEventListener("keydown", function (Event) {
+        if (Event.key === "Enter" && !Event.shiftKey) {
+          if (Event.preventDefault) Event.preventDefault();
+          Deliver();
+        } else if (Event.key === "Escape") {
+          Quit();
+        } else if (Event.key === "ArrowUp" && !Box.value) {
+          const Last2 = State2.Rows.find(function (Row) { return Mine(Row) && !Row.Data.Deleted && Date.now() - Row.Data.At < Windows.Edit; });
+          if (Last2) {
+            if (Event.preventDefault) Event.preventDefault();
+            Begin(Last2);
+          }
+        }
+      });
+
+      const Status = H("div", { Class: "Small", Text: Group ? Count(Data) : "" });
+      const Avatar = Look(Ctx, Id, Data);
+      if (!Group && Others[0] && Ctx.Cloud.Presence) {
+        Ctx.People[Others[0]] = Ctx.People[Others[0]] || Ctx.Cloud.Person(Others[0]).catch(function () { return null; });
+        Promise.all([Ctx.Cloud.Presence(Others[0]).catch(function () { return null; }), Ctx.People[Others[0]]]).then(function (Found) {
+          const At = Found[0];
+          if (At && Date.now() - At < 5 * 60000) {
+            Status.textContent = "Online";
+            Status.className = "Small Here";
+            if (Avatar.className.indexOf("Face") !== -1) Avatar.className += " Live2";
+          } else if (At) Status.textContent = "Last Seen " + (Day(At) === "Today" ? "Today" : Day(At)) + " At " + Clock(At);
+          else if (Found[1]) Status.textContent = "@" + Found[1].Handle;
+        });
+      }
+      const Toggle = H("button", { Class: Drawn === Id ? "Who2 On" : "Who2", Type: "button", AriaLabel: "Details", Click: function () { Slide(Drawn !== Id); } },
+        H("span", { Class: "Words Cut" }, Name(Ctx, Data)), H("span", { Class: "Chev", Html: Icons.Chevron }));
+      Toggles.splice(0, Toggles.length, Toggle);
+      const Head = H("div", { Class: "Row Cap3" },
+        Avatar,
+        H("div", { Class: "Whose Grow" }, Toggle, Status),
+        Everyone ? null : H("button", { Class: "Square", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Ctx.Go("Sups", Id); } }));
+
+      Watch();
+      return H("div", { Class: "Flow Rise" }, Head, Field2, Note, Tray, Bar);
+    };
+
+    const Open = function (Id) {
+      Halt();
+      if (Drawn !== Id) Slide(false);
+      State.Id = Id;
+      Ctx.Route = ["Chat", Id];
+      Draw();
+      Ctx.Cloud.Conversation(Id).then(function (Found) {
+        if (!Found) {
+          Dom.Fill(Holder, Empty("Chat Not Found"));
+          return;
+        }
+        Info(Id, Found.Data);
+        Dom.Fill(Holder, Thread(Id, Found.Data));
+        Slide(Drawn === Id);
+        Seen.Mark(Id);
+      }).catch(function (Problem) { Parts.Say(Ctx, Problem); });
+    };
+
+    Go.addEventListener("click", function () {
+      Parts.Try(Ctx, async function () {
+        if (!State.Group) {
+          const Uid = await Ctx.Cloud.Find(Handle.Input.value.replace(/^@/, ""));
+          if (!Uid) throw new Error("No such handle");
+          return Ctx.Cloud.Direct(Uid);
+        }
+        return Ctx.Cloud.Group(Title.Input.value, await Handles(Ctx, Crowd.Input.value));
+      }, function (Id) {
+        Handle.Input.value = "";
+        Title.Input.value = "";
+        Crowd.Input.value = "";
+        Form.className = "Fold Shut";
+        Plus.className = "Square";
+        return Reload().then(function () { Open(Id); });
+      });
+    });
+
+    Root.appendChild(Inbox);
+    Root.appendChild(Split);
+    Reload().then(function () { if (Start) Open(Start); });
+    return Root;
+  };
+
+  return { Make: Make, Handles: Handles };
+})();
+
+if (typeof module !== "undefined") module.exports = Messages;
