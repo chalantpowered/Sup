@@ -224,12 +224,25 @@ const Screens = (function () {
     const Handle = Known ? { Element: H("div", { Class: "Small", Text: "@" + Known }), Input: { value: Known } } : Field("Handle", { Placeholder: "a-z, 0-9, _" });
     const Name = Field("Name");
     const Bio = Field("Bio", { Tag: "textarea" });
-    return Section("Create your profile",
+    const Root = Section("Create your profile",
       Handle.Element,
       Name.Element,
       Bio.Element,
       Button("Save", function () { Try(Ctx, function () { return Ctx.Cloud.Register(Handle.Input.value, Name.Input.value, Bio.Input.value); }, function () { return Ctx.Restart(); }); })
     );
+    if (Known) {
+      Ctx.Cloud.Find(Known).then(function (Owner) {
+        if (!Owner || Owner === Ctx.Me) return;
+        Dom.Fill(Root, H("h2", { Text: "Create your profile" }), H("div", { Class: "Small", Text: "@" + Known + " Is Already Taken." }),
+          Button("Pick Another Username", function () {
+            Try(Ctx, function () {
+              const Gone = Ctx.Link.Drop ? Ctx.Link.Drop() : Ctx.Link.SignOut();
+              return Promise.resolve(Gone).catch(function () { return Ctx.Link.SignOut(); });
+            });
+          }));
+      }).catch(function () {});
+    }
+    return Root;
   };
 
   const Chats = function (Ctx) {

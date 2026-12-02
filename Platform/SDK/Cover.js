@@ -11,6 +11,7 @@ for (const Name of ["Config", "Motion", "Intro", "Errors", "Backend", "Frontend"
     .replace("const " + Name + " =", "var " + Name + " =")
     .replace(/if \(typeof module[^\n]*\n/, "");
 }
+const Shipped = Vm.runInNewContext(Sources.Config + "; Config").Shipped;
 
 const Play = function (Plan) {
   const Clock = { Now: 0, Timers: [] };
@@ -298,8 +299,8 @@ Test("a first install reads the shipped baseline, then (Updating), then the vers
     ],
     Result: { Version: "26.12.1", Origin: "Network" }
   });
-  Assert.deepEqual(Texts(Run), ["26.12.1", "(Updating)", "26.12.1"]);
-  Assert.equal(Run.Edition[0].Text, "26.12.1");
+  Assert.deepEqual(Texts(Run), [Shipped, "(Updating)", "26.12.1"]);
+  Assert.equal(Run.Edition[0].Text, Shipped);
 });
 
 Test("Skip opens the moment the release is ready, Bar keeps the 3 second minimum", async function () {
@@ -390,7 +391,7 @@ for (const Case of Cases) {
 
 Test("an error before any version is known logs the shipped version, and (Updating) never lingers", async function () {
   const Run = await Play({ Fail: "Offline", Why: "Missing", Steps: [{ After: 50, Event: { Fraction: 0.2, Version: "", Updating: true } }] });
-  Assert.equal(Run.Errors[0].Version, "26.12.1");
+  Assert.equal(Run.Errors[0].Version, Shipped);
   Assert.ok(!Texts(Run).slice(-1)[0].includes("Updating"));
 });
 
@@ -557,7 +558,7 @@ Test("on a first open the intro appears at once, plays, then fades into the load
   Assert.equal(Out.length, 1);
   Assert.equal(Out[0].At, Shown[0].At);
   const Write = Run.Writes.find(function (Item) { return Item.Key === "SupOpening"; });
-  Assert.equal(Write.Value, "26.12.1");
+  Assert.equal(Write.Value, Shipped);
   Assert.equal(Write.At, Shown[0].At);
 });
 
@@ -669,7 +670,7 @@ Test("first load: the intro fades in at once, then fades straight into the app w
   Assert.ok(Run.Shadowed.includes("Stage"));
   Assert.ok(!Run.Shadowed.includes("clone"));
   const Write = Run.Writes.find(function (Item) { return Item.Key === "SupOpening"; });
-  Assert.equal(Write.Value, "26.12.1");
+  Assert.equal(Write.Value, Shipped);
   Assert.equal(Write.At, Run.Opened);
   Assert.ok(Run.Veil.some(function (Item) { return Item.What === "mounted"; }));
 });

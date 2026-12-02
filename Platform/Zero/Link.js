@@ -28,6 +28,9 @@ const Link = (function () {
       SignOut: function () {
         return Auth.signOut(Login);
       },
+      Drop: function () {
+        return Login.currentUser ? Auth.deleteUser(Login.currentUser) : Auth.signOut(Login);
+      },
       Driver: function (Uid) {
         return Web.Create({ Uid: Uid, Kit: Store, Db: Db });
       }

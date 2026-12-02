@@ -155,7 +155,7 @@ const Launch = async function (Uid, Settings) {
   const Root = new Node("div");
   Root.SideRef = new Node("nav");
   Root.BodyRef = new Node("body");
-  const Stored = { SupOpening: "26.12.1" };
+  const Stored = { SupOpening: "26.12.2" };
   const Keys = [];
   const Win = {
     addEventListener: function (Name, Work) { if (Name === "keydown") Keys.push(Work); },
@@ -167,6 +167,7 @@ const Launch = async function (Uid, Settings) {
     SignIn: async function (Email) { State.Users.push(Email); State.Watcher({ Uid: Email.split("@")[0], Email: Email }); },
     SignUp: async function (Email) { State.Users.push(Email); State.Watcher({ Uid: Email.split("@")[0], Email: Email }); },
     SignOut: async function () { State.Watcher(null); },
+    Drop: async function () { State.Dropped = (State.Dropped || 0) + 1; State.Watcher(null); },
     Driver: function (Who) { return Driver(Who); }
   };
   State.Service = Service;
@@ -204,8 +205,8 @@ Test("signed out shows sign in, and signing in leads to profile setup for a new 
   Agree(Run.Root);
   Submit(Run.Root);
   await Shows(Run.Root, "Create your profile");
-  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.1");
-  Assert.equal(Signed.Data.Version, "26.12.1");
+  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.2");
+  Assert.equal(Signed.Data.Version, "26.12.2");
   Assert.ok(Signed.Data.At > 0);
   Assert.ok(Run.Root.textContent.includes("@zed"));
   Assert.throws(function () { Input(Run.Root, "Handle"); });
@@ -584,7 +585,7 @@ Test("the app connects to the project the remote file picked, and Profile never 
   Click(Run.Root, "Profile");
   await Until(function () { return Named(Run.Root, "Settings").length === 1; }, "profile", Run.Root);
   Click(Run.Root, "About");
-  await Shows(Run.Root, "Sup 26.12.1");
+  await Shows(Run.Root, "Sup 26.12.2");
   Assert.ok(!/firebase|unifi|backend/i.test(Run.Root.textContent));
 });
 
@@ -615,7 +616,7 @@ Test("Account opens on Sign Up, on the left, and the tabs slide, fold the extras
   Click(Run.Root, "Sign Up");
   Assert.equal(Tabs[0].className, "Tab On");
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Fold Form"; }).length, 1);
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.1"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.2"));
   Assert.equal(All(Run.Root, function (Item) { return Item.textContent === "Account"; }).length, 0);
   ["Username", "Password", "Confirm Password"].forEach(function (Name) { Assert.equal(Input(Run.Root, Name).placeholder, Name); });
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Cap"; }).length, 0);
@@ -731,7 +732,7 @@ Test("Account: the TOS modal shows the real limits and this version", async func
   const Run = await Launch(null);
   const Text = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Modal"; })[0].textContent;
   Assert.ok(Text.includes("Terms Of Service"));
-  Assert.ok(Text.includes("Version 26.12.1"));
+  Assert.ok(Text.includes("Version 26.12.2"));
   Assert.ok(Text.includes("group chats of up to " + Model.Limits.Members + " people"));
   Assert.ok(Text.includes("files up to 4 MB each"));
   Assert.ok(Text.includes("at most " + Model.Limits.Files + " files"));
@@ -754,7 +755,7 @@ Test("Account: signing in does not record an agreement, and a failed sign up doe
   Fill(Run.Root, "Password", "secret12");
   Submit(Run.Root);
   await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "signed in", Run.Root);
-  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.1"), null);
+  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.2"), null);
 });
 
 Test("Account: pressing the button fades the screen at once, before the sign in answers, and a failure fades it back", async function () {
@@ -802,7 +803,7 @@ Test("the sidebar holds the S mark, one icon per tab and Back, the open tab is m
   await Until(function () { return Buttons[2].className === "On"; }, "contacts marked", Run.Root);
   await Shows(Run.Root, "No Contacts Yet");
   Assert.equal(Buttons[0].className, "");
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.1"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.2"));
 });
 
 Test("signed out has no sidebar look", async function () {
@@ -1469,4 +1470,19 @@ Test("the empty right column on Contacts is one plain line too: Pick a Contact",
   Assert.equal(Empty.length, 1);
   Assert.equal(Empty[0].textContent, "Pick a Contact");
   Assert.ok(!Run.Root.textContent.includes("Your people show up here"));
+});
+
+Test("signing up with a username whose handle an older account holds says so and Pick Another Username drops the new login and goes back", async function () {
+  await require("../Zero/Cloud.js").Create(Driver("legacy")).Register("olduid", "Old");
+  const Run = await Launch(null);
+  Fill(Run.Root, "Username", "olduid");
+  Fill(Run.Root, "Password", "secret12");
+  Fill(Run.Root, "Confirm Password", "secret12");
+  Agree(Run.Root);
+  Submit(Run.Root);
+  await Shows(Run.Root, "@olduid Is Already Taken.");
+  Click(Run.Root, "Pick Another Username");
+  await Shows(Run.Root, "I'm Not A Furry");
+  Assert.ok(!Run.Root.textContent.includes("Is Already Taken"));
+  Assert.equal(Run.State.Dropped, 1);
 });

@@ -22,7 +22,7 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
   - `Indexes.json` Firestore composite indexes
   - `Cloud.js` every Sup operation (DMs, groups, servers, board, stacks, forums, files), written against a driver
   - `Web.js` driver over the Firebase browser SDK; `Rest.js` driver over the Firestore REST API (tests, Node tools)
-  - The app (version 26.12.1), bundled into `Platform/Releases/26/12/1/Sup.html` by `Bundle.js`:
+  - The app (version 26.12.2), bundled into `Platform/Releases/26/12/2/Sup.html` by `Bundle.js`:
     - `Shell.html` page, styles and script order; plain on purpose
     - `Setup.js` the app's version, the opening marker key, and the Firebase config (`Firebase` is `null` until a project is chosen; `Emulator` is `{ Host, Auth, Firestore }` for local use)
     - `Remote.js` picks the backend project: signed `Project.json` from the mirrors, the saved copy, or the built-in one
@@ -69,7 +69,7 @@ Motion: nothing in the app cuts. REDLINE's menu uses `transition: background .15
 
 ## Building the app
 
-- Set `Version` in `Setup.js`, then `node Platform/Zero/Bundle.js App 26.12.1` writes `Platform/Releases/26/12/1/Sup.html` (it refuses if `Setup.js` disagrees with the version asked for).
+- Set `Version` in `Setup.js`, then `node Platform/Zero/Bundle.js App 26.12.2` writes `Platform/Releases/26/12/2/Sup.html` (it refuses if `Setup.js` disagrees with the version asked for).
 - Then `node Platform/Zero/Publish.js Sign`, then `node Platform/Zero/Bundle.js` to put the new build inside the Launcher if it is the `Shipped` version.
 - The app has no connection until `Firebase` in `Setup.js` holds a real project config, with Email/Password sign in enabled and `Firestore.rules` and `Indexes.json` deployed. Until then it opens to "Not connected" and the version.
 - Every backend operation has a screen: profile and handle, blocks, direct and group chats, servers with channels, ranks, nicknames, invites, bans and ownership, the admin board, stacks (drafts, publishing, tags), forums with categories and moderation, files, reactions, comments, edits and soft deletes. Rule refusals show in the status line.
@@ -178,7 +178,7 @@ The stylesheet reads these as CSS variables (`--Appear`, `--Fade`, `--Dim`, `--R
 
 ## Intro and the first load
 
-The Launcher is shipped with the baseline build inside it (`Shipped`, 26.12.1). The signed manifest and the build are embedded in `Launcher.html`, and verified when used, exactly like a download: the manifest's signature against `Source.Key`, then the build's size and SHA-256 against the manifest.
+The Launcher is shipped with the baseline build inside it (`Shipped`, 26.12.2). The signed manifest and the build are embedded in `Launcher.html`, and verified when used, exactly like a download: the manifest's signature against `Source.Key`, then the build's size and SHA-256 against the manifest.
 
 **First load** (nothing in the browser's local storage under `SupOpening`):
 
@@ -270,7 +270,7 @@ Today is gone: no tab, no screen, no `Today.js`. Messages (`Chats`) is the defau
 
 ## Usernames
 
-People sign up and sign in with a username, not an email. Firebase Auth still needs an email, so `Screens.Login` turns `ann` into the hidden login `ann@sup.invalid` (`.invalid` can never be a real address). The username is trimmed, a leading @ dropped and lowercased, must match `Limits.Handle` (3 to 20 of a-z, 0-9, _), and on sign up must pass `Guard.Check(Name)`. The profile step takes the handle from the login (`Screens.Named`), so the username and the handle are always the same; Profile shows it read only and there is no handle change any more. An older email account (not `@sup.invalid`) still gets the Handle box on the profile step. No password reset: there is no inbox to send it to.
+People sign up and sign in with a username, not an email. Firebase Auth still needs an email, so `Screens.Login` turns `ann` into the hidden login `ann@sup.invalid` (`.invalid` can never be a real address). The username is trimmed, a leading @ dropped and lowercased, must match `Limits.Handle` (3 to 20 of a-z, 0-9, _), and on sign up must pass `Guard.Check(Name)`. The profile step takes the handle from the login (`Screens.Named`), so the username and the handle are always the same; Profile shows it read only and there is no handle change any more. An older email account (not `@sup.invalid`) still gets the Handle box on the profile step. No password reset: there is no inbox to send it to. If an older account still holds the handle, the profile step says `@name Is Already Taken.` and Pick Another Username deletes the new login (`Link.Drop`) and goes back to Sign Up.
 
 ## Sups
 

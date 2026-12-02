@@ -10,6 +10,8 @@ const Publish = require("../Zero/Publish.js");
 const Folder = Path.join(__dirname, "..", "Zero");
 const Source = Path.join(Folder, "Launcher.html");
 const Pair = Crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+const Shipped = require("node:vm").runInNewContext(Fs.readFileSync(Path.join(Folder, "Config.js"), "utf8") + "; Config").Shipped;
+const Tail = Shipped.split(".")[2];
 const Page = "<!DOCTYPE html><title>Sup</title><body>a </script> inside, and < and > too</body>";
 
 const Project = function (Version) {
@@ -32,7 +34,7 @@ const Baseline = function (Text) {
 };
 
 Test("the signed build the Launcher ships with is embedded whole, and survives awkward characters", function () {
-  const Made = Project("1");
+  const Made = Project(Tail);
   const Envelope = Sign(Made);
   const Output = Path.join(Made.Root, "Out.html");
   Bundle(Source, Output, [], Made.Root);
@@ -43,12 +45,12 @@ Test("the signed build the Launcher ships with is embedded whole, and survives a
   Assert.ok(Text.indexOf('id="Baseline"') < Text.indexOf("<script>"));
   Assert.equal((Text.match(/<script type="application\/json"/g) || []).length, 1);
   const Parsed = JSON.parse(Envelope.Manifest);
-  Assert.equal(Parsed.Version, "26.12.1");
+  Assert.equal(Parsed.Version, Shipped);
   Fs.rmSync(Made.Root, { recursive: true });
 });
 
 Test("without a project root nothing is embedded", function () {
-  const Made = Project("1");
+  const Made = Project(Tail);
   const Output = Path.join(Made.Root, "Out.html");
   Bundle(Source, Output, []);
   Assert.equal(Baseline(Fs.readFileSync(Output, "utf8")), null);
@@ -56,7 +58,7 @@ Test("without a project root nothing is embedded", function () {
 });
 
 Test("a release file that no longer matches its signed manifest is refused", function () {
-  const Made = Project("1");
+  const Made = Project(Tail);
   Sign(Made);
   Fs.writeFileSync(Path.join(Made.Release, "Sup.html"), Page + " changed");
   Assert.throws(function () { Bundle(Source, Path.join(Made.Root, "Out.html"), [], Made.Root); }, /does not match/);
@@ -64,23 +66,23 @@ Test("a release file that no longer matches its signed manifest is refused", fun
 });
 
 Test("a missing signed manifest is refused", function () {
-  const Made = Project("1");
+  const Made = Project(Tail);
   Assert.throws(function () { Bundle(Source, Path.join(Made.Root, "Out.html"), [], Made.Root); }, /No Signed.json/);
   Fs.rmSync(Made.Root, { recursive: true });
 });
 
 Test("a signed manifest for a different version than Shipped is refused", function () {
-  const Made = Project("2");
+  const Made = Project("99");
   const Envelope = Sign(Made);
-  const Other = Path.join(Made.Root, "Platform", "Releases", "26", "12", "1");
+  const Other = Path.join(Made.Root, "Platform", "Releases", "26", "12", Tail);
   Fs.mkdirSync(Other, { recursive: true });
   Fs.writeFileSync(Path.join(Other, "Signed.json"), JSON.stringify(Envelope));
-  Assert.throws(function () { Bundle(Source, Path.join(Made.Root, "Out.html"), [], Made.Root); }, /Shipped is 26.12.1/);
+  Assert.throws(function () { Bundle(Source, Path.join(Made.Root, "Out.html"), [], Made.Root); }, new RegExp("Shipped is " + Shipped.replace(/\./g, "\\.")));
   Fs.rmSync(Made.Root, { recursive: true });
 });
 
 Test("Publish writes the same signed manifest beside the release as in Latest.json", function () {
-  const Made = Project("1");
+  const Made = Project(Tail);
   const Key = Path.join(Made.Root, "Key.json");
   Fs.writeFileSync(Key, JSON.stringify(Pair.privateKey.export({ format: "jwk" })));
   Publish.Publish(Made.Root, Key);
