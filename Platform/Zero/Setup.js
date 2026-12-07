@@ -23,7 +23,7 @@ const Setup = {
       "https://fastly.jsdelivr.net/gh/{Repo}@{Ref}/{Path}",
       "https://cdn.jsdelivr.net/gh/{Repo}@{Ref}/{Path}"
     ],
-    Key: { kty: "EC", crv: "P-256", x: "-wXAlFnnuXF_YKKXKi1WGt8pxtJNj1Art3GmD7JgW0E", y: "1lVjhdsEF75zTkuEh8kaiMT64auIYAKN4DNPtS2ouOw" }
+    Key: [{ kty: "EC", crv: "P-256", x: "8ONUVb9cQtu1CJGdTLZcFc_hUWzk1hO7zXjxB5wWTbE", y: "UUMLSaRevuLcz5jFfGTvgBWIiMsjO0jpTCOHFFBU4_0" }, { kty: "EC", crv: "P-256", x: "-wXAlFnnuXF_YKKXKi1WGt8pxtJNj1Art3GmD7JgW0E", y: "1lVjhdsEF75zTkuEh8kaiMT64auIYAKN4DNPtS2ouOw" }]
   }
 };
 

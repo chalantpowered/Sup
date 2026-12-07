@@ -114,12 +114,20 @@ if (require.main === module) {
   } else if (Command === "Sign") {
     const Manifest = Publish(Root, Secret);
     console.log("Signed " + Manifest.Version + " (" + Manifest.Size + " bytes) into " + Config.Source.Manifest);
+  } else if (Command === "Check") {
+    const Found = Newest(Root);
+    const Latest = Path.join(Root, Config.Source.Manifest);
+    const Signed = Fs.existsSync(Latest) ? JSON.parse(JSON.parse(Fs.readFileSync(Latest, "utf8")).Manifest) : null;
+    const Sha = Crypto.createHash("sha256").update(Fs.readFileSync(Path.join(Root, Found.Relative))).digest("hex");
+    const Current = Boolean(Signed && Signed.Version === Found.Version && Signed.Sha256 === Sha);
+    console.log(Current ? "Current " + Found.Version : "Stale " + Found.Version);
+    process.exit(Current ? 0 : 3);
   } else if (Command === "Project") {
     const Private = Crypto.createPrivateKey({ key: JSON.parse(Fs.readFileSync(Secret, "utf8")), format: "jwk" });
     const Made = Choose(Root, Private, process.argv[3], new Date().toISOString());
     console.log("Signed Project.json: " + Made.Name + " (" + Made.Firebase.projectId + "), serial " + Made.Serial);
   } else {
-    console.error("Usage: node Publish.js [Keygen|Sign|Project <Name>]");
+    console.error("Usage: node Publish.js [Keygen|Sign|Check|Project <Name>]");
     process.exit(1);
   }
 }

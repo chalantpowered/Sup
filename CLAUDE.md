@@ -53,12 +53,18 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
 ## Shipping a release
 
 1. Put the build in `Platform/Releases/YY/MM/N/Sup.html`.
-2. `node Platform/Zero/Publish.js Sign` rewrites and signs `Latest.json` and the release's own `Signed.json`.
+2. Sign it: push the release and the `Sign` GitHub Action does it (below), or run `node Platform/Zero/Publish.js Sign` with the key, which rewrites and signs `Latest.json` and the release's own `Signed.json`.
 3. Commit and push. Launcher picks it up on its next start (a normal load, with the update screen).
 
 To ship a new Launcher with a newer build inside it: set `Shipped` in `Config.js` to that version, run `Sign` for it, then `node Platform/Zero/Bundle.js`. The bundle embeds the release matching `Shipped`, so `Shipped`, the release folder and its `Signed.json` must agree. A mismatch fails the build rather than shipping the wrong thing.
 
-The signing key is `~/.zero/Signing.json` (override with `ZEROKEY`). It never goes in the repo. The matching public key is `PublicKey` in `Config.js`. Losing the key means issuing a new one and re-shipping Launcher.
+Signing keys. `Source.Key` in `Config.js` and in `Setup.js` (they must match; a test checks) is a list of public keys, and a manifest or `Project.json` signed by any one of them is accepted (`Backend.js` and `Remote.js` try each). The list is the current key first, then the older one:
+
+- Current key (since 26.12.3, made in a cloud session while the Mac was away): its private half lives only in the repo's GitHub Actions secret `ZEROKEY` (Settings, Secrets and variables, Actions). It never goes in the repo.
+- Old key: `~/.zero/Signing.json` on the Mac. Still accepted, so it can sign too once the Mac is back.
+- Launchers built before 26.12.3 know only the old key. They refuse anything signed with the new one and keep opening their saved copy (26.12.2) until they are replaced with a new `Launcher.html`. Every Launcher from 26.12.3 on accepts both keys, so a future change of key only needs the new key added to the list before it is used.
+
+The `Sign` workflow (`.github/workflows/Sign.yml`) signs on GitHub: on every push that changes a release's `Sup.html` or `Brand.json`, it runs `Publish.js Check` (exit 0 when `Latest.json` already names the newest release with the same SHA-256) and, if stale, `Publish.js Sign` with the secret, then commits `Latest.json` and `Signed.json` back to the same branch. Run it by hand from the Actions tab (Sign, Run workflow) to re-sign after a brand-only change, or give it a project name (I, II, III) to also sign `Project.json`. The key file exists only for the job and is deleted at the end. Locally, `ZEROKEY=<path> node Platform/Zero/Publish.js Sign` still works with either key. Losing every key means issuing a new one and re-shipping the Launcher.
 
 ## App look
 
@@ -181,7 +187,7 @@ The stylesheet reads these as CSS variables (`--Appear`, `--Fade`, `--Dim`, `--R
 
 ## Intro and the first load
 
-The Launcher is shipped with the baseline build inside it (`Shipped`, 26.12.2). The signed manifest and the build are embedded in `Launcher.html`, and verified when used, exactly like a download: the manifest's signature against `Source.Key`, then the build's size and SHA-256 against the manifest.
+The Launcher is shipped with the baseline build inside it (`Shipped`, 26.12.3). The signed manifest and the build are embedded in `Launcher.html`, and verified when used, exactly like a download: the manifest's signature against `Source.Key`, then the build's size and SHA-256 against the manifest.
 
 **First load** (nothing in the browser's local storage under `SupOpening`):
 
