@@ -216,13 +216,13 @@ const Cloud = (function () {
       } catch (Problem) {
         if (Problem.Code !== "Denied") throw Problem;
       }
-      if (!Found) await Driver.Commit([Put("Chats/" + Id, Shape.Direct(Me, Other))]);
+      if (!Found) await Driver.Commit([Put("Chats/" + Id, Shape.Direct(Me, Other, Driver.NewId()))]);
       return Id;
     };
 
     const Group = async function (Name, Others) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Chats/" + Id, Shape.Group(Me, Name, Others))]);
+      await Driver.Commit([Put("Chats/" + Id, Shape.Group(Me, Name, Others, Driver.NewId()))]);
       return Id;
     };
 
@@ -278,7 +278,7 @@ const Cloud = (function () {
     };
 
     const Exclude = function (Chat, User) {
-      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Remove([User])]])]);
+      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Remove([User])], [["Live"], null]])]);
     };
 
     const Hand = function (Chat, User) {
@@ -286,7 +286,23 @@ const Cloud = (function () {
     };
 
     const Leave = function (Chat) {
-      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Remove([Me])]])]);
+      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Remove([Me])], [["Live"], null]])]);
+    };
+
+    const Room = async function (Chat) {
+      if (Chat === "General") return "General";
+      const Found = await Driver.Get("Chats/" + Chat);
+      if (!Found) throw Shape.Fault("No such chat");
+      if (Shape.Photo(Found.Data.Live)) return Found.Data.Live;
+      let Failure = null;
+      try {
+        await Driver.Commit([Change("Chats/" + Chat, [[["Live"], Driver.NewId()]])]);
+      } catch (Problem) {
+        Failure = Problem;
+      }
+      const Again = await Driver.Get("Chats/" + Chat);
+      if (Again && Shape.Photo(Again.Data.Live)) return Again.Data.Live;
+      throw Failure || Shape.Fault("No live room for this chat");
     };
 
     const Found = async function (Name, Public, About) {
@@ -657,6 +673,7 @@ const Cloud = (function () {
       Group: Group,
       Inbox: Inbox,
       General: General,
+      Room: Room,
       Rename: Rename,
       Restyle: Restyle,
       Repicture: Repicture,

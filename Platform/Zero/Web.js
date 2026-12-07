@@ -3,6 +3,13 @@ const Web = (function () {
     const Kit = Options.Kit;
     const Db = Options.Db;
 
+    const Mark = function (Problem) {
+      if (Problem && Problem.code === "permission-denied") Problem.Code = "Denied";
+      else if (Problem && Problem.code === "not-found") Problem.Code = "Missing";
+      else if (Problem && !Problem.Code) Problem.Code = "Failed";
+      throw Problem;
+    };
+
     const Plain = function (Value) {
       if (Value === null || typeof Value !== "object") return Value;
       if (typeof Value.toMillis === "function") return Value.toMillis();
@@ -37,11 +44,11 @@ const Web = (function () {
         });
         Batch.update(Reference, ...Pairs);
       });
-      return Batch.commit();
+      return Batch.commit().catch(Mark);
     };
 
     const Get = async function (Path) {
-      const Snapshot = await Kit.getDoc(Kit.doc(Db, Path));
+      const Snapshot = await Kit.getDoc(Kit.doc(Db, Path)).catch(Mark);
       return Snapshot.exists() ? { Id: Snapshot.id, Data: Plain(Snapshot.data()) } : null;
     };
 
@@ -58,7 +65,7 @@ const Web = (function () {
     };
 
     const Query = async function (Collection, Shape) {
-      return Rows(await Kit.getDocs(Build(Collection, Shape)));
+      return Rows(await Kit.getDocs(Build(Collection, Shape)).catch(Mark));
     };
 
     const Watch = function (Collection, Shape, Callback, Failed) {

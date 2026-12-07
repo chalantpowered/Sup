@@ -21,12 +21,13 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
   - `Firestore.rules` Sup's whole backend: every permission and invariant
   - `Indexes.json` Firestore composite indexes
   - `Cloud.js` every Sup operation (DMs, groups, servers, board, stacks, forums, files), written against a driver
-  - `Web.js` driver over the Firebase browser SDK; `Rest.js` driver over the Firestore REST API (tests, Node tools)
+  - `Web.js` driver over the Firebase browser SDK; `Rest.js` driver over the Firestore REST API (tests, Node tools). Both give refusals `Code: "Denied"` (and `Missing`, `Failed`), which `Cloud.js` relies on; `Web.js` maps the SDK's `permission-denied` and `not-found` to them
+  - `Arx.js` and `Realtime.js` the live lane, copied from the ARX repo (`chalantpowered/ARX`, its `Platform/Zero/`). Change them there and copy them over; see ARX below
   - The app (version 26.12.2), bundled into `Platform/Releases/26/12/2/Sup.html` by `Bundle.js`:
     - `Shell.html` page, styles and script order; plain on purpose
     - `Setup.js` the app's version, the opening marker key, and the Firebase config (`Firebase` is `null` until a project is chosen; `Emulator` is `{ Host, Auth, Firestore }` for local use)
     - `Remote.js` picks the backend project: signed `Project.json` from the mirrors, the saved copy, or the built-in one
-    - `Link.js` loads the Firebase SDK from gstatic, password sign in, and hands out a `Web.js` driver
+    - `Link.js` loads the Firebase SDK from gstatic, password sign in, and hands out a `Web.js` driver. `Live()` imports `firebase-database.js` on first call only and returns a `Realtime.js` driver
     - `Mark.js` draws the Account screen's decoration: one wavy line in the intro's 3D style (green face, dark green extrusion, round caps) per corner, top left and bottom right, on transparent canvases sized by CSS and redrawn on resize
     - `Dom.js` the element builder and small helpers (text only, no innerHTML)
     - `Terms.js` the Terms Of Service text as data. `Terms.Sections(Limits, Version)` builds it from the real limits in `Model.js` (group size, file size, attachments, message length) and the app version, so the numbers it states cannot drift from what the rules enforce. It is a draft written to match what Sup actually does and has not been reviewed by a lawyer; it names no jurisdiction or contact address
@@ -128,7 +129,8 @@ node ../Logo/Platform/Zero/Render.js Gingerbread
 
 ## Commands
 
-- Test the launcher: `node --test Platform/SDK/Backend.js Platform/SDK/Cover.js Platform/SDK/Bundle.js` (`Cover.js` plays the whole cover, timeline and every error against a fake clock, so no browser is needed)
+- Test the launcher: `node --test Platform/SDK/Backend.js Platform/SDK/Cover.js Platform/SDK/Bundle.js`
+- Test the rest without the emulator: `node --test Platform/SDK/Web.js Platform/SDK/Shell.js Platform/SDK/Guard.js Platform/SDK/Remote.js` (`Cover.js` plays the whole cover, timeline and every error against a fake clock, so no browser is needed)
 - Test the Sup backend (needs Java 21, installed keg-only at `/opt/homebrew/opt/openjdk@21`):
 
 ```bash
@@ -324,3 +326,16 @@ A Sup is a Snap: a photo from the camera, encoded as base64 text, sent to one or
 ## Wording
 
 The app never names Firebase, UniFi, the project or "backend" on screen. Error text goes through `Parts.Plain`, which turns permission errors into "You Can't Do That", network errors into "No Connection. Try Again." and anything else that mentions Firebase, Firestore, Google APIs, the project or the emulator into "Something Failed". The config in `Setup.js` still holds the project id, since the app needs it to connect.
+
+## ARX
+
+ARX is Sup's live lane: anything stale within a second (typing, keystrokes, calls) goes over the Realtime Database, everything kept stays in Firestore. The code and its docs live in the ARX repo (`Docs/Scope.md` there); Sup carries copies of `Arx.js` and `Realtime.js`.
+
+- `Ctx.Arx` is made at sign in (`Arx.Create` in `Build` in `App.js`). Nothing loads or connects until a screen calls `Ctx.Arx.Join(Key)`; it drops the connection after 30 s without sending or `Wake()`.
+- Room keys: every DM and GC has `Live`, a random 20 letter key (`Model.Direct` and `Model.Group` take it, `Cloud` makes it with `Driver.NewId()`). Only members read the chat document, so only members can reach its room. `Cloud.Room(Chat)` returns the key (`General` for Sup General), arming an older chat that has none. Leaving (`Cloud.Leave`) and removal (`Cloud.Exclude`) set it to null, so the next member to join a room makes a new one and the one who left loses it.
+- Rules (`Firestore.rules`): new chats need a valid `Live` (General's is null), `Arm` lets any member set it once while it is null, `Leave` must clear it, and the GC owner may set it to null or a new key. These need a deploy.
+- The Realtime Database rules are `Platform/Zero/Live.json` in ARX, deployed from there: `firebase deploy --only database --project unifiswitcheri --config Firebase.json`.
+- The database URL comes from the Firebase config's `databaseURL`, else the SDK's default for the project (`https://<projectId>-default-rtdb.firebaseio.com`, US).
+- Tests: room keys in `Platform/SDK/Cloud.js`, the `Web.js` codes in `Platform/SDK/Web.js`. The live lane itself is tested in ARX.
+- Not covered: the live lane in the app (no screen uses it yet; the typing indicator is next).
+

@@ -9,7 +9,7 @@ const Model = require("../Zero/Model.js");
 const Host = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8181";
 const Project = "demo-sup";
 const Zero = Path.join(__dirname, "..", "Zero");
-const Order = ["Setup", "Guard", "Model", "Cloud", "Dom", "Mark", "Terms", "Icons", "Parts", "Demo", "Sups", "Messages", "Settings", "Contacts", "Screens", "App"];
+const Order = ["Setup", "Guard", "Model", "Cloud", "Arx", "Dom", "Mark", "Terms", "Icons", "Parts", "Demo", "Sups", "Messages", "Settings", "Contacts", "Screens", "App"];
 const Started = [];
 
 const Segment = function (Data) {

@@ -111,20 +111,20 @@ const Model = (function () {
     return typeof Value === "string" && /^[A-Za-z0-9]{20}$/.test(Value);
   };
 
-  const Direct = function (Me, Other) {
+  const Direct = function (Me, Other, Live) {
     if (Me === Other) throw Fault("A direct chat needs another person");
-    return { Kind: "Direct", Members: [Me, Other], Owner: null, Name: null, Emoji: null, Created: Now, Updated: Now, Last: null };
+    return { Kind: "Direct", Members: [Me, Other], Owner: null, Name: null, Emoji: null, Live: Live || null, Created: Now, Updated: Now, Last: null };
   };
 
-  const Group = function (Me, Name, Others) {
+  const Group = function (Me, Name, Others, Live) {
     const Members = Unique([Me].concat(Others || []));
     if (Members.length > Limits.Members) throw Fault("A group holds at most " + Limits.Members + " people");
     Vet(Name, "Name");
-    return { Kind: "Group", Members: Members, Owner: Me, Name: Text(Name, 1, Limits.Group, "Group name"), Emoji: null, Created: Now, Updated: Now, Last: null };
+    return { Kind: "Group", Members: Members, Owner: Me, Name: Text(Name, 1, Limits.Group, "Group name"), Emoji: null, Live: Live || null, Created: Now, Updated: Now, Last: null };
   };
 
   const General = function () {
-    return { Kind: "General", Members: [], Owner: null, Name: "Sup General", Emoji: "👋", Created: Now, Updated: Now, Last: null };
+    return { Kind: "General", Members: [], Owner: null, Name: "Sup General", Emoji: "👋", Live: null, Created: Now, Updated: Now, Last: null };
   };
 
   const Message = function (Me, Value, Files, Reply, Limit) {

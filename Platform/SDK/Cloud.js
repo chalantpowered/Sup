@@ -674,3 +674,52 @@ Test("read receipts: each member writes only their own, with the server time, an
   await Refused(P.Carol.Read(Chat));
   await Refused(P.Carol.Raw.Query("Chats/" + Chat + "/Reads", {}));
 });
+
+Test("live room keys: every chat has one, only members read it, older chats arm once, and leaving or removal retires it", async function () {
+  const P = await Cast();
+  const Key = /^[A-Za-z0-9]{20}$/;
+  Assert.equal(await P.Eve.Room("General"), "General");
+
+  const Chat = await P.Alice.Direct("bob");
+  const Pair = await P.Alice.Room(Chat);
+  Assert.match(Pair, Key);
+  Assert.equal(await P.Bob.Room(Chat), Pair);
+  await Refused(P.Carol.Room(Chat));
+  await Refused(P.Carol.Raw.Commit([Put("Chats/" + Model.DirectId("carol", "eve"), Model.Direct("carol", "eve"))]));
+  await Refused(P.Carol.Raw.Commit([Put("Chats/" + Model.DirectId("carol", "eve"), Model.Direct("carol", "eve", "short"))]));
+  await Refused(P.Bob.Raw.Commit([Change("Chats/" + Chat, [[["Live"], "AbCdEfGhIjKlMnOpQrSt"]])]));
+  await Refused(P.Bob.Raw.Commit([Change("Chats/" + Chat, [[["Live"], null]])]));
+  Assert.equal(await P.Bob.Room(Chat), Pair);
+
+  const Group = await P.Alice.Group("Crew", ["bob", "carol", "dave"]);
+  const First = await P.Carol.Room(Group);
+  Assert.match(First, Key);
+  Assert.notEqual(First, Pair);
+  await Refused(P.Eve.Room(Group));
+
+  await Refused(P.Carol.Raw.Commit([Change("Chats/" + Group, [[["Members"], Model.Remove(["carol"])]])]));
+  await P.Carol.Leave(Group);
+  await Refused(P.Carol.Room(Group));
+  const Second = await P.Bob.Room(Group);
+  Assert.match(Second, Key);
+  Assert.notEqual(Second, First);
+  Assert.equal(await P.Dave.Room(Group), Second);
+
+  await P.Alice.Exclude(Group, "dave");
+  await Refused(P.Dave.Room(Group));
+  const Third = await P.Bob.Room(Group);
+  Assert.notEqual(Third, Second);
+  Assert.equal(await P.Alice.Room(Group), Third);
+
+  const Old = Model.Group("alice", "Old", ["bob", "eve"]);
+  delete Old.Live;
+  await Owner.Commit([Put("Chats/oldchat", Old)]);
+  const Raced = await Promise.all([P.Bob.Room("oldchat"), P.Eve.Room("oldchat"), P.Alice.Room("oldchat")]);
+  Raced.forEach(function (Value) { Assert.match(Value, Key); });
+  const Settled = await P.Bob.Room("oldchat");
+  Assert.ok(Raced.indexOf(Settled) >= 0);
+  Assert.deepEqual([await P.Eve.Room("oldchat"), await P.Alice.Room("oldchat")], [Settled, Settled]);
+  await Refused(P.Bob.Raw.Commit([Change("Chats/oldchat", [[["Live"], "AbCdEfGhIjKlMnOpQrSt"]])]));
+  await Refused(P.Carol.Raw.Commit([Change("Chats/oldchat", [[["Live"], "AbCdEfGhIjKlMnOpQrSt"]])]));
+  await Refused(P.Eve.Raw.Commit([Change("Chats/oldchat", [[["Live"], "AbCdEfGhIjKlMnOpQrSt"], [["Name"], "Mine"]])]));
+});

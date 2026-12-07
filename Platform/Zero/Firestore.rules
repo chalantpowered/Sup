@@ -249,17 +249,23 @@ service cloud.firestore {
         && Data.Members == []
         && Data.Owner == null
         && Data.Name == 'Sup General'
-        && Data.Emoji == '👋';
+        && Data.Emoji == '👋'
+        && Data.Live == null;
+    }
+
+    function Keyed(Value) {
+      return Value is string && Value.matches('[A-Za-z0-9]{20}');
     }
 
     function NewChat(Id, Data) {
-      return Exactly(Data, ['Kind', 'Members', 'Owner', 'Name', 'Emoji', 'Created', 'Updated', 'Last'])
+      return Exactly(Data, ['Kind', 'Members', 'Owner', 'Name', 'Emoji', 'Live', 'Created', 'Updated', 'Last'])
         && Data.Created == request.time
         && Data.Updated == request.time
         && Data.Last == null
         && (Lobby(Id, Data)
           || (Id != 'General'
         && Data.Emoji == null
+        && Keyed(Data.Live)
         && Bag(Data.Members, 25)
         && request.auth.uid in Data.Members
         && ((Data.Kind == 'Direct'
@@ -279,7 +285,8 @@ service cloud.firestore {
     function Manage() {
       return resource.data.Kind == 'Group'
         && resource.data.Owner == Me()
-        && Changed().hasOnly(['Name', 'Members', 'Owner', 'Emoji'])
+        && Changed().hasOnly(['Name', 'Members', 'Owner', 'Emoji', 'Live'])
+        && (request.resource.data.get('Live', null) == null || Keyed(request.resource.data.Live))
         && Sized(request.resource.data.Name, 1, 60)
         && Decent(request.resource.data.Name)
         && (Optional(request.resource.data.get('Emoji', null), 16) || request.resource.data.Emoji.matches('[A-Za-z0-9]{20}'))
@@ -291,8 +298,15 @@ service cloud.firestore {
     function Leave() {
       return resource.data.Kind == 'Group'
         && resource.data.Owner != Me()
-        && Changed().hasOnly(['Members'])
+        && Changed().hasOnly(['Members', 'Live'])
+        && request.resource.data.get('Live', null) == null
         && request.resource.data.Members == resource.data.Members.removeAll([request.auth.uid]);
+    }
+
+    function Arm() {
+      return Changed().hasOnly(['Live'])
+        && resource.data.get('Live', null) == null
+        && Keyed(request.resource.data.Live);
     }
 
     match /Chats/{Chat} {
@@ -318,7 +332,7 @@ service cloud.firestore {
 
       allow read: if Signed() && (Chat == 'General' || request.auth.uid in resource.data.Members);
       allow create: if Signed() && NewChat(Chat, request.resource.data);
-      allow update: if Signed() && ((Chat == 'General' && Bump()) || (Chat != 'General' && request.auth.uid in resource.data.Members && (Bump() || Manage() || Leave())));
+      allow update: if Signed() && ((Chat == 'General' && Bump()) || (Chat != 'General' && request.auth.uid in resource.data.Members && (Bump() || Manage() || Leave() || Arm())));
       allow delete: if false;
 
       match /Messages/{Message} {
