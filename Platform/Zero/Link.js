@@ -10,6 +10,7 @@ const Link = (function () {
     const Instance = Core.initializeApp(Setup.Firebase || Fallback);
     const Login = Auth.getAuth(Instance);
     const Db = Store.getFirestore(Instance);
+    let Lane = null;
     if (Setup.Emulator) {
       const Host = Setup.Emulator.Host || "127.0.0.1";
       Auth.connectAuthEmulator(Login, "http://" + Host + ":" + Setup.Emulator.Auth, { disableWarnings: true });
@@ -30,6 +31,18 @@ const Link = (function () {
       },
       Drop: function () {
         return Login.currentUser ? Auth.deleteUser(Login.currentUser) : Auth.signOut(Login);
+      },
+      Live: function () {
+        if (!Lane) Lane = import(Base + "firebase-database.js").then(function (Kit) {
+          const Url = (Setup.Firebase && Setup.Firebase.databaseURL) || undefined;
+          const Rtdb = Kit.getDatabase(Instance, Url);
+          if (Setup.Emulator && Setup.Emulator.Database) Kit.connectDatabaseEmulator(Rtdb, Setup.Emulator.Host || "127.0.0.1", Setup.Emulator.Database);
+          return Realtime.Create({ Kit: Kit, Db: Rtdb });
+        }, function (Problem) {
+          Lane = null;
+          throw Problem;
+        });
+        return Lane;
       },
       Driver: function (Uid) {
         return Web.Create({ Uid: Uid, Kit: Store, Db: Db });

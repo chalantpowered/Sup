@@ -177,3 +177,21 @@ Test("faces are a photo or an emoji on a dark tint, online is REDLINE's ring, an
   Assert.ok(!/\.Lamp/.test(Page));
   Assert.ok(/\.Glyph \{[^}]*background: none/.test(Page));
 });
+
+Test("phones: the sidebar becomes a bottom tab bar, one pane shows at a time with Back, nothing translates, and touch shows message actions", function () {
+  const Phone = /@media \(max-width: 760px\) \{([\s\S]*?)\n\}/.exec(Page);
+  Assert.ok(Phone);
+  Assert.ok(/#Side \{[^}]*top: auto[^}]*env\(safe-area-inset-bottom\)/.test(Phone[1]));
+  Assert.ok(/#Side \.Nav \{[^}]*flex-direction: row/.test(Phone[1]));
+  Assert.ok(/#Side \.Mark, #Side \.Foot \{ display: none; \}/.test(Phone[1]));
+  Assert.ok(/input, textarea, select \{ font-size: 16px; \}/.test(Phone[1]));
+  const Narrow = /@media \(max-width: 980px\) \{([\s\S]*?)\n\}/.exec(Page);
+  Assert.ok(Narrow);
+  Assert.ok(/\.Mail\.Picked > :first-child/.test(Narrow[1]));
+  Assert.ok(/\.Mail\.Picked:not\(\.Booth\) > :last-child \{[^}]*visibility: visible/.test(Narrow[1]));
+  Assert.ok(/\.Back5 \{ display: grid; \}/.test(Narrow[1]));
+  Assert.ok(/\.Back5 \{ display: none; \}/.test(Page));
+  Assert.ok(/@media \(hover: none\) \{ \.Acts \{ opacity: 1; \} \}/.test(Page));
+  Assert.ok(/viewport-fit=cover/.test(Page));
+  Assert.ok(!/translate/.test(Page));
+});

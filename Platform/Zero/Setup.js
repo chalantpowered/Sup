@@ -1,10 +1,10 @@
 const Setup = {
   Product: "Sup",
-  Version: "26.12.2",
+  Version: "26.12.3",
   Marker: "SupOpening",
   Home: "Chats",
   Wait: 3000,
-  Minimum: { Wide: 480, High: 520 },
+  Minimum: { Wide: 320, High: 420 },
   Saved: "SupProject",
   Firebase: {
       "apiKey": "AIzaSyB5wqrN-O8gFOhLTol5T-fQliQWqXpAWj8",
@@ -23,7 +23,7 @@ const Setup = {
       "https://fastly.jsdelivr.net/gh/{Repo}@{Ref}/{Path}",
       "https://cdn.jsdelivr.net/gh/{Repo}@{Ref}/{Path}"
     ],
-    Key: { kty: "EC", crv: "P-256", x: "-wXAlFnnuXF_YKKXKi1WGt8pxtJNj1Art3GmD7JgW0E", y: "1lVjhdsEF75zTkuEh8kaiMT64auIYAKN4DNPtS2ouOw" }
+    Key: [{ kty: "EC", crv: "P-256", x: "8ONUVb9cQtu1CJGdTLZcFc_hUWzk1hO7zXjxB5wWTbE", y: "UUMLSaRevuLcz5jFfGTvgBWIiMsjO0jpTCOHFFBU4_0" }, { kty: "EC", crv: "P-256", x: "-wXAlFnnuXF_YKKXKi1WGt8pxtJNj1Art3GmD7JgW0E", y: "1lVjhdsEF75zTkuEh8kaiMT64auIYAKN4DNPtS2ouOw" }]
   }
 };
 

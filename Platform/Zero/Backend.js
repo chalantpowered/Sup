@@ -240,13 +240,14 @@ const Backend = (function () {
       if (typeof Envelope.Manifest !== "string" || typeof Envelope.Signature !== "string") {
         throw new Fault("Format", "The release manifest is malformed");
       }
-      const Key = await Subtle.importKey("jwk", Settings.Source.Key, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-      const Signed = await Subtle.verify(
-        { name: "ECDSA", hash: "SHA-256" },
-        Key,
-        Decode(Envelope.Signature),
-        new TextEncoder().encode(Envelope.Manifest)
-      );
+      let Signed = false;
+      for (const Public of [].concat(Settings.Source.Key)) {
+        const Key = await Subtle.importKey("jwk", Public, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+        if (await Subtle.verify({ name: "ECDSA", hash: "SHA-256" }, Key, Decode(Envelope.Signature), new TextEncoder().encode(Envelope.Manifest))) {
+          Signed = true;
+          break;
+        }
+      }
       if (!Signed) throw new Fault("Signature", "The release manifest signature is not valid");
       const Manifest = JSON.parse(Envelope.Manifest);
       Check(Manifest);

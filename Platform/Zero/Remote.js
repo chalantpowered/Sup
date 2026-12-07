@@ -9,8 +9,14 @@ const Remote = (function () {
   const Open = async function (Setup, Env, Text) {
     const Envelope = JSON.parse(Text);
     if (typeof Envelope.Manifest !== "string" || typeof Envelope.Signature !== "string") throw new Error("Malformed");
-    const Key = await Env.Subtle.importKey("jwk", Setup.Source.Key, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
-    const Good = await Env.Subtle.verify({ name: "ECDSA", hash: "SHA-256" }, Key, Decode(Envelope.Signature), new TextEncoder().encode(Envelope.Manifest));
+    let Good = false;
+    for (const Public of [].concat(Setup.Source.Key)) {
+      const Key = await Env.Subtle.importKey("jwk", Public, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+      if (await Env.Subtle.verify({ name: "ECDSA", hash: "SHA-256" }, Key, Decode(Envelope.Signature), new TextEncoder().encode(Envelope.Manifest))) {
+        Good = true;
+        break;
+      }
+    }
     if (!Good) throw new Error("Signature");
     const Manifest = JSON.parse(Envelope.Manifest);
     const Config = Manifest.Firebase;

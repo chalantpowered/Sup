@@ -14,6 +14,22 @@ const Model = (function () {
     return { Sentinel: "Increment", Amount: Amount };
   };
 
+  const Rates = {
+    Send: [200, 40, 3000],
+    Hall: [1500, 10, 400],
+    Touch: [200, 60, 3000],
+    Chat: [1000, 10, 100],
+    Manage: [500, 20, 300],
+    Sup: [300, 30, 300],
+    Beat: [20000, 3, 1500],
+    Profile: [1000, 10, 100],
+    Social: [300, 30, 500],
+    File: [1000, 10, 100],
+    Chunk: [0, 40, 160],
+    Post: [300, 40, 600],
+    Call: [3000, 6, 100]
+  };
+
   const Limits = {
     Handle: /^[a-z0-9_]{3,20}$/,
     Channel: /^[a-z0-9-]{1,40}$/,
@@ -59,7 +75,7 @@ const Model = (function () {
 
   const Text = function (Value, Least, Most, What) {
     if (typeof Value !== "string" || Value.length < Least || Value.length > Most) throw Fault(What + " must be " + Least + " to " + Most + " characters");
-    return Value;
+    return Vet(Value);
   };
 
   const Level = function (Rank) {
@@ -111,20 +127,20 @@ const Model = (function () {
     return typeof Value === "string" && /^[A-Za-z0-9]{20}$/.test(Value);
   };
 
-  const Direct = function (Me, Other) {
+  const Direct = function (Me, Other, Live) {
     if (Me === Other) throw Fault("A direct chat needs another person");
-    return { Kind: "Direct", Members: [Me, Other], Owner: null, Name: null, Emoji: null, Created: Now, Updated: Now, Last: null };
+    return { Kind: "Direct", Members: [Me, Other], Owner: null, Name: null, Emoji: null, Live: Live || null, Created: Now, Updated: Now, Last: null };
   };
 
-  const Group = function (Me, Name, Others) {
+  const Group = function (Me, Name, Others, Live) {
     const Members = Unique([Me].concat(Others || []));
     if (Members.length > Limits.Members) throw Fault("A group holds at most " + Limits.Members + " people");
     Vet(Name, "Name");
-    return { Kind: "Group", Members: Members, Owner: Me, Name: Text(Name, 1, Limits.Group, "Group name"), Emoji: null, Created: Now, Updated: Now, Last: null };
+    return { Kind: "Group", Members: Members, Owner: Me, Name: Text(Name, 1, Limits.Group, "Group name"), Emoji: null, Live: Live || null, Created: Now, Updated: Now, Last: null };
   };
 
   const General = function () {
-    return { Kind: "General", Members: [], Owner: null, Name: "Sup General", Emoji: "👋", Created: Now, Updated: Now, Last: null };
+    return { Kind: "General", Members: [], Owner: null, Name: "Sup General", Emoji: "👋", Live: null, Created: Now, Updated: Now, Last: null };
   };
 
   const Message = function (Me, Value, Files, Reply, Limit) {
@@ -240,6 +256,12 @@ const Model = (function () {
     return { Title: "", Text: "", Tags: [], Deleted: true, Pinned: false, Reactions: {} };
   };
 
+  const Call = function (Me, Members) {
+    if (!Array.isArray(Members) || Members.indexOf(Me) === -1) throw Fault("Only members can call");
+    if (Members.length < 2) throw Fault("Nobody else is here to call");
+    return { Caller: Me, Members: Members.slice(), At: Now, State: "Ring", Ended: null };
+  };
+
   const File = function (Me, Name, Type, Size, Scope) {
     if (!Number.isInteger(Size) || Size < 1 || Size > Limits.File) throw Fault("Files are 1 byte to 4 MB");
     if (!/^(Public|Chat\/[A-Za-z0-9_]+|Server\/[A-Za-z0-9]+)$/.test(Scope)) throw Fault("Unknown file scope");
@@ -249,10 +271,7 @@ const Model = (function () {
   const Split = function (Bytes) {
     const Parts = [];
     for (let From = 0; From < Bytes.length; From += Limits.Chunk) {
-      const Slice = Bytes.subarray(From, From + Limits.Chunk);
-      let Binary = "";
-      for (let Index = 0; Index < Slice.length; Index += 32768) Binary += String.fromCharCode.apply(null, Slice.subarray(Index, Index + 32768));
-      Parts.push({ Data: btoa(Binary) });
+      Parts.push({ Data: Bytes.slice(From, From + Limits.Chunk) });
     }
     return Parts;
   };
@@ -261,8 +280,14 @@ const Model = (function () {
     const Bytes = new Uint8Array(Size);
     let At = 0;
     Parts.forEach(function (Part) {
+      if (typeof Part.Data !== "string") {
+        const Raw = Part.Data.subarray(0, Size - At);
+        Bytes.set(Raw, At);
+        At += Raw.length;
+        return;
+      }
       const Binary = atob(Part.Data);
-      for (let Index = 0; Index < Binary.length; Index++) Bytes[At++] = Binary.charCodeAt(Index);
+      for (let Index = 0; Index < Binary.length && At < Size; Index++) Bytes[At++] = Binary.charCodeAt(Index);
     });
     return Bytes;
   };
@@ -277,6 +302,7 @@ const Model = (function () {
     Remove: Remove,
     Increment: Increment,
     Limits: Limits,
+    Rates: Rates,
     Ranks: Ranks,
     Level: Level,
     Fault: Fault,
@@ -287,6 +313,7 @@ const Model = (function () {
     Group: Group,
     Message: Message,
     Sup: Sup,
+    Call: Call,
     Edit: Edit,
     Erase: Erase,
     Key: Key,

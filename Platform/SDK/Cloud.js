@@ -217,7 +217,7 @@ Test("servers: joining, invites, bans and ranks", async function () {
   await Refused(P.Alice.Raw.Commit([Put("Invites/FarCode123", Object.assign(Model.Invite("alice", Private, 7), { Expires: new Date(Date.now() + 40 * 86400000) }))]));
   await Refused(P.Alice.Raw.Commit([Change("Invites/" + Code, [[["Server"], Public]])]));
   await Refused(P.Bob.Raw.Query("Invites", { Where: [["Server", "==", Private]] }));
-  Assert.equal((await P.Alice.Raw.Query("Invites", { Where: [["Server", "==", Private]] })).length, 2);
+  Assert.equal((await P.Alice.Raw.Query("Invites", { Where: [["Server", "==", Private]], Limit: 50 })).length, 2);
   await Refused(P.Bob.Rank(Private, "carol", "Mod"));
   await P.Alice.Rank(Private, "bob", "Admin");
   await P.Bob.Rank(Private, "carol", "Mod");
@@ -242,7 +242,8 @@ Test("servers: joining, invites, bans and ranks", async function () {
   Assert.equal((await P.Carol.Raw.Get("Servers/" + Private + "/Members/alice")).Data.Rank, "Admin");
   await Refused(P.Alice.Transfer(Private, "alice"));
   await Refused(P.Carol.Raw.Commit([Change("Servers/" + Private, [[["Name"], "Mine now"]])]));
-  await P.Alice.Raw.Commit([Change("Servers/" + Private, [[["About"], "new about"]])]);
+  await Refused(P.Alice.Raw.Commit([Change("Servers/" + Private, [[["About"], "unpaced"]])]));
+  await P.Alice.Do("Post", "Servers/" + Private, [Change("Servers/" + Private, [[["About"], "new about"]])]);
 });
 
 Test("server channels: text, board, comments and moderation", async function () {
@@ -382,6 +383,23 @@ Test("files: chunked uploads and scoped access", async function () {
   await Refused(P.Eve.Download(Public));
 });
 
+Test("files: chunks are stored as raw bytes, never as text, and the last chunk holds only the remainder", async function () {
+  const P = await Cast();
+  const Bytes = new Uint8Array(524288 + 7).fill(9);
+  const Id = await P.Alice.Upload("big.bin", "application/octet-stream", Bytes, "Public");
+  const First = await P.Bob.Raw.Get("Files/" + Id + "/Chunks/0");
+  Assert.equal(Object.prototype.toString.call(First.Data.Data), "[object Uint8Array]");
+  Assert.equal(First.Data.Data.length, 524288);
+  Assert.equal((await P.Bob.Raw.Get("Files/" + Id + "/Chunks/1")).Data.Data.length, 7);
+  Assert.equal((await P.Bob.Download(Id)).Bytes.length, Bytes.length);
+  const Sheet = "Files/" + "Manual" + Date.now().toString(36).padStart(14, "x").slice(0, 14);
+  await P.Alice.Do("File", Sheet, [Put(Sheet, Model.File("alice", "t.txt", "text/plain", 4, "Public"))]);
+  await Refused(P.Alice.Do("Chunk", Sheet + "/Chunks/0", [Put(Sheet + "/Chunks/0", { Data: "AAAA" })]));
+  await Refused(P.Alice.Do("Chunk", Sheet + "/Chunks/0", [Put(Sheet + "/Chunks/0", { Data: new Uint8Array(524289) })]));
+  await P.Alice.Do("Chunk", Sheet + "/Chunks/0", [Put(Sheet + "/Chunks/0", { Data: new Uint8Array([1, 2, 3, 4]) })]);
+  Assert.deepEqual(Array.from((await P.Bob.Download(Sheet.split("/")[1])).Bytes), [1, 2, 3, 4]);
+});
+
 Test("membership index, forum list, blocked list, invites, bans and file meta", async function () {
   const P = await Cast();
   await Crown("alice");
@@ -401,7 +419,7 @@ Test("membership index, forum list, blocked list, invites, bans and file meta", 
   await P.Alice.Kick(Public, "bob");
   Assert.deepEqual(await P.Bob.Mine(), []);
   {
-    Assert.equal((await P.Bob.Raw.Query("Users/bob/Joined", {})).length, 0);
+    Assert.equal((await P.Bob.Raw.Query("Users/bob/Joined", { Limit: 50 })).length, 0);
   }
   await P.Bob.Join(Public);
   Assert.equal((await P.Bob.Mine()).length, 1);
@@ -629,24 +647,32 @@ Test("Sup General: everyone is in it without being a member, nobody can leave or
   Assert.equal(new TextDecoder().decode((await P.Eve.Download(Id)).Bytes), "for all");
 });
 
-Test("block list: slurs, sex, self harm and evasions are refused by the client and by the rules, cursing is fine in private but not in public", async function () {
+Test("block list: slurs, sex and self harm are refused by the client, and evasions written straight to the database are refused by the rules; cursing is fine everywhere", async function () {
   const P = await Cast();
   const Chat = await P.Alice.Direct("bob");
   const Place = P.Alice.Places.Chat(Chat);
   const Blocked = function (Problem) { return Problem.Code === "Blocked"; };
-  const Slur = Buffer.from("bjFnZ2Vy", "base64").toString();
+  const Slur = Buffer.from("bmlnZ2Vy", "base64").toString();
   await Assert.rejects(P.Alice.Send(Place, "you " + Slur), Blocked);
   await Assert.rejects(P.Alice.Send(Place, "send nudes"), Blocked);
   await Assert.rejects(P.Alice.Send(Place, "k y s"), Blocked);
   await P.Alice.Send(Place, "this traffic is shit");
   await P.Alice.Inbox();
-  await Assert.rejects(P.Alice.Send(P.Alice.Places.Chat("General"), "this traffic is shit"), Blocked);
-  const Raw = Object.assign(Model.Message("alice", "fine", [], null, 4000), { Text: "you n i\u200bgg3r" });
-  await Refused(P.Alice.Raw.Commit([Put(Place.Messages + "/raw1", Object.assign({}, Raw, { Text: "ok " + Slur.replace("1", "\u0456") })), Change("Chats/" + Chat, [[["Updated"], Model.Now], [["Last"], "raw1"]])]));
-  await Refused(P.Alice.Raw.Commit([Change("Users/alice", [[["Bio"], "i am a " + Slur]])]));
-  await Refused(P.Alice.Raw.Commit([Change("Users/alice", [[["Name"], "kill your self"]])]));
+  await P.Alice.Send(P.Alice.Places.Chat("General"), "this traffic is fucking shit");
+  await P.Alice.Group("damn crew", ["bob"]);
   Assert.throws(function () { P.Alice.Reprofile("Alice", "kys", null); }, Blocked);
-  await Assert.rejects(P.Alice.Group("damn crew", ["bob"]), Blocked);
+  let Count = 0;
+  const Raw = function (Text) {
+    const Id = "raw" + (++Count);
+    const Note = Object.assign(Model.Message("alice", "fine", [], null, 4000), { Text: Text });
+    return P.Alice.Do("Send", Place.Messages + "/" + Id, [Put(Place.Messages + "/" + Id, Note), Change("Chats/" + Chat, [[["Updated"], Model.Now], [["Last"], Id]])]);
+  };
+  const Evasions = ["you " + Slur, "N I G G E R", "n.i.g.g.e.r", "nig ger", "n1gg3r", "n!gg3r", "niiiigggger", Slur.replace("i", "\u0456"), "n\u200bi\u200bgger", "n\u0336i\u0336g\u0336g\u0336e\u0336r", "\uff4e\uff49\uff47\uff47\uff45\uff52", "\u{1D427}\u{1D422}\u{1D420}\u{1D420}\u{1D41E}\u{1D42B}", "\u24DD\u24D8\u24D6\u24D6\u24D4\u24E1", "\u0274\u026A\u0262\u0262\u1D07\u0280", "n\u00ECgg\u00E9r", "f4g", "f a g", "k1ke", "c00n", "kys", "k.y.s", "kill your self", "k1ll y0urse1f", "send nudes", "p0rn", "l0li"];
+  for (const Text of Evasions) await Refused(Raw(Text));
+  for (const Text of ["lol!", "lol i was joking", "pros and cons", "Nigeria is big", "spic and span", "a torpedo", "fuck this shit", "the grape is ripe"]) await Raw(Text);
+  await Refused(P.Alice.Do("Profile", "Users/alice", [Change("Users/alice", [[["Bio"], "i am a " + Slur]])]));
+  await Refused(P.Alice.Do("Profile", "Users/alice", [Change("Users/alice", [[["Name"], "kill your self"]])]));
+  await P.Alice.Do("Profile", "Users/alice", [Change("Users/alice", [[["Bio"], "what the hell, damn it"]])]);
 });
 
 Test("banned pictures: only admins ban a print, and a near copy of a banned picture is refused", async function () {
@@ -662,15 +688,213 @@ Test("banned pictures: only admins ban a print, and a near copy of a banned pict
   await Refused(P.Alice.Raw.Commit([Put("Banned/nothex", { At: Model.Now, By: "alice" })]));
 });
 
-Test("read receipts: each member writes only their own, with the server time, and only members can see them", async function () {
+Test("read receipts left Firestore: there is no Reads collection to write or read", async function () {
   const P = await Cast();
   const Chat = await P.Alice.Direct("bob");
-  await P.Bob.Read(Chat);
-  const Seen = await P.Alice.Raw.Query("Chats/" + Chat + "/Reads", {});
-  Assert.deepEqual(Seen.map(function (Row) { return Row.Id; }), ["bob"]);
-  Assert.ok(Math.abs(Date.now() - Seen[0].Data.At) < 60000);
-  await Refused(P.Alice.Raw.Commit([Put("Chats/" + Chat + "/Reads/bob", { At: Model.Now })]));
-  await Refused(P.Alice.Raw.Commit([Put("Chats/" + Chat + "/Reads/alice", { At: 0 })]));
-  await Refused(P.Carol.Read(Chat));
-  await Refused(P.Carol.Raw.Query("Chats/" + Chat + "/Reads", {}));
+  Assert.equal(P.Bob.Read, undefined);
+  await Refused(P.Bob.Raw.Commit([Put("Chats/" + Chat + "/Reads/bob", { At: Model.Now })]));
+  await Refused(P.Bob.Raw.Query("Chats/" + Chat + "/Reads", { Limit: 50 }));
+});
+
+Test("live room keys: every chat has one, only members read it, older chats arm once, and leaving or removal retires it", async function () {
+  const P = await Cast();
+  const Key = /^[A-Za-z0-9]{20}$/;
+  Assert.equal(await P.Eve.Room("General"), "General");
+
+  const Chat = await P.Alice.Direct("bob");
+  const Pair = await P.Alice.Room(Chat);
+  Assert.match(Pair, Key);
+  Assert.equal(await P.Bob.Room(Chat), Pair);
+  await Refused(P.Carol.Room(Chat));
+  await Refused(P.Carol.Raw.Commit([Put("Chats/" + Model.DirectId("carol", "eve"), Model.Direct("carol", "eve"))]));
+  await Refused(P.Carol.Raw.Commit([Put("Chats/" + Model.DirectId("carol", "eve"), Model.Direct("carol", "eve", "short"))]));
+  await Refused(P.Bob.Raw.Commit([Change("Chats/" + Chat, [[["Live"], "AbCdEfGhIjKlMnOpQrSt"]])]));
+  await Refused(P.Bob.Raw.Commit([Change("Chats/" + Chat, [[["Live"], null]])]));
+  Assert.equal(await P.Bob.Room(Chat), Pair);
+
+  const Group = await P.Alice.Group("Crew", ["bob", "carol", "dave"]);
+  const First = await P.Carol.Room(Group);
+  Assert.match(First, Key);
+  Assert.notEqual(First, Pair);
+  await Refused(P.Eve.Room(Group));
+
+  await Refused(P.Carol.Raw.Commit([Change("Chats/" + Group, [[["Members"], Model.Remove(["carol"])]])]));
+  await P.Carol.Leave(Group);
+  await Refused(P.Carol.Room(Group));
+  const Second = await P.Bob.Room(Group);
+  Assert.match(Second, Key);
+  Assert.notEqual(Second, First);
+  Assert.equal(await P.Dave.Room(Group), Second);
+
+  await P.Alice.Exclude(Group, "dave");
+  await Refused(P.Dave.Room(Group));
+  const Third = await P.Bob.Room(Group);
+  Assert.notEqual(Third, Second);
+  Assert.equal(await P.Alice.Room(Group), Third);
+
+  const Old = Model.Group("alice", "Old", ["bob", "eve"]);
+  delete Old.Live;
+  await Owner.Commit([Put("Chats/oldchat", Old)]);
+  const Raced = await Promise.all([P.Bob.Room("oldchat"), P.Eve.Room("oldchat"), P.Alice.Room("oldchat")]);
+  Raced.forEach(function (Value) { Assert.match(Value, Key); });
+  const Settled = await P.Bob.Room("oldchat");
+  Assert.ok(Raced.indexOf(Settled) >= 0);
+  Assert.deepEqual([await P.Eve.Room("oldchat"), await P.Alice.Room("oldchat")], [Settled, Settled]);
+  await Refused(P.Bob.Raw.Commit([Change("Chats/oldchat", [[["Live"], "AbCdEfGhIjKlMnOpQrSt"]])]));
+  await Refused(P.Carol.Raw.Commit([Change("Chats/oldchat", [[["Live"], "AbCdEfGhIjKlMnOpQrSt"]])]));
+  await Refused(P.Eve.Raw.Commit([Change("Chats/oldchat", [[["Live"], "AbCdEfGhIjKlMnOpQrSt"], [["Name"], "Mine"]])]));
+});
+
+const Rate = function (Uid, Kind, Data) {
+  return Owner.Commit([Put("Users/" + Uid + "/Rates/" + Kind, Object.assign({ At: new Date(Date.now() - 600000), Minute: Model.Now, Minutes: 1, Day: Model.Now, Days: 1, For: "seed" }, Data))]);
+};
+
+const Bump = function (Uid, Kind, For, Fields) {
+  const Extra = Fields || [];
+  const Named = Extra.map(function (Pair) { return Pair[0][0]; });
+  const Base = [[["At"], Model.Now], [["For"], For], [["Minutes"], Model.Increment(1)], [["Days"], Model.Increment(1)]].filter(function (Pair) { return Named.indexOf(Pair[0][0]) === -1; });
+  return Change("Users/" + Uid + "/Rates/" + Kind, Base.concat(Extra));
+};
+
+Test("rate limits: every write is paced, the rate document only moves forward, and one bump pays for one document", async function () {
+  const P = await Cast();
+  const Chat = await P.Alice.Direct("bob");
+  const Path = "Chats/" + Chat + "/Messages/";
+  const Note = function (Id) { return Put(Path + Id, Model.Message("alice", "hi")); };
+  const Tip = function (Id) { return Change("Chats/" + Chat, [[["Updated"], Model.Now], [["Last"], Id]]); };
+
+  await Refused(P.Alice.Raw.Commit([Note("m1"), Tip("m1")]));
+  await Refused(P.Alice.Raw.Commit([Note("m1"), Tip("m1"), Put("Users/alice/Rates/Send", { At: Model.Now, Minute: Model.Now, Minutes: 1, Day: Model.Now, Days: 1, For: Path + "other" })]));
+  await Refused(P.Alice.Raw.Commit([Note("m1"), Tip("m1"), Put("Users/alice/Rates/Touch", { At: Model.Now, Minute: Model.Now, Minutes: 1, Day: Model.Now, Days: 1, For: Path + "m1" })]));
+  await Refused(P.Alice.Raw.Commit([Note("m1"), Tip("m1"), Put("Users/alice/Rates/Send", { At: Model.Now, Minute: Model.Now, Minutes: 0, Day: Model.Now, Days: 1, For: Path + "m1" })]));
+  await Refused(P.Alice.Raw.Commit([Note("m1"), Tip("m1"), Put("Users/alice/Rates/Nope", { At: Model.Now, Minute: Model.Now, Minutes: 1, Day: Model.Now, Days: 1, For: Path + "m1" })]));
+  await P.Alice.Raw.Commit([Note("m1"), Tip("m1"), Put("Users/alice/Rates/Send", { At: Model.Now, Minute: Model.Now, Minutes: 1, Day: Model.Now, Days: 1, For: Path + "m1" })]);
+
+  await Refused(P.Alice.Raw.Commit([Note("m2"), Tip("m2"), Bump("alice", "Send", Path + "m2")]));
+  await new Promise(function (Done) { setTimeout(Done, 260); });
+  await Refused(P.Alice.Raw.Commit([Note("m2"), Note("m3"), Tip("m3"), Bump("alice", "Send", Path + "m3")]));
+  await Refused(P.Alice.Raw.Commit([Note("m2"), Tip("m2"), Change("Users/alice/Rates/Send", [[["At"], Model.Now], [["For"], Path + "m2"], [["Minutes"], 1], [["Days"], Model.Increment(1)]])]));
+  await Refused(P.Alice.Raw.Commit([Note("m2"), Tip("m2"), Change("Users/alice/Rates/Send", [[["At"], Model.Now], [["For"], Path + "m2"], [["Minutes"], Model.Increment(1)], [["Days"], 1], [["Day"], Model.Now]])]));
+  await Refused(P.Alice.Raw.Commit([Note("m2"), Tip("m2"), Change("Users/alice/Rates/Send", [[["At"], Model.Now], [["For"], Path + "m2"], [["Minutes"], Model.Increment(2)], [["Days"], Model.Increment(1)]])]));
+  await P.Alice.Raw.Commit([Note("m2"), Tip("m2"), Bump("alice", "Send", Path + "m2")]);
+
+  await Refused(P.Alice.Raw.Commit([Drop("Users/alice/Rates/Send")]));
+  await Refused(P.Bob.Raw.Get("Users/alice/Rates/Send"));
+  await Refused(P.Bob.Raw.Commit([Bump("alice", "Send", "x")]));
+  const Mine = await P.Alice.Raw.Get("Users/alice/Rates/Send");
+  Assert.equal(Mine.Data.Minutes, 2);
+  Assert.equal(Mine.Data.Days, 2);
+});
+
+Test("rate limits: the per-minute and per-day caps hold, windows reset only once they have passed, and the client says Slow Down", async function () {
+  const P = await Cast();
+  const Limit = Model.Rates.Profile;
+  const Own = function (Fields) { return [Change("Users/alice", [[["Bio"], "b" + Math.random()]]), Bump("alice", "Profile", "Users/alice", Fields)]; };
+
+  await Rate("alice", "Profile", { Minutes: Limit[1] });
+  await Refused(P.Alice.Raw.Commit(Own()));
+  await Refused(P.Alice.Raw.Commit(Own([[["Minute"], Model.Now], [["Minutes"], 1]])));
+  const Slowed = Cloud.Create(Driver("alice"));
+  await Assert.rejects(Slowed.Reprofile("Alice", "too fast", null), function (Problem) { return Problem.Code === "Slow"; });
+
+  await Rate("alice", "Profile", { Minutes: Limit[1], Minute: new Date(Date.now() - 61000) });
+  await P.Alice.Raw.Commit(Own([[["Minute"], Model.Now], [["Minutes"], 1]]));
+  await new Promise(function (Done) { setTimeout(Done, Limit[0] + 50); });
+  await P.Alice.Raw.Commit(Own());
+
+  await Rate("alice", "Profile", { Days: Limit[2], Minute: new Date(Date.now() - 61000) });
+  await Refused(P.Alice.Raw.Commit(Own([[["Minute"], Model.Now], [["Minutes"], 1]])));
+  await Refused(P.Alice.Raw.Commit(Own([[["Minute"], Model.Now], [["Minutes"], 1], [["Day"], Model.Now], [["Days"], 1]])));
+  await Rate("alice", "Profile", { Days: Limit[2], Day: new Date(Date.now() - 86401000) });
+  await P.Alice.Raw.Commit(Own([[["Day"], Model.Now], [["Days"], 1]]));
+
+  await Rate("alice", "Profile", { Minute: new Date(Date.now() - 120000), Minutes: 3 });
+  const Fresh = Cloud.Create(Driver("alice"));
+  await Fresh.Reprofile("Alice", "after a while", null);
+  Assert.equal((await P.Alice.Person("alice")).Bio, "after a while");
+});
+
+Test("rate limits: the client waits out the gap on its own, recovers from a wrong guess, and keeps kinds apart", async function () {
+  const P = await Cast();
+  const Chat = await P.Alice.Direct("bob");
+  const Place = P.Alice.Places.Chat(Chat);
+  const Start = Date.now();
+  await Promise.all([P.Alice.Send(Place, "one"), P.Alice.Send(Place, "two"), P.Alice.Send(Place, "three")]);
+  Assert.ok(Date.now() - Start >= 2 * Model.Rates.Send[0]);
+  Assert.deepEqual((await P.Bob.Messages(Place)).map(function (Row) { return Row.Data.Text; }).sort(), ["one", "three", "two"]);
+
+  await Rate("alice", "Send", { Minute: new Date(Date.now() + 5000), Minutes: 1 });
+  const Skewed = Cloud.Create(Driver("alice"));
+  await Skewed.Send(Place, "after a reset was refused");
+  await P.Alice.Edit(Place.Messages + "/" + (await P.Bob.Messages(Place))[0].Id, "edited fast");
+
+  await Refused(P.Carol.Send(Place, "not a member"));
+});
+
+Test("handles cannot be hoarded: changing your handle must free the old one", async function () {
+  const P = await Cast();
+  await Refused(P.Alice.Do("Profile", "Users/alice", [Change("Users/alice", [[["Handle"], "alice2"]]), Put("Handles/alice2", { Uid: "alice" })]));
+  await P.Alice.Rehandle("alice2");
+  Assert.equal(await P.Bob.Find("alice"), null);
+  Assert.equal(await P.Bob.Find("alice2"), "alice");
+  Assert.equal(await P.Bob.Find(""), null);
+  Assert.equal(await P.Bob.Find("../Users"), null);
+});
+
+Test("gaps closed: list queries are capped, agreeing to the terms is paced, and a Sup picture or a joined mark cannot be rewritten on its own", async function () {
+  const P = await Cast();
+  await Refused(P.Alice.Raw.Query("Presence", { Limit: 1000 }));
+  await Refused(P.Alice.Raw.Query("Presence", {}));
+  await P.Alice.Raw.Query("Presence", { Limit: 100 });
+  await Refused(P.Alice.Raw.Commit([Put("Users/alice/Terms/26.12.9", { Version: "26.12.9", At: Model.Now })]));
+  await P.Alice.Agree("26.12.9");
+  Assert.equal((await P.Alice.Agreed("26.12.9")).Version, "26.12.9");
+
+  const Chat = await P.Alice.Direct("bob");
+  const Image = Picture(4);
+  const Id = await P.Alice.Snap(Chat, Image, "");
+  const Door = "Chats/" + Chat + "/Sups/" + Id;
+  await P.Alice.Raw.Commit([Drop(Door + "/Body/Image")]);
+  await Refused(P.Alice.Raw.Commit([Put(Door + "/Body/Image", { Image: Image })]));
+
+  const Server = await P.Alice.Found("Hall", true, "");
+  await Refused(P.Alice.Raw.Commit([Put("Users/alice/Joined/" + Server, { At: Model.Now })]));
+  await Refused(P.Alice.Raw.Commit([Drop("Users/alice/Joined/" + Server), Put("Users/alice/Joined/" + Server, { At: Model.Now })]));
+});
+
+Test("calls: members ring, everyone in the chat sees their own rings, only valid state changes, and never in Sup General", async function () {
+  const P = await Cast();
+  const Chat = await P.Alice.Direct("bob");
+  const Call = await P.Alice.Ring(Chat);
+  const Path = "Chats/" + Chat + "/Calls/" + Call;
+  const Rings = function (Who) { return new Promise(function (Done, Fail) { const Stop = Who.Rings(function (Rows) { Stop(); Done(Rows); }, Fail); }); };
+  const Bob = await Rings(P.Bob);
+  Assert.equal(Bob.length, 1);
+  Assert.equal(Bob[0].Chat, Chat);
+  Assert.equal(Bob[0].Id, Call);
+  Assert.equal(Bob[0].Data.Caller, "alice");
+  Assert.equal((await Rings(P.Carol)).length, 0);
+  await Refused(P.Carol.Raw.Query("Calls", { Group: true, Where: [["Members", "array-contains", "bob"]], Limit: 10 }));
+  await Refused(P.Bob.Raw.Query("Calls", { Group: true, Where: [["Members", "array-contains", "bob"]] }));
+  await Refused(P.Carol.Ring(Chat));
+  await Assert.rejects(P.Alice.Ring("General"));
+  await Refused(P.Alice.Do("Call", "Chats/General/Calls/x", [Put("Chats/General/Calls/x", Model.Call("alice", ["alice", "bob"]))]));
+  const Fake = "Chats/" + Chat + "/Calls/fake";
+  await Refused(P.Alice.Do("Call", Fake, [Put(Fake, Model.Call("alice", ["alice", "bob", "carol"]))]));
+  await Refused(P.Alice.Do("Call", Fake, [Put(Fake, Object.assign(Model.Call("alice", ["alice", "bob"]), { Caller: "bob" }))]));
+  await Refused(P.Alice.Do("Call", Fake, [Put(Fake, Object.assign(Model.Call("alice", ["alice", "bob"]), { State: "On" }))]));
+  await Refused(P.Carol.Hang(Chat, Call));
+  await Refused(P.Bob.Do("Touch", Path, [Change(Path, [[["Caller"], "bob"]])]));
+  await P.Bob.Answer(Chat, Call);
+  Assert.equal((await Rings(P.Bob)).length, 0);
+  const Live = await new Promise(function (Done) { const Stop = P.Bob.Calls(Chat, function (Rows) { Stop(); Done(Rows); }); });
+  Assert.equal(Live.length, 1);
+  Assert.equal(Live[0].Data.State, "On");
+  await Refused(P.Bob.Answer(Chat, Call));
+  await P.Alice.Hang(Chat, Call);
+  Assert.equal((await P.Bob.Raw.Get(Path)).Data.State, "Over");
+  await Refused(P.Bob.Hang(Chat, Call));
+  await Refused(P.Alice.Raw.Commit([{ Kind: "Delete", Path: Path }]));
+  await P.Bob.Block("alice");
+  await Refused(P.Alice.Ring(Chat));
 });

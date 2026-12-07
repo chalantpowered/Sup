@@ -16,7 +16,7 @@ const Config = {
     Wait: 4000
   },
   Product: "Sup",
-  Shipped: "26.12.2",
+  Shipped: "26.12.3",
   Source: {
     Repo: "chalantpowered/Sup",
     Branch: "main",
@@ -26,7 +26,7 @@ const Config = {
       { Name: "Fastly", Template: "https://fastly.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false },
       { Name: "Jsdelivr", Template: "https://cdn.jsdelivr.net/gh/{Repo}@{Ref}/{Path}", Bust: false }
     ],
-    Key: { kty: "EC", crv: "P-256", x: "-wXAlFnnuXF_YKKXKi1WGt8pxtJNj1Art3GmD7JgW0E", y: "1lVjhdsEF75zTkuEh8kaiMT64auIYAKN4DNPtS2ouOw" }
+    Key: [{ kty: "EC", crv: "P-256", x: "8ONUVb9cQtu1CJGdTLZcFc_hUWzk1hO7zXjxB5wWTbE", y: "UUMLSaRevuLcz5jFfGTvgBWIiMsjO0jpTCOHFFBU4_0" }, { kty: "EC", crv: "P-256", x: "-wXAlFnnuXF_YKKXKi1WGt8pxtJNj1Art3GmD7JgW0E", y: "1lVjhdsEF75zTkuEh8kaiMT64auIYAKN4DNPtS2ouOw" }]
   },
   Net: {
     Rounds: 3,

@@ -20,6 +20,7 @@ const App = (function () {
     let Agreeing = false;
     let Waiting = 0;
     let Held = false;
+    let Turn = 0;
 
     const Say = function (Text) {
       Status.textContent = Text;
@@ -82,8 +83,15 @@ const App = (function () {
       Ctx.Stops.splice(0).forEach(function (Work) { try { Work(); } catch (Problem) {} });
     };
 
+    const Retire = function () {
+      Leave();
+      if (Ctx && Ctx.Calls) Ctx.Calls.Close();
+      if (Ctx && Ctx.Arx) Ctx.Arx.Close();
+    };
+
     const Build = function (User, Profile, Admin) {
-      const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Route: null, Gear: Services.Gear };
+      const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); }, Vet: function (Kind, Value) { return Kind !== "Keys" || Guard.Lane(Value); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Route: null, Gear: Services.Gear };
+      Made.Calls = Calls.Create(Made, Page, Services.Phone || Voice.Gear);
       const Key = "SupSeen:" + User.Uid;
       const Marks = {};
       try {
@@ -108,12 +116,13 @@ const App = (function () {
         const Args = Array.prototype.slice.call(arguments);
         Made.Route = Args;
         Trail.push(Args);
+        if (Trail.length > 50) Trail.shift();
         Say("");
         let Content;
         try {
           Content = Screens[Name].apply(null, [Made].concat(Args.slice(1)));
         } catch (Problem) {
-          Content = H("div", { Text: "Screen failed: " + Problem.message });
+          Content = H("div", { Text: "Screen Failed: " + Parts.Plain(Problem.message) });
         }
         Frame(Content, true);
       };
@@ -127,8 +136,9 @@ const App = (function () {
     };
 
     const Enter = async function (User) {
+      const Mine = ++Turn;
       try {
-        Leave();
+        Retire();
         const Lite = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Me: User.Uid, User: User, Say: Say, Stops: [], People: {} };
         if (Agreeing) {
           Agreeing = false;
@@ -139,6 +149,7 @@ const App = (function () {
           }
         }
         const Profile = await Lite.Cloud.Person(User.Uid);
+        if (Mine !== Turn) return;
         if (!Profile) {
           Ctx = Lite;
           Lite.Restart = function () { return Enter(User); };
@@ -146,10 +157,12 @@ const App = (function () {
           return;
         }
         const Admin = await Lite.Cloud.Admin();
+        if (Mine !== Turn) return;
         Ctx = Build(User, Profile, Admin);
         Frame(H("div"), true);
         Ctx.Go(Setup.Home || "Chats");
       } catch (Problem) {
+        if (Mine !== Turn) return;
         Say("Could not load your account. " + Parts.Plain(Problem.message));
       }
     };
@@ -175,7 +188,8 @@ const App = (function () {
       if (Quit) Quit();
       Quit = Service.Watch(function (User) {
         if (!User) {
-          Leave();
+          Turn++;
+          Retire();
           const Lite = { Link: Service, Say: Say, Stops: [], People: {}, Version: Setup.Version, Accept: function (On) { Agreeing = On; }, Fade: function (On) {
             if (!Services.Fade || Waiting) return;
             Held = On;

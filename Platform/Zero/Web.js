@@ -3,9 +3,17 @@ const Web = (function () {
     const Kit = Options.Kit;
     const Db = Options.Db;
 
+    const Mark = function (Problem) {
+      if (Problem && Problem.code === "permission-denied") Problem.Code = "Denied";
+      else if (Problem && Problem.code === "not-found") Problem.Code = "Missing";
+      else if (Problem && !Problem.Code) Problem.Code = "Failed";
+      throw Problem;
+    };
+
     const Plain = function (Value) {
       if (Value === null || typeof Value !== "object") return Value;
       if (typeof Value.toMillis === "function") return Value.toMillis();
+      if (typeof Value.toUint8Array === "function") return Value.toUint8Array();
       if (Array.isArray(Value)) return Value.map(Plain);
       const Data = {};
       Object.keys(Value).forEach(function (Key) { Data[Key] = Plain(Value[Key]); });
@@ -13,6 +21,7 @@ const Web = (function () {
     };
 
     const Turn = function (Value) {
+      if (Object.prototype.toString.call(Value) === "[object Uint8Array]") return Kit.Bytes.fromUint8Array(Value);
       if (Value === null || typeof Value !== "object" || typeof Value.Sentinel !== "string") return Value;
       if (Value.Sentinel === "Now") return Kit.serverTimestamp();
       if (Value.Sentinel === "Union") return Kit.arrayUnion.apply(null, Value.Values);
@@ -37,11 +46,11 @@ const Web = (function () {
         });
         Batch.update(Reference, ...Pairs);
       });
-      return Batch.commit();
+      return Batch.commit().catch(Mark);
     };
 
     const Get = async function (Path) {
-      const Snapshot = await Kit.getDoc(Kit.doc(Db, Path));
+      const Snapshot = await Kit.getDoc(Kit.doc(Db, Path)).catch(Mark);
       return Snapshot.exists() ? { Id: Snapshot.id, Data: Plain(Snapshot.data()) } : null;
     };
 
@@ -50,15 +59,15 @@ const Web = (function () {
       ((Shape && Shape.Where) || []).forEach(function (Rule) { Parts.push(Kit.where(Rule[0], Rule[1], Rule[2])); });
       ((Shape && Shape.Order) || []).forEach(function (Rule) { Parts.push(Kit.orderBy(Rule[0], Rule[1])); });
       if (Shape && Shape.Limit) Parts.push(Kit.limit(Shape.Limit));
-      return Kit.query(Kit.collection(Db, Collection), ...Parts);
+      return Kit.query(Shape && Shape.Group ? Kit.collectionGroup(Db, Collection) : Kit.collection(Db, Collection), ...Parts);
     };
 
     const Rows = function (Snapshot) {
-      return Snapshot.docs.map(function (Item) { return { Id: Item.id, Data: Plain(Item.data({ serverTimestamps: "estimate" })) }; });
+      return Snapshot.docs.map(function (Item) { return { Id: Item.id, Path: Item.ref.path, Data: Plain(Item.data({ serverTimestamps: "estimate" })) }; });
     };
 
     const Query = async function (Collection, Shape) {
-      return Rows(await Kit.getDocs(Build(Collection, Shape)));
+      return Rows(await Kit.getDocs(Build(Collection, Shape)).catch(Mark));
     };
 
     const Watch = function (Collection, Shape, Callback, Failed) {

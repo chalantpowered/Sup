@@ -7,7 +7,8 @@
     { "collectionGroup": "Threads", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Category", "order": "ASCENDING" }, { "fieldPath": "Updated", "order": "DESCENDING" }] },
     { "collectionGroup": "Threads", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Pinned", "order": "DESCENDING" }, { "fieldPath": "Updated", "order": "DESCENDING" }] },
     { "collectionGroup": "Board", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Pinned", "order": "DESCENDING" }, { "fieldPath": "At", "order": "DESCENDING" }] },
-    { "collectionGroup": "Invites", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Server", "order": "ASCENDING" }, { "fieldPath": "Created", "order": "DESCENDING" }] }
+    { "collectionGroup": "Invites", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "Server", "order": "ASCENDING" }, { "fieldPath": "Created", "order": "DESCENDING" }] },
+    { "collectionGroup": "Calls", "queryScope": "COLLECTION_GROUP", "fields": [{ "fieldPath": "Members", "arrayConfig": "CONTAINS" }, { "fieldPath": "State", "order": "ASCENDING" }] }
   ],
   "fieldOverrides": []
 }

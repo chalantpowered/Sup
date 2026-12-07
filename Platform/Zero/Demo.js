@@ -134,7 +134,6 @@ const Demo = (function () {
       Exclude: async function (Id, Uid) { Room(Id).Data.Members = Room(Id).Data.Members.filter(function (Each) { return Each !== Uid; }); },
       Hand: async function (Id, Uid) { Room(Id).Data.Owner = Uid; },
       Leave: async function (Id) { if (Id === "General") throw new Error("Sup General can't be left"); Rooms.splice(Rooms.indexOf(Room(Id)), 1); },
-      Read: Nothing,
       Reads: function (Id, Callback) {
         const Kept2 = Reads[Id] || {};
         Callback(Object.keys(Kept2).map(function (Uid) { return { Id: Uid, Data: { At: Kept2[Uid].getTime() } }; }));

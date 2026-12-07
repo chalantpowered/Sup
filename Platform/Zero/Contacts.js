@@ -120,7 +120,7 @@ const Contacts = (function () {
       const Where = Barred ? "Blocked" : (Live(At) ? "Online" : (At ? "Last Seen " + Dom.Time(At) : "Offline"));
       const Portrait = Parts.Face(Ctx, Uid);
       if (Live(At) && !Barred) Portrait.className += " Live2";
-      const Hero = H("div", { Class: "Row Hero2" }, Portrait,
+      const Hero = H("div", { Class: "Row Hero2" }, Parts.Back(Leave2), Portrait,
         H("div", { Class: "Whose Grow" }, H("div", { Class: "Words", Text: Name }), H("div", { Class: "Small", Text: (Found ? "@" + Found.Handle + " · " : "") + Where })));
       const Parts2 = [Hero];
       if (Found && Found.Bio) Parts2.push(H("div", { Class: "Bio2", Text: Found.Bio }));
@@ -132,7 +132,7 @@ const Contacts = (function () {
           H("div", { Class: "Row Ends" }, Pill("Save", "Hot", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Relabel(Uid, Nick.Input.value, Note.Input.value); }, function () { Ctx.Say("Saved"); return Reload(); }); })))));
       }
       const Moves = H("div", { Class: "Row Ends Moves" });
-      if (Kept) Moves.appendChild(Pill("Remove", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Unfriend(Uid); }, function () { State.Picked = null; Dom.Fill(Holder, Empty("Pick a Contact")); return Reload(); }); }));
+      if (Kept) Moves.appendChild(Pill("Remove", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Unfriend(Uid); }, function () { Leave2(); return Reload(); }); }));
       else Moves.appendChild(Pill("Add Contact", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Befriend(Uid); }, Reload); }));
       Moves.appendChild(Barred
         ? Pill("Unblock", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Unblock(Uid); }, Reload); })
@@ -141,8 +141,16 @@ const Contacts = (function () {
       return H("div", { Class: "Body2 Rise" }, Parts2);
     };
 
+    const Leave2 = function () {
+      State.Picked = null;
+      Root.className = "Mail";
+      Dom.Fill(Holder, Empty("Pick a Contact"));
+      Draw();
+    };
+
     const Open = function (Uid) {
       State.Picked = Uid;
+      Root.className = "Mail Picked";
       Draw();
       Promise.all([Person(Uid), Presence(Uid)]).then(function (Found) {
         if (State.Picked !== Uid) return;

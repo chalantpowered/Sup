@@ -57,7 +57,7 @@ const Settings = (function () {
     };
 
     const Hero = function () {
-      const Pick = H("button", { Class: "Pick3", Type: "button", AriaLabel: "Change Picture", Click: function () { Open("Picture"); } }, Portrait("Huge3"));
+      const Pick = H("button", { Class: "Pick3", Type: "button", AriaLabel: "Change Picture", Click: function () { Open("Picture", true); } }, Portrait("Huge3"));
       Dom.Fill(Card, Pick,
         H("div", { Class: "Words", Text: Ctx.Profile.Name }),
         H("div", { Class: "Small", Text: "@" + Ctx.Profile.Handle + (Ctx.Admin ? " · Admin" : "") }),
@@ -65,7 +65,7 @@ const Settings = (function () {
     };
 
     const Top = function (Title, Small) {
-      return H("div", { Class: "Top3" }, H("div", { Class: "Words", Text: Title }), H("div", { Class: "Small", Text: Small }));
+      return H("div", { Class: "Row Top4" }, Parts.Back(function () { Shell.className = "Settings Mail"; }), H("div", { Class: "Top3 Grow" }, H("div", { Class: "Words", Text: Title }), H("div", { Class: "Small", Text: Small })));
     };
 
     const Block = function (Title) {
@@ -150,10 +150,11 @@ const Settings = (function () {
 
     const Builders = { Account: Account, Picture: Picture, Privacy: Privacy, About: About };
 
-    const Open = function (Name) {
+    const Open = function (Name, Show) {
       State.Tab = Name;
+      if (Show) Shell.className = "Settings Mail Picked";
       Dom.Fill(Nav, Sections.map(function (Each) {
-        return H("button", { Class: "Convo" + (Each.Name === Name ? " On" : ""), Type: "button", AriaLabel: Each.Name, Click: function () { Open(Each.Name); } },
+        return H("button", { Class: "Convo" + (Each.Name === Name ? " On" : ""), Type: "button", AriaLabel: Each.Name, Click: function () { Open(Each.Name, true); } },
           H("span", { Class: "Badge " + Each.Badge, Html: Icons[Each.Icon] }),
           H("span", { Class: "Whose" }, H("span", { Class: "Big", Text: Each.Name }), H("span", { Class: "Prev", Text: Each.Hint })));
       }));
@@ -162,9 +163,10 @@ const Settings = (function () {
 
     const Out = H("button", { Class: "Pill Soft Out2", Type: "button", Text: "Sign out", Click: function () { Parts.Try(Ctx, function () { return Ctx.Link.SignOut(); }); } });
 
+    const Shell = H("div", { Class: "Settings Mail" }, H("section", { Class: "Pane Roster" }, Card, Nav, Out), Holder);
     Hero();
     Open("Account");
-    return H("div", { Class: "Settings Mail" }, H("section", { Class: "Pane Roster" }, Card, Nav, Out), Holder);
+    return Shell;
   };
 
   return { Make: Make, Square: Square };

@@ -739,3 +739,26 @@ Test("when a newer release exists, the shipped build is the installed version an
   Assert.ok(Busy.every(function (Event) { return Event.Version === "26.11.1"; }));
 });
 
+
+Test("a list of public keys: a manifest signed by any of them opens, one signed by a key not on the list does not", async function () {
+  const Second = Crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const Stranger = Crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const Jwk = function (Key) { const Made = Key.export({ format: "jwk" }); return { kty: Made.kty, crv: Made.crv, x: Made.x, y: Made.y }; };
+  const Listed = Settings({ Source: Object.assign({}, BaseConfig.Source, { Key: [Jwk(Second.publicKey), Jwk(Pair.publicKey)] }) });
+  for (const Signer of [Pair.privateKey, Second.privateKey]) {
+    const Text = Wrap(MakeManifest(), Signer);
+    const Made = Engine({ Config: Listed, Fetch: Serve({ "raw.githubusercontent.com": function (Url, Init) { return Url.includes("Latest.json") ? Manifests(Text)() : Bodies(Release)(Url, Init); } }, []) });
+    Assert.equal((await Made.Run()).Version, "26.11.1");
+  }
+  const Forged = Wrap(MakeManifest(), Stranger.privateKey);
+  const Made = Engine({ Config: Listed, Fetch: Serve({ "raw.githubusercontent.com": Manifests(Forged), "fastly.jsdelivr.net": Manifests(Forged), "cdn.jsdelivr.net": Manifests(Forged) }, []) });
+  await Assert.rejects(Made.Run());
+});
+
+Test("the shipped keys: the new key signs from here on and the old key is still accepted, in the Launcher and the app alike", function () {
+  const Setup = require("../Zero/Setup.js");
+  Assert.ok(Array.isArray(BaseConfig.Source.Key));
+  Assert.equal(BaseConfig.Source.Key.length, 2);
+  Assert.deepEqual(Setup.Source.Key, BaseConfig.Source.Key);
+  Assert.equal(BaseConfig.Source.Key[1].x, "-wXAlFnnuXF_YKKXKi1WGt8pxtJNj1Art3GmD7JgW0E");
+});
