@@ -438,7 +438,7 @@ const Parts = (function () {
   };
 
   const Glide = function (Body, Speed) {
-    const Aim = { To: 0, On: false, Speed: Speed || 0.45 };
+    const Aim = { To: 0, On: false, Speed: Speed || 1, Catch: 0.24 };
     const Step = function () {
       const Gap = Aim.To - Body.scrollTop;
       if (Math.abs(Gap) < 0.5) {
@@ -446,7 +446,7 @@ const Parts = (function () {
         Aim.On = false;
         return;
       }
-      Body.scrollTop = Body.scrollTop + Gap * 0.14;
+      Body.scrollTop = Body.scrollTop + Gap * Aim.Catch;
       requestAnimationFrame(Step);
     };
     Body.addEventListener("wheel", function (Event) {
@@ -454,7 +454,8 @@ const Parts = (function () {
       if (Event.preventDefault) Event.preventDefault();
       const Most = Math.max(0, Body.scrollHeight - Body.clientHeight);
       const Base = Aim.On ? Aim.To : Body.scrollTop;
-      Aim.To = Math.min(Most, Math.max(0, Base + (Event.deltaY || 0) * Aim.Speed));
+      const Lines = Event.deltaMode === 1 ? 16 : Event.deltaMode === 2 ? Body.clientHeight : 1;
+      Aim.To = Math.min(Most, Math.max(0, Base + (Event.deltaY || 0) * Lines * Aim.Speed));
       if (!Aim.On) {
         Aim.On = true;
         requestAnimationFrame(Step);

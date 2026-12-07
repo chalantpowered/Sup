@@ -690,11 +690,12 @@ Test("Account: spacing is one even gap, because the folds are the only things th
   Assert.ok(/\.Inner \{[^}]*gap: 12px/.test(Sheet));
 });
 
-Test("Account: the I'm Not A Furry & Agree To TOS box sits on the sign up form, folds away for sign in, and sign up needs it ticked", async function () {
+Test("Account: the I Agree To The TOS box sits on the sign up form, folds away for sign in, and sign up needs it ticked", async function () {
   const Run = await Launch(null);
   const Box = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; })[0];
   Assert.ok(Box);
-  Assert.ok(Run.Root.textContent.includes("I'm Not A Furry"));
+  Assert.ok(Run.Root.textContent.includes("I Agree To The TOS."));
+  Assert.ok(!Run.Root.textContent.includes("Furry"));
   const Form = All(Run.Root, function (Item) { return String(Item.className).split(" ")[1] === "Form"; })[0];
   Assert.ok(All(Form, function (Item) { return Item === Box; }).length === 1);
   Fill(Run.Root, "Username", "fox");
@@ -756,7 +757,7 @@ Test("with a fade set, a screen change fades the page out, swaps, then fades bac
 Test("Account: TOS is an underlined button in the checkbox line, and it opens, and every way of closing it closes the modal", async function () {
   const Run = await Launch(null);
   const Say = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Say"; })[0];
-  Assert.equal(Say.textContent, "I'm Not A Furry & Agree To TOS.");
+  Assert.equal(Say.textContent, "I Agree To The TOS.");
   const Law = All(Say, function (Item) { return Item.tagName === "BUTTON"; })[0];
   Assert.equal(Law.textContent, "TOS");
   Assert.equal(Law.className, "Terms");
@@ -788,7 +789,8 @@ Test("Account: the TOS modal shows the real limits and this version", async func
   const Text = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Modal"; })[0].textContent;
   Assert.ok(Text.includes("Terms Of Service"));
   Assert.ok(Text.includes("Version 26.12.3"));
-  Assert.ok(Text.includes("group chats of up to " + Model.Limits.Members + " people"));
+  Assert.ok(Text.includes("GCs of up to " + Model.Limits.Members + " people"));
+  Assert.ok(!/Furry|Firebase|Firestore|Google|ARX|backend|host/i.test(Text));
   Assert.ok(Text.includes("files up to 4 MB each"));
   Assert.ok(Text.includes("at most " + Model.Limits.Files + " files"));
   Assert.ok(Text.includes("3 to 20 letters, numbers or underscores"));
@@ -1536,7 +1538,7 @@ Test("signing up with a username whose handle an older account holds says so and
   Submit(Run.Root);
   await Shows(Run.Root, "@olduid Is Already Taken.");
   Click(Run.Root, "Pick Another Username");
-  await Shows(Run.Root, "I'm Not A Furry");
+  await Shows(Run.Root, "I Agree To The TOS.");
   Assert.ok(!Run.Root.textContent.includes("Is Already Taken"));
   Assert.equal(Run.State.Dropped, 1);
 });

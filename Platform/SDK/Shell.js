@@ -40,9 +40,11 @@ Test("every animation grows from the center: no sideways or vertical movement an
   Assert.ok(!/transform-origin: (?!center)/.test(Page));
 });
 
-Test("the TOS sheet sits on the card, not over the lines, with one blurred title, no scrollbar and all-white text", function () {
+Test("the TOS sheet sits on the card, not over the lines, its title scrolls with the rest with no blur, no scrollbar anywhere, and all-white text", function () {
   Assert.ok(/\.Modal \{[^}]*position: absolute; inset: 0; z-index: 3/.test(Page));
-  Assert.ok(/\.Title \{[^}]*backdrop-filter: blur\(/.test(Page));
+  Assert.ok(!/\.Title \{/.test(Page));
+  Assert.ok(/\* \{ scrollbar-width: none; -ms-overflow-style: none; \}/.test(Page));
+  Assert.ok(/\*::-webkit-scrollbar \{ display: none; \}/.test(Page));
   Assert.ok(/\.Body \{[^}]*scrollbar-width: none/.test(Page));
   Assert.ok(/\.Body::-webkit-scrollbar \{ display: none; \}/.test(Page));
   Assert.ok(/\.Sheet \{[^}]*width: min\(484px, 100%\)/.test(Page));
@@ -50,9 +52,7 @@ Test("the TOS sheet sits on the card, not over the lines, with one blurred title
   Assert.ok(!/\.(Part h3|Title|Body) \{[^}]*font: 6\d\d/.test(Page));
 });
 
-Test("the TOS title is a button-radius bubble, the sheet never bounces, and the TOS word only turns white on hover", function () {
-  Assert.ok(/\.Title \{[^}]*left: 12px[^}]*border-radius: 12px/.test(Page));
-  Assert.ok(!/\.Title \{[^}]*right: 0/.test(Page));
+Test("the TOS sheet never bounces, and the TOS word only turns white on hover", function () {
   Assert.ok(/\.Body \{[^}]*overscroll-behavior: none/.test(Page));
   Assert.ok(/\.Terms:hover \{[^}]*color: #fff/.test(Page));
   Assert.ok(!/\.Check input:checked ~ \.Say/.test(Page));
