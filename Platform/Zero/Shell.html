@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Sup</title>
 <link rel="icon" type="image/svg+xml" href="Icon.svg">
 <style>
@@ -259,7 +259,34 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Huge { width: 56px; height: 56px; border-radius: 14px; }
 .Huge svg { width: 28px; height: 28px; }
 .Mail { position: relative; height: 100%; display: grid; gap: 16px; grid-template-columns: 340px minmax(0, 1fr); }
-@media (max-width: 980px) { .Mail { grid-template-columns: 1fr; grid-template-rows: 280px minmax(480px, 1fr); height: auto; } }
+.Back5 { display: none; }
+.Top4 { gap: 12px; align-items: flex-start; }
+@media (max-width: 980px) {
+  body.Home.Flush #Root { overflow-y: auto; scrollbar-width: none; }
+  .Mail { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .Mail:not(.Booth) > * { grid-area: 1 / 1; animation-fill-mode: backwards; transition: opacity .26s var(--Curve), transform .26s var(--Curve), visibility 0s; }
+  .Mail:not(.Booth) > :last-child, .Mail.Picked > :first-child { opacity: 0; visibility: hidden; pointer-events: none; transform: scale(.98); transition: opacity .26s var(--Curve), transform .26s var(--Curve), visibility 0s .26s; }
+  .Mail.Picked:not(.Booth) > :last-child { opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: opacity .26s var(--Curve), transform .26s var(--Curve), visibility 0s; }
+  .Booth.Mail { height: auto; grid-template-rows: auto minmax(560px, 1fr); }
+  .Back5 { display: grid; }
+}
+@media (max-width: 760px) {
+  #Side { top: auto; right: 0; width: auto; height: calc(64px + env(safe-area-inset-bottom)); background: var(--Bg); box-shadow: 0 -1px 0 #1c1c1c; }
+  #Side .Mark, #Side .Foot { display: none; }
+  #Side .Nav { bottom: auto; width: 100%; height: 64px; flex-direction: row; justify-content: space-around; gap: 0; }
+  body.Home #Root, body.Home.Flush #Root { left: 0; right: 0; top: env(safe-area-inset-top); bottom: calc(64px + env(safe-area-inset-bottom)); padding: 10px; border-radius: 0; }
+  .Pane { padding: 14px; }
+  .Thread { padding: 0; }
+  .Cap3 { padding: 10px 12px; gap: 10px; }
+  .Scroll { padding: 12px; }
+  .Booth.Mail { grid-template-rows: auto auto; }
+  .Booth > .Studio { order: -1; }
+  .Stage { width: min(100%, calc((100dvh - 120px) * 9 / 16)); }
+  .Call4 { left: 10px; right: 10px; width: auto; bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .Viewer { left: 0; top: 0; right: 0; bottom: 0; border-radius: 0; }
+  input, textarea, select { font-size: 16px; }
+}
+@media (hover: none) { .Acts { opacity: 1; } }
 .Pane { position: relative; box-sizing: border-box; min-height: 0; min-width: 0; border-radius: 22px; background: var(--Panel); padding: 18px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; animation: Bloom .6s var(--Ease) both; }
 .Thread { animation-delay: .08s; padding: 0; gap: 0; }
 .Flow { height: 100%; display: flex; flex-direction: column; min-height: 0; }
@@ -358,7 +385,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Rule2 { gap: 10px; font-size: 13px; line-height: 18px; color: #fff; }
 .Rule2 .Small { flex: none; }
 .Panel2 input { width: 100%; }
-@media (max-width: 980px) { .Split.Open { grid-template-columns: 1fr; } .Drawer { display: none; } }
+@media (max-width: 980px) { .Split { position: relative; } .Split.Open { grid-template-columns: minmax(0, 1fr) 0px; column-gap: 0; } .Drawer { position: absolute; inset: 0; z-index: 3; visibility: hidden; pointer-events: none; transition: visibility 0s .34s; } .Split.Open .Drawer { visibility: visible; pointer-events: auto; transition: visibility 0s; } .Side2 { width: 100%; } }
 .Face.Live2 { box-shadow: 0 0 0 2px var(--Panel), 0 0 0 4px var(--Accent); }
 .Convo.On .Face.Live2 { box-shadow: 0 0 0 2px var(--Well), 0 0 0 4px var(--Accent); }
 .Convo:hover .Face.Live2 { box-shadow: 0 0 0 2px #1c1c1c, 0 0 0 4px var(--Accent); }
@@ -539,7 +566,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Word { grid-area: 1 / 1; align-self: center; opacity: 0; transition: opacity .2s var(--Curve); }
 .Word.On { opacity: 1; }
 #Small { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; color: #fff; font: 500 16px/24px var(--Font); letter-spacing: -.01em; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 5; }
-@media (max-width: 479px), (max-height: 519px) { #Root { opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; } #Small { opacity: 1; } }
+@media (max-width: 319px), (max-height: 419px) { #Root { opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; } #Small { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .Rise, .Tile, .Fresh { animation: none; } .Fold, .Inner, .Tab, .Tab::before, .Wave { transition: none; } }
 </style>
 </head>

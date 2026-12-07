@@ -4,7 +4,7 @@ const Setup = {
   Marker: "SupOpening",
   Home: "Chats",
   Wait: 3000,
-  Minimum: { Wide: 480, High: 520 },
+  Minimum: { Wide: 320, High: 420 },
   Saved: "SupProject",
   Firebase: {
       "apiKey": "AIzaSyB5wqrN-O8gFOhLTol5T-fQliQWqXpAWj8",

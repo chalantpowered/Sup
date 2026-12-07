@@ -83,11 +83,20 @@ const Beta = function (Root, Secret) {
   return [Output, Size, Shipped];
 };
 
+const Site = function (Root) {
+  const Output = Path.join(Root, "Platform", "Dist", "Site", "index.html");
+  Fs.mkdirSync(Path.dirname(Output), { recursive: true });
+  return [Output, Bundle(Path.join(__dirname, "Shell.html"), Output)];
+};
+
 if (require.main === module) {
   const Root = Path.resolve(__dirname, "..", "..");
   if (process.argv[2] === "Beta") {
     const Made = Beta(Root, process.env.ZEROKEY || Path.join(require("node:os").homedir(), ".zero", "Signing.json"));
     console.log(Path.relative(Root, Made[0]) + " " + Made[1] + " bytes, Sup " + Made[2] + " inside, offline, no Git");
+  } else if (process.argv[2] === "Site") {
+    const Made = Site(Root);
+    console.log(Path.relative(Root, Made[0]) + " " + Made[1] + " bytes");
   } else if (process.argv[2] === "App") {
     const Made = Release(process.argv[3], Root);
     console.log(Path.relative(Root, Made[0]) + " " + Made[1] + " bytes");
@@ -99,4 +108,5 @@ if (require.main === module) {
 
 Bundle.Beta = Beta;
 Bundle.Detach = Detach;
+Bundle.Site = Site;
 module.exports = Bundle;

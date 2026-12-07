@@ -235,6 +235,14 @@ const Parts = (function () {
     return { Element: Input, Strip: Strip, Add: Add, Take: Take, Clear: Clear, Count: function () { return List.length; } };
   };
 
+  const Back = function (Work) {
+    return H("button", { Class: "Square Back5", Type: "button", AriaLabel: "Back", Html: Icons.Back, Click: Work });
+  };
+
+  const Touch = function () {
+    return typeof matchMedia === "function" && matchMedia("(hover: none) and (pointer: coarse)").matches;
+  };
+
   const Lane = async function (Ctx, Id, Data) {
     if (!Ctx.Arx || !Data || Data.Kind === "General") return null;
     const Key = typeof Data.Live === "string" && /^[A-Za-z0-9]{20}$/.test(Data.Live) ? Data.Live : await Ctx.Cloud.Room(Id);
@@ -454,7 +462,7 @@ const Parts = (function () {
     });
   };
 
-  return { Plain: Plain, Glide: Glide, Hue: Hue, Initials: Initials, Glyphs: Glyphs, Glyph: Glyph, Photo: Photo, Paint: Paint, Snap: Snap, Face: Face, Room: Room, Lane: Lane, Chooser: Chooser, Say: Say, Try: Try, Who: Who, Reactions: Reactions, Files: Files, Attach: Attach, Size: Size, Shrink: Shrink, Viewer: Viewer, Look: Look, Save: Save, Feed: Feed, Section: Section, Field: Field };
+  return { Plain: Plain, Glide: Glide, Hue: Hue, Initials: Initials, Glyphs: Glyphs, Glyph: Glyph, Photo: Photo, Paint: Paint, Snap: Snap, Face: Face, Room: Room, Lane: Lane, Back: Back, Touch: Touch, Chooser: Chooser, Say: Say, Try: Try, Who: Who, Reactions: Reactions, Files: Files, Attach: Attach, Size: Size, Shrink: Shrink, Viewer: Viewer, Look: Look, Save: Save, Feed: Feed, Section: Section, Field: Field };
 })();
 
 if (typeof module !== "undefined") module.exports = Parts;

@@ -611,7 +611,7 @@ const Messages = (function () {
         File.Add(Given);
       });
       Box.addEventListener("keydown", function (Event) {
-        if (Event.key === "Enter" && !Event.shiftKey) {
+        if (Event.key === "Enter" && !Event.shiftKey && !Parts.Touch()) {
           if (Event.preventDefault) Event.preventDefault();
           Deliver();
         } else if (Event.key === "Escape") {
@@ -643,6 +643,7 @@ const Messages = (function () {
         H("span", { Class: "Words Cut" }, Name(Ctx, Data)), H("span", { Class: "Chev", Html: Icons.Chevron }));
       Toggles.splice(0, Toggles.length, Toggle);
       const Head = H("div", { Class: "Row Cap3" },
+        Parts.Back(Leave2),
         Avatar,
         H("div", { Class: "Whose Grow" }, Toggle, Status),
         Everyone || !Ctx.Calls || !Ctx.Cloud.Ring ? null : H("button", { Class: "Square", Type: "button", AriaLabel: "Call", Html: Icons.Calls, Click: function () { Ctx.Calls.Start(Id, Data); } }),
@@ -665,10 +666,21 @@ const Messages = (function () {
       return H("div", { Class: "Flow Rise" }, Head, Banner, Field2, Note, Tray, File.Strip, Bar);
     };
 
+    const Leave2 = function () {
+      Halt();
+      Slide(false);
+      State.Id = null;
+      Ctx.Route = ["Chats"];
+      Root.className = "Mail";
+      Dom.Fill(Holder, Empty("Pick a Chat"));
+      Draw();
+    };
+
     const Open = function (Id) {
       Halt();
       if (Drawn !== Id) Slide(false);
       State.Id = Id;
+      Root.className = "Mail Picked";
       Ctx.Route = ["Chat", Id];
       Draw();
       Ctx.Cloud.Conversation(Id).then(function (Found) {

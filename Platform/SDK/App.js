@@ -1642,3 +1642,22 @@ Test("Voice calls in a GC: everyone rings, the chat shows the call with Join, an
   Assert.equal(All(Run.Root, function (Item) { return Item.ariaLabel === "Call"; }).length, 0);
   Assert.ok(Call);
 });
+
+Test("phones: opening a chat or a Profile section marks the layout Picked, and Back returns to the list", async function () {
+  await Person("alice", "Alice");
+  const Run = await Launch("alice");
+  await Shows(Run.Root, "Pick a Chat");
+  const Layout = function () { return Named(Run.Root, "Mail")[0] || Named(Run.Root, "Settings")[0]; };
+  await Until(function () { return Named(Run.Root, "Convo").length > 0; }, "inbox", Run.Root);
+  Named(Run.Root, "Convo")[0].click();
+  await Until(function () { return Layout().className === "Mail Picked" && All(Run.Root, function (Item) { return Item.className === "Square Back5"; }).length === 1; }, "picked", Run.Root);
+  Click(Run.Root, "Back");
+  await Until(function () { return Layout().className === "Mail" && Run.Root.textContent.includes("Pick a Chat"); }, "back to the list", Run.Root);
+  const Me = await Launch("alice", { Home: "Me" });
+  await Until(function () { return All(Me.Root, function (Item) { return Item.ariaLabel === "Privacy"; }).length === 1; }, "sections", Me.Root);
+  Assert.equal(Named(Me.Root, "Settings")[0].className, "Settings Mail");
+  Click(Me.Root, "Privacy");
+  await Until(function () { return Named(Me.Root, "Settings")[0].className === "Settings Mail Picked"; }, "section picked", Me.Root);
+  Click(Me.Root, "Back");
+  Assert.equal(Named(Me.Root, "Settings")[0].className, "Settings Mail");
+});
