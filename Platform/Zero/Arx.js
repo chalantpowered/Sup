@@ -22,12 +22,17 @@ const Arx = (function () {
     return Out;
   };
 
-  const Timers = { Later: function (Work, Wait) { return setTimeout(Work, Wait) }, Cancel: function (Id) { clearTimeout(Id) } };
+  const Timers = { Later: function (Work, Wait) { return setTimeout(Work, Wait) }, Cancel: function (Id) { clearTimeout(Id) }, Now: function () { return Date.now() } };
 
   const Create = function (Options) {
     const Me = Options.Me;
     const Idle = Options.Idle === undefined ? 30000 : Options.Idle;
     const Clock = Options.Clock || Timers;
+    const Gap = Options.Gap === undefined ? 100 : Options.Gap;
+    const Vet = Options.Vet || null;
+    const Queue = new Map();
+    let Last = -Infinity;
+    let Flushing = null;
     let Pending = null;
     let Driver = null;
     let Online = false;
@@ -73,6 +78,47 @@ const Arx = (function () {
       return Driver;
     };
 
+    const Schedule = function () {
+      if (Flushing !== null || !Queue.size || Closed) return;
+      const Wait = Last + Gap - Clock.Now();
+      if (Wait <= 0) return Flush();
+      Flushing = Clock.Later(function () {
+        Flushing = null;
+        Flush();
+      }, Wait);
+    };
+
+    const Flush = function () {
+      if (!Queue.size || Closed) return;
+      const Path = Queue.keys().next().value;
+      const Item = Queue.get(Path);
+      Queue.delete(Path);
+      Last = Clock.Now();
+      Item.Lines.Mark(Path, Item.Value, "P/" + Me).then(Item.Done, function (Error) {
+        if (Item.Again || Queue.has(Path) || Closed) return Item.Failed(Error);
+        Item.Again = true;
+        Queue.set(Path, Item);
+        Schedule();
+      });
+      Schedule();
+    };
+
+    const Pace = function (Lines, Path, Value) {
+      return new Promise(function (Done, Failed) {
+        const Prior = Queue.get(Path);
+        if (Prior) Prior.Done();
+        Queue.set(Path, { Lines: Lines, Value: Value, Done: Done, Failed: Failed, Again: false });
+        Schedule();
+      });
+    };
+
+    const Drop = function (Path) {
+      const Prior = Queue.get(Path);
+      if (!Prior) return;
+      Queue.delete(Path);
+      Prior.Done();
+    };
+
     const Hold = function () {
       let Done = false;
       Holds++;
@@ -90,7 +136,7 @@ const Arx = (function () {
       const Lines = await Lane();
       const Base = "R/" + Room + "/";
       const Mine = new Set();
-      const Leaving = new Set();
+      const Leaving = new Map();
       const Offs = new Set();
       let Gone = false;
 
@@ -103,19 +149,22 @@ const Arx = (function () {
       const Send = async function (Name, Value) {
         const Found = Kind(Name);
         const Path = Base + Found.Code + "/" + Me;
-        if (Value === null || Value === false || Value === undefined) {
+        const Clearing = Value === null || Value === false || Value === undefined;
+        if (!Clearing && !Found.Check(Value)) throw Fail("Value", "Bad value for " + Name);
+        if (!Clearing && Vet && !Vet(Name, Value, Room)) throw Fail("Blocked", "That can't be sent");
+        Wake();
+        if (!Leaving.has(Path)) Leaving.set(Path, Lines.Leave(Path).catch(function (Error) {
+          Leaving.delete(Path);
+          throw Error;
+        }));
+        await Leaving.get(Path);
+        if (Clearing) {
+          Drop(Path);
           Mine.delete(Path);
-          Wake();
           return Lines.Remove(Path);
         }
-        if (!Found.Check(Value)) throw Fail("Value", "Bad value for " + Name);
-        Wake();
-        if (!Leaving.has(Path)) {
-          Leaving.add(Path);
-          await Lines.Leave(Path);
-        }
         Mine.add(Path);
-        return Lines.Set(Path, Value);
+        return Pace(Lines, Path, Value);
       };
 
       const On = function (Name, Handler) {
@@ -135,7 +184,10 @@ const Arx = (function () {
         Gone = true;
         Offs.forEach(function (Off) { Off() });
         Offs.clear();
-        const Clear = Array.from(Mine).map(function (Path) { return Lines.Remove(Path) });
+        const Clear = Array.from(Mine).map(function (Path) {
+          Drop(Path);
+          return Lines.Remove(Path);
+        });
         Mine.clear();
         return Promise.all(Clear).then(function () {});
       };
@@ -147,6 +199,10 @@ const Arx = (function () {
       if (Closed) return;
       Closed = true;
       Holds = 0;
+      if (Flushing !== null) Clock.Cancel(Flushing);
+      Flushing = null;
+      Queue.forEach(function (Item) { Item.Done() });
+      Queue.clear();
       if (Timer !== null) Clock.Cancel(Timer);
       Timer = null;
       if (Driver && Online) Driver.Offline();

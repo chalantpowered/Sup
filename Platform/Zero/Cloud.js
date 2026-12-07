@@ -156,11 +156,11 @@ const Cloud = (function () {
     };
 
     const Sups = function (Chat, Count) {
-      return Driver.Query("Chats/" + Chat + "/Sups", { Order: [["At", "desc"]], Limit: Count || 20 });
+      return Driver.Query("Chats/" + Chat + "/Sups", { Order: [["At", "desc"]], Limit: Math.min(Count || 20, 100) });
     };
 
     const Waiting = async function (Count) {
-      const Rows = await Driver.Query("Chats", { Where: [["Members", "array-contains", Me]], Order: [["Updated", "desc"]], Limit: Count || 12 });
+      const Rows = await Driver.Query("Chats", { Where: [["Members", "array-contains", Me]], Order: [["Updated", "desc"]], Limit: Math.min(Count || 12, 100) });
       const Found = [];
       for (const Row of Rows) {
         const Sent = await Sups(Row.Id, 10);
@@ -211,11 +211,11 @@ const Cloud = (function () {
     };
 
     const Messages = function (Place, Count) {
-      return Driver.Query(Place.Messages, { Order: [["At", "desc"]], Limit: Count || 50 });
+      return Driver.Query(Place.Messages, { Order: [["At", "desc"]], Limit: Math.min(Count || 50, 500) });
     };
 
     const Listen = function (Place, Count, Callback, Failed) {
-      return Driver.Watch(Place.Messages, { Order: [["At", "desc"]], Limit: Count || 50 }, Callback, Failed);
+      return Driver.Watch(Place.Messages, { Order: [["At", "desc"]], Limit: Math.min(Count || 50, 500) }, Callback, Failed);
     };
 
     const Read = function (Chat) {
@@ -329,7 +329,7 @@ const Cloud = (function () {
     };
 
     const Inbox = async function (Count) {
-      const Rows = await Driver.Query("Chats", { Where: [["Members", "array-contains", Me]], Order: [["Updated", "desc"]], Limit: Count || 50 });
+      const Rows = await Driver.Query("Chats", { Where: [["Members", "array-contains", Me]], Order: [["Updated", "desc"]], Limit: Math.min(Count || 50, 100) });
       const Hall = await General().catch(function () { return null; });
       if (Hall && !Rows.some(function (Row) { return Row.Id === "General"; })) Rows.push(Hall);
       const Stamp = function (Row) { return Row.Id === "General" && !Row.Data.Last ? 0 : Number(new Date(Row.Data.Updated)) || 0; };
@@ -435,7 +435,7 @@ const Cloud = (function () {
 
     const Agree = function (Version) {
       if (!/^\d{2}\.\d{2}\.\d+$/.test(Version)) throw Shape.Fault("Version looks like 26.12.1");
-      return Driver.Commit([Put("Users/" + Me + "/Terms/" + Version, { Version: Version, At: Shape.Now })]);
+      return Do("Profile", "Users/" + Me + "/Terms/" + Version, [Put("Users/" + Me + "/Terms/" + Version, { Version: Version, At: Shape.Now })]);
     };
 
     const Agreed = async function (Version) {
@@ -476,7 +476,7 @@ const Cloud = (function () {
     };
 
     const Forums = function (Count) {
-      return Driver.Query("Forums", { Limit: Count || 50 });
+      return Driver.Query("Forums", { Limit: Math.min(Count || 50, 100) });
     };
 
     const Blocked = function () {
@@ -522,6 +522,7 @@ const Cloud = (function () {
     };
 
     const Nick = function (Server, Nick) {
+      if (Nick) Shape.Vet(Nick, "Name");
       return Do("Post", "Servers/" + Server + "/Members/" + Me, [Change("Servers/" + Server + "/Members/" + Me, [[["Nick"], Nick || null]])]);
     };
 
@@ -558,7 +559,7 @@ const Cloud = (function () {
     };
 
     const Channels = function (Server) {
-      return Driver.Query("Servers/" + Server + "/Channels", { Order: [["Position", "asc"]] });
+      return Driver.Query("Servers/" + Server + "/Channels", { Order: [["Position", "asc"]], Limit: 200 });
     };
 
     const Members = function (Server) {
@@ -566,7 +567,7 @@ const Cloud = (function () {
     };
 
     const Discover = function (Count) {
-      return Driver.Query("Servers", { Where: [["Public", "==", true]], Limit: Count || 50 });
+      return Driver.Query("Servers", { Where: [["Public", "==", true]], Limit: Math.min(Count || 50, 100) });
     };
 
     const Post = async function (Title, Text, Files) {
@@ -589,7 +590,7 @@ const Cloud = (function () {
     };
 
     const Board = function (Count) {
-      return Driver.Query("Board", { Order: [["Pinned", "desc"], ["At", "desc"]], Limit: Count || 50 });
+      return Driver.Query("Board", { Order: [["Pinned", "desc"], ["At", "desc"]], Limit: Math.min(Count || 50, 100) });
     };
 
     const Draft = async function (Title, Subtitle, Body, Tags, Cover, Publish) {
@@ -618,11 +619,11 @@ const Cloud = (function () {
     const Feed = function (Count, Tag) {
       const Where = [["State", "==", "Published"]];
       if (Tag) Where.push(["Tags", "array-contains", Tag]);
-      return Driver.Query("Articles", { Where: Where, Order: [["Published", "desc"]], Limit: Count || 30 });
+      return Driver.Query("Articles", { Where: Where, Order: [["Published", "desc"]], Limit: Math.min(Count || 30, 100) });
     };
 
     const Drafts = function (Count) {
-      return Driver.Query("Articles", { Where: [["Author", "==", Me]], Order: [["Created", "desc"]], Limit: Count || 50 });
+      return Driver.Query("Articles", { Where: [["Author", "==", Me]], Order: [["Created", "desc"]], Limit: Math.min(Count || 50, 100) });
     };
 
     const Forum = async function (Name, About, Categories, Mods) {
@@ -655,7 +656,7 @@ const Cloud = (function () {
     };
 
     const Threads = function (Forum, Category, Count) {
-      const Shaped = { Order: [["Updated", "desc"]], Limit: Count || 50 };
+      const Shaped = { Order: [["Updated", "desc"]], Limit: Math.min(Count || 50, 100) };
       if (Category) Shaped.Where = [["Category", "==", Category]];
       return Driver.Query("Forums/" + Forum + "/Threads", Shaped);
     };

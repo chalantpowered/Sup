@@ -89,7 +89,7 @@ const App = (function () {
     };
 
     const Build = function (User, Profile, Admin) {
-      const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Route: null, Gear: Services.Gear };
+      const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); }, Vet: function (Kind, Value) { return Kind !== "Keys" || Guard.Lane(Value); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Route: null, Gear: Services.Gear };
       const Key = "SupSeen:" + User.Uid;
       const Marks = {};
       try {

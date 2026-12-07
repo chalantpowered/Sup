@@ -75,7 +75,7 @@ const Model = (function () {
 
   const Text = function (Value, Least, Most, What) {
     if (typeof Value !== "string" || Value.length < Least || Value.length > Most) throw Fault(What + " must be " + Least + " to " + Most + " characters");
-    return Value;
+    return Vet(Value);
   };
 
   const Level = function (Rank) {

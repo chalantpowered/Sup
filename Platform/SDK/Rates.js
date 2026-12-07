@@ -27,7 +27,7 @@ Test("every kind is used by the rules and every gap, minute cap and day cap is s
 });
 
 Test("no write rule outside the exempt list skips pacing", function () {
-  const Exempt = ["/Admins/", "/Banned/", "/Terms/", "/Joined/", "/Handles/", "/Rates/", "/Body/"];
+  const Exempt = ["/Admins/", "/Banned/", "/Joined/", "/Handles/", "/Rates/", "/Body/"];
   const Lines = Rules.split("\n");
   let Block = "";
   const Loose = [];
@@ -46,4 +46,22 @@ Test("no write rule outside the exempt list skips pacing", function () {
     if (!/Paced\(/.test(Text)) Loose.push(Block + " " + Allow[1]);
   });
   Assert.deepEqual(Loose, []);
+});
+
+Test("every list rule caps the query size, so nobody can pull a whole collection in one read", function () {
+  const Loose = Rules.split("\n").filter(function (Line) {
+    return /allow (read|list)/.test(Line) && !/: if false;/.test(Line) && !/Capped\(\d+\)/.test(Line);
+  });
+  Assert.deepEqual(Loose, []);
+});
+
+Test("the exempt writes are tied to a paced write in the same commit or capped by their own shape", function () {
+  const Block = function (Name) {
+    const Start = Rules.indexOf("match /" + Name + "/");
+    return Rules.slice(Start, Rules.indexOf("\n      }\n", Start));
+  };
+  Assert.ok(/!exists\(Door\(\)\)/.test(Block("Body")), "a Sup picture is written only with its Sup");
+  Assert.ok(/!exists\(.*Members/.test(Block("Joined")) && /existsAfter\(.*Members/.test(Block("Joined")), "a joined mark is written only with its membership");
+  Assert.ok(/getAfter\(.*Users/.test(Block("Handles")), "a handle is written only with the profile that names it");
+  Assert.ok(/Paced\('Profile'/.test(Block("Terms")), "agreeing to the terms is paced");
 });

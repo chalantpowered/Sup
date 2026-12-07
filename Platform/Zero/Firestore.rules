@@ -31,8 +31,49 @@ service cloud.firestore {
       return Value == null || (Value is string && Value.size() >= 1 && Value.size() <= Most);
     }
 
+    function Folded(Text) {
+      return Text.lower()
+        .replace('[\\p{Cf}\\p{M}\\x{115F}\\x{1160}\\x{3164}\\x{FFA0}\\x{2800}*_~`]', '')
+        .replace('[\\x{AA}\\x{C0}-\\x{C5}\\x{E0}-\\x{E5}\\x{100}-\\x{105}\\x{1CD}\\x{1CE}\\x{1DE}-\\x{1E1}\\x{1FA}\\x{1FB}\\x{200}-\\x{203}\\x{226}\\x{227}\\x{250}\\x{251}\\x{386}\\x{391}\\x{3AC}\\x{3B1}\\x{410}\\x{430}\\x{4D0}-\\x{4D3}\\x{13AA}\\x{1D00}\\x{1D2C}\\x{1D43}-\\x{1D45}\\x{1E00}\\x{1E01}\\x{1EA0}-\\x{1EB7}\\x{2090}\\x{212B}\\x{2200}\\x{2202}\\x{249C}\\x{24B6}\\x{24D0}\\x{2C6D}\\x{2C6F}\\x{FF21}\\x{FF41}\\x{1D400}\\x{1D41A}\\x{1D434}\\x{1D44E}\\x{1D468}\\x{1D482}\\x{1D49C}\\x{1D4B6}\\x{1D4D0}\\x{1D4EA}\\x{1D504}\\x{1D51E}\\x{1D538}\\x{1D552}\\x{1D56C}\\x{1D586}\\x{1D5A0}\\x{1D5BA}\\x{1D5D4}\\x{1D5EE}\\x{1D608}\\x{1D622}\\x{1D63C}\\x{1D656}\\x{1D670}\\x{1D68A}\\x{1D6A8}\\x{1D6C2}\\x{1D6DB}\\x{1D6E2}\\x{1D6FC}\\x{1D715}\\x{1D71C}\\x{1D736}\\x{1D74F}\\x{1D756}\\x{1D770}\\x{1D789}\\x{1D790}\\x{1D7AA}\\x{1D7C3}\\x{1F130}\\x{1F150}\\x{1F170}\\x{1F1E6}]', 'a')
+        .replace('[\\x{DF}\\x{180}\\x{181}\\x{243}\\x{253}\\x{299}\\x{392}\\x{3B2}\\x{3D0}\\x{412}\\x{42C}\\x{432}\\x{44C}\\x{13F4}\\x{1D2E}\\x{1D47}\\x{1D5D}\\x{1D66}\\x{1E02}-\\x{1E07}\\x{1E9E}\\x{212C}\\x{249D}\\x{24B7}\\x{24D1}\\x{FF22}\\x{FF42}\\x{1D401}\\x{1D41B}\\x{1D435}\\x{1D44F}\\x{1D469}\\x{1D483}\\x{1D4B7}\\x{1D4D1}\\x{1D4EB}\\x{1D505}\\x{1D51F}\\x{1D539}\\x{1D553}\\x{1D56D}\\x{1D587}\\x{1D5A1}\\x{1D5BB}\\x{1D5D5}\\x{1D5EF}\\x{1D609}\\x{1D623}\\x{1D63D}\\x{1D657}\\x{1D671}\\x{1D68B}\\x{1D6A9}\\x{1D6C3}\\x{1D6E3}\\x{1D6FD}\\x{1D71D}\\x{1D737}\\x{1D757}\\x{1D771}\\x{1D791}\\x{1D7AB}\\x{1F131}\\x{1F151}\\x{1F171}\\x{1F1E7}]', 'b')
+        .replace('[\\x{A2}\\x{A9}\\x{C7}\\x{E7}\\x{106}-\\x{10D}\\x{186}-\\x{188}\\x{23B}\\x{23C}\\x{254}\\x{3F2}\\x{3F9}\\x{421}\\x{441}\\x{13DF}\\x{1D04}\\x{1D53}\\x{1D9C}\\x{1E08}\\x{1E09}\\x{2102}\\x{212D}\\x{216D}\\x{217D}\\x{249E}\\x{24B8}\\x{24D2}\\x{A7F2}\\x{FF23}\\x{FF43}\\x{1D402}\\x{1D41C}\\x{1D436}\\x{1D450}\\x{1D46A}\\x{1D484}\\x{1D49E}\\x{1D4B8}\\x{1D4D2}\\x{1D4EC}\\x{1D520}\\x{1D554}\\x{1D56E}\\x{1D588}\\x{1D5A2}\\x{1D5BC}\\x{1D5D6}\\x{1D5F0}\\x{1D60A}\\x{1D624}\\x{1D63E}\\x{1D658}\\x{1D672}\\x{1D68C}\\x{1F12B}\\x{1F132}\\x{1F152}\\x{1F172}\\x{1F1E8}]', 'c')
+        .replace('[\\x{10E}-\\x{111}\\x{189}\\x{18A}\\x{256}\\x{257}\\x{394}\\x{3B4}\\x{500}\\x{501}\\x{13A0}\\x{1D05}\\x{1D30}\\x{1D48}\\x{1D5F}\\x{1E0A}-\\x{1E13}\\x{2145}\\x{2146}\\x{216E}\\x{217E}\\x{249F}\\x{24B9}\\x{24D3}\\x{FF24}\\x{FF44}\\x{1D403}\\x{1D41D}\\x{1D437}\\x{1D451}\\x{1D46B}\\x{1D485}\\x{1D49F}\\x{1D4B9}\\x{1D4D3}\\x{1D4ED}\\x{1D507}\\x{1D521}\\x{1D53B}\\x{1D555}\\x{1D56F}\\x{1D589}\\x{1D5A3}\\x{1D5BD}\\x{1D5D7}\\x{1D5F1}\\x{1D60B}\\x{1D625}\\x{1D63F}\\x{1D659}\\x{1D673}\\x{1D68D}\\x{1D6AB}\\x{1D6C5}\\x{1D6E5}\\x{1D6FF}\\x{1D71F}\\x{1D739}\\x{1D759}\\x{1D773}\\x{1D793}\\x{1D7AD}\\x{1F133}\\x{1F153}\\x{1F173}\\x{1F1E9}]', 'd')
+        .replace('[\\x{A3}\\x{C8}-\\x{CB}\\x{E8}-\\x{EB}\\x{112}-\\x{11B}\\x{18E}\\x{1DD}\\x{204}-\\x{207}\\x{228}\\x{229}\\x{246}\\x{247}\\x{388}\\x{395}\\x{3AD}\\x{3B5}\\x{3F5}\\x{400}\\x{401}\\x{415}\\x{417}\\x{435}\\x{437}\\x{450}\\x{451}\\x{4D6}\\x{4D7}\\x{4DE}\\x{4DF}\\x{13AC}\\x{1D07}\\x{1D31}\\x{1D32}\\x{1D49}\\x{1E14}-\\x{1E1D}\\x{1EB8}-\\x{1EC7}\\x{2091}\\x{20AC}\\x{212E}-\\x{2130}\\x{2147}\\x{2203}\\x{2204}\\x{2208}\\x{2209}\\x{24A0}\\x{24BA}\\x{24D4}\\x{FF25}\\x{FF45}\\x{1D404}\\x{1D41E}\\x{1D438}\\x{1D452}\\x{1D46C}\\x{1D486}\\x{1D4D4}\\x{1D4EE}\\x{1D508}\\x{1D522}\\x{1D53C}\\x{1D556}\\x{1D570}\\x{1D58A}\\x{1D5A4}\\x{1D5BE}\\x{1D5D8}\\x{1D5F2}\\x{1D60C}\\x{1D626}\\x{1D640}\\x{1D65A}\\x{1D674}\\x{1D68E}\\x{1D6AC}\\x{1D6C6}\\x{1D6DC}\\x{1D6E6}\\x{1D700}\\x{1D716}\\x{1D720}\\x{1D73A}\\x{1D750}\\x{1D75A}\\x{1D774}\\x{1D78A}\\x{1D794}\\x{1D7AE}\\x{1D7C4}\\x{1F134}\\x{1F154}\\x{1F174}\\x{1F1EA}]', 'e')
+        .replace('[\\x{191}\\x{192}\\x{25F}\\x{1DA0}\\x{1DA1}\\x{1E1E}\\x{1E1F}\\x{2131}\\x{24A1}\\x{24BB}\\x{24D5}\\x{A730}\\x{A7F3}\\x{FF26}\\x{FF46}\\x{1D405}\\x{1D41F}\\x{1D439}\\x{1D453}\\x{1D46D}\\x{1D487}\\x{1D4BB}\\x{1D4D5}\\x{1D4EF}\\x{1D509}\\x{1D523}\\x{1D53D}\\x{1D557}\\x{1D571}\\x{1D58B}\\x{1D5A5}\\x{1D5BF}\\x{1D5D9}\\x{1D5F3}\\x{1D60D}\\x{1D627}\\x{1D641}\\x{1D65B}\\x{1D675}\\x{1D68F}\\x{1F135}\\x{1F155}\\x{1F175}\\x{1F1EB}]', 'f')
+        .replace('[\\x{11C}-\\x{123}\\x{182}\\x{183}\\x{193}\\x{1E4}-\\x{1E7}\\x{1F4}\\x{1F5}\\x{260}-\\x{262}\\x{551}\\x{581}\\x{13C0}\\x{1D33}\\x{1D4D}\\x{1DA2}\\x{1E20}\\x{1E21}\\x{210A}\\x{24A2}\\x{24BC}\\x{24D6}\\x{A7AC}\\x{FF27}\\x{FF47}\\x{1D406}\\x{1D420}\\x{1D43A}\\x{1D454}\\x{1D46E}\\x{1D488}\\x{1D4A2}\\x{1D4D6}\\x{1D4F0}\\x{1D50A}\\x{1D524}\\x{1D53E}\\x{1D558}\\x{1D572}\\x{1D58C}\\x{1D5A6}\\x{1D5C0}\\x{1D5DA}\\x{1D5F4}\\x{1D60E}\\x{1D628}\\x{1D642}\\x{1D65C}\\x{1D676}\\x{1D690}\\x{1F136}\\x{1F156}\\x{1F176}\\x{1F1EC}]', 'g')
+        .replace('[\\x{124}-\\x{127}\\x{21E}\\x{21F}\\x{265}\\x{266}\\x{29C}\\x{2B0}\\x{2B1}\\x{41D}\\x{43D}\\x{4BA}\\x{4BB}\\x{540}\\x{570}\\x{13BB}\\x{1D34}\\x{1D78}\\x{1DA3}\\x{1E22}-\\x{1E2B}\\x{1E96}\\x{2095}\\x{210B}-\\x{210F}\\x{24A3}\\x{24BD}\\x{24D7}\\x{A78D}\\x{A7AA}\\x{A7F8}\\x{FF28}\\x{FF48}\\x{1D407}\\x{1D421}\\x{1D43B}\\x{1D46F}\\x{1D489}\\x{1D4BD}\\x{1D4D7}\\x{1D4F1}\\x{1D525}\\x{1D559}\\x{1D573}\\x{1D58D}\\x{1D5A7}\\x{1D5C1}\\x{1D5DB}\\x{1D5F5}\\x{1D60F}\\x{1D629}\\x{1D643}\\x{1D65D}\\x{1D677}\\x{1D691}\\x{1F137}\\x{1F157}\\x{1F177}\\x{1F1ED}]', 'h')
+        .replace('[\\x{A1}\\x{A6}\\x{CC}-\\x{CF}\\x{EC}-\\x{EF}\\x{128}-\\x{131}\\x{197}\\x{1CF}\\x{1D0}\\x{208}-\\x{20B}\\x{268}\\x{26A}\\x{38A}\\x{390}\\x{399}\\x{3AA}\\x{3AF}\\x{3B9}\\x{3CA}\\x{406}\\x{407}\\x{456}\\x{457}\\x{13A5}\\x{1D35}\\x{1D62}\\x{1DA4}\\x{1DA6}\\x{1E2C}-\\x{1E2F}\\x{1EC8}-\\x{1ECB}\\x{2071}\\x{2110}\\x{2111}\\x{2139}\\x{2148}\\x{2160}\\x{2170}\\x{24A4}\\x{24BE}\\x{24D8}\\x{A7AE}\\x{FF29}\\x{FF49}\\x{1D408}\\x{1D422}\\x{1D43C}\\x{1D456}\\x{1D470}\\x{1D48A}\\x{1D4BE}\\x{1D4D8}\\x{1D4F2}\\x{1D526}\\x{1D540}\\x{1D55A}\\x{1D574}\\x{1D58E}\\x{1D5A8}\\x{1D5C2}\\x{1D5DC}\\x{1D5F6}\\x{1D610}\\x{1D62A}\\x{1D644}\\x{1D65E}\\x{1D678}\\x{1D692}\\x{1D6A4}\\x{1D6B0}\\x{1D6CA}\\x{1D6EA}\\x{1D704}\\x{1D724}\\x{1D73E}\\x{1D75E}\\x{1D778}\\x{1D798}\\x{1D7B2}\\x{1F138}\\x{1F158}\\x{1F178}\\x{1F1EE}]', 'i')
+        .replace('[\\x{134}\\x{135}\\x{1F0}\\x{27E}\\x{2B2}\\x{408}\\x{458}\\x{13AB}\\x{1D0A}\\x{1D36}\\x{2149}\\x{24A5}\\x{24BF}\\x{24D9}\\x{2C7C}\\x{FF2A}\\x{FF4A}\\x{1D409}\\x{1D423}\\x{1D43D}\\x{1D457}\\x{1D471}\\x{1D48B}\\x{1D4A5}\\x{1D4BF}\\x{1D4D9}\\x{1D4F3}\\x{1D50D}\\x{1D527}\\x{1D541}\\x{1D55B}\\x{1D575}\\x{1D58F}\\x{1D5A9}\\x{1D5C3}\\x{1D5DD}\\x{1D5F7}\\x{1D611}\\x{1D62B}\\x{1D645}\\x{1D65F}\\x{1D679}\\x{1D693}\\x{1F139}\\x{1F159}\\x{1F179}\\x{1F1EF}]', 'j')
+        .replace('[\\x{136}\\x{137}\\x{198}\\x{199}\\x{1E8}\\x{1E9}\\x{29E}\\x{39A}\\x{3BA}\\x{3F0}\\x{40C}\\x{41A}\\x{43A}\\x{45C}\\x{13E6}\\x{1D0B}\\x{1D37}\\x{1D4F}\\x{1E30}-\\x{1E35}\\x{2096}\\x{212A}\\x{24A6}\\x{24C0}\\x{24DA}\\x{A740}\\x{A741}\\x{A7B0}\\x{FF2B}\\x{FF4B}\\x{1D40A}\\x{1D424}\\x{1D43E}\\x{1D458}\\x{1D472}\\x{1D48C}\\x{1D4A6}\\x{1D4C0}\\x{1D4DA}\\x{1D4F4}\\x{1D50E}\\x{1D528}\\x{1D542}\\x{1D55C}\\x{1D576}\\x{1D590}\\x{1D5AA}\\x{1D5C4}\\x{1D5DE}\\x{1D5F8}\\x{1D612}\\x{1D62C}\\x{1D646}\\x{1D660}\\x{1D67A}\\x{1D694}\\x{1D6B1}\\x{1D6CB}\\x{1D6DE}\\x{1D6EB}\\x{1D705}\\x{1D718}\\x{1D725}\\x{1D73F}\\x{1D752}\\x{1D75F}\\x{1D779}\\x{1D78C}\\x{1D799}\\x{1D7B3}\\x{1D7C6}\\x{1F13A}\\x{1F15A}\\x{1F17A}\\x{1F1F0}]', 'k')
+        .replace('[\\x{139}-\\x{13E}\\x{141}\\x{142}\\x{19A}\\x{23D}\\x{29F}\\x{2E1}\\x{4C0}\\x{4CF}\\x{13DE}\\x{1D38}\\x{1DAB}\\x{1E36}-\\x{1E3D}\\x{2097}\\x{2112}\\x{2113}\\x{216C}\\x{217C}\\x{24A7}\\x{24C1}\\x{24DB}\\x{FF2C}\\x{FF4C}\\x{1D40B}\\x{1D425}\\x{1D43F}\\x{1D459}\\x{1D473}\\x{1D48D}\\x{1D4C1}\\x{1D4DB}\\x{1D4F5}\\x{1D50F}\\x{1D529}\\x{1D543}\\x{1D55D}\\x{1D577}\\x{1D591}\\x{1D5AB}\\x{1D5C5}\\x{1D5DF}\\x{1D5F9}\\x{1D613}\\x{1D62D}\\x{1D647}\\x{1D661}\\x{1D67B}\\x{1D695}\\x{1F13B}\\x{1F15B}\\x{1F17B}\\x{1F1F1}]', 'l')
+        .replace('[\\x{19C}\\x{26F}\\x{271}\\x{41C}\\x{43C}\\x{13B7}\\x{1D0D}\\x{1D39}\\x{1D50}\\x{1D5A}\\x{1DAC}\\x{1E3E}-\\x{1E43}\\x{2098}\\x{2133}\\x{216F}\\x{217F}\\x{24A8}\\x{24C2}\\x{24DC}\\x{2C6E}\\x{FF2D}\\x{FF4D}\\x{1D40C}\\x{1D426}\\x{1D440}\\x{1D45A}\\x{1D474}\\x{1D48E}\\x{1D4C2}\\x{1D4DC}\\x{1D4F6}\\x{1D510}\\x{1D52A}\\x{1D544}\\x{1D55E}\\x{1D578}\\x{1D592}\\x{1D5AC}\\x{1D5C6}\\x{1D5E0}\\x{1D5FA}\\x{1D614}\\x{1D62E}\\x{1D648}\\x{1D662}\\x{1D67C}\\x{1D696}\\x{1F13C}\\x{1F15C}\\x{1F17C}\\x{1F1F2}]', 'm')
+        .replace('[\\x{D1}\\x{F1}\\x{143}-\\x{148}\\x{19D}\\x{1F8}\\x{1F9}\\x{272}\\x{274}\\x{389}\\x{397}\\x{3A0}\\x{3AE}\\x{3B7}\\x{3C0}\\x{3D6}\\x{40D}\\x{418}\\x{419}\\x{41F}\\x{438}\\x{439}\\x{43F}\\x{45D}\\x{4E2}-\\x{4E5}\\x{548}\\x{578}\\x{1D3A}\\x{1DAE}\\x{1DB0}\\x{1E44}-\\x{1E4B}\\x{207F}\\x{2099}\\x{2115}\\x{213C}\\x{213F}\\x{2229}\\x{24A9}\\x{24C3}\\x{24DD}\\x{FF2E}\\x{FF4E}\\x{1D40D}\\x{1D427}\\x{1D441}\\x{1D45B}\\x{1D475}\\x{1D48F}\\x{1D4A9}\\x{1D4C3}\\x{1D4DD}\\x{1D4F7}\\x{1D511}\\x{1D52B}\\x{1D55F}\\x{1D579}\\x{1D593}\\x{1D5AD}\\x{1D5C7}\\x{1D5E1}\\x{1D5FB}\\x{1D615}\\x{1D62F}\\x{1D649}\\x{1D663}\\x{1D67D}\\x{1D697}\\x{1D6AE}\\x{1D6B7}\\x{1D6C8}\\x{1D6D1}\\x{1D6E1}\\x{1D6E8}\\x{1D6F1}\\x{1D702}\\x{1D70B}\\x{1D71B}\\x{1D722}\\x{1D72B}\\x{1D73C}\\x{1D745}\\x{1D755}\\x{1D75C}\\x{1D765}\\x{1D776}\\x{1D77F}\\x{1D78F}\\x{1D796}\\x{1D79F}\\x{1D7B0}\\x{1D7B9}\\x{1D7C9}\\x{1F13D}\\x{1F15D}\\x{1F17D}\\x{1F1F3}]', 'n')
+        .replace('[\\x{B0}\\x{BA}\\x{D2}-\\x{D6}\\x{D8}\\x{F2}-\\x{F6}\\x{F8}\\x{14C}-\\x{151}\\x{19F}-\\x{1A1}\\x{1D1}\\x{1D2}\\x{1EA}-\\x{1ED}\\x{1FE}\\x{1FF}\\x{20C}-\\x{20F}\\x{22A}-\\x{231}\\x{275}\\x{38C}\\x{39F}\\x{3A3}\\x{3BF}\\x{3C3}\\x{3CC}\\x{41E}\\x{43E}\\x{4E6}\\x{4E7}\\x{555}\\x{585}\\x{1D0F}\\x{1D3C}\\x{1D52}\\x{1DB1}\\x{1E4C}-\\x{1E53}\\x{1ECC}-\\x{1EE3}\\x{2092}\\x{2134}\\x{24AA}\\x{24C4}\\x{24DE}\\x{FF2F}\\x{FF4F}\\x{1D40E}\\x{1D428}\\x{1D442}\\x{1D45C}\\x{1D476}\\x{1D490}\\x{1D4AA}\\x{1D4DE}\\x{1D4F8}\\x{1D512}\\x{1D52C}\\x{1D546}\\x{1D560}\\x{1D57A}\\x{1D594}\\x{1D5AE}\\x{1D5C8}\\x{1D5E2}\\x{1D5FC}\\x{1D616}\\x{1D630}\\x{1D64A}\\x{1D664}\\x{1D67E}\\x{1D698}\\x{1D6B6}\\x{1D6BA}\\x{1D6D0}\\x{1D6D4}\\x{1D6F0}\\x{1D6F4}\\x{1D70A}\\x{1D70E}\\x{1D72A}\\x{1D72E}\\x{1D744}\\x{1D748}\\x{1D764}\\x{1D768}\\x{1D77E}\\x{1D782}\\x{1D79E}\\x{1D7A2}\\x{1D7B8}\\x{1D7BC}\\x{1F13E}\\x{1F15E}\\x{1F17E}\\x{1F1F4}]', 'o')
+        .replace('[\\x{DE}\\x{FE}\\x{1A4}\\x{1A5}\\x{3A1}\\x{3C1}\\x{3F1}\\x{420}\\x{440}\\x{13E2}\\x{1D18}\\x{1D3E}\\x{1D56}\\x{1D68}\\x{1E54}-\\x{1E57}\\x{209A}\\x{2119}\\x{24AB}\\x{24C5}\\x{24DF}\\x{FF30}\\x{FF50}\\x{1D40F}\\x{1D429}\\x{1D443}\\x{1D45D}\\x{1D477}\\x{1D491}\\x{1D4AB}\\x{1D4C5}\\x{1D4DF}\\x{1D4F9}\\x{1D513}\\x{1D52D}\\x{1D561}\\x{1D57B}\\x{1D595}\\x{1D5AF}\\x{1D5C9}\\x{1D5E3}\\x{1D5FD}\\x{1D617}\\x{1D631}\\x{1D64B}\\x{1D665}\\x{1D67F}\\x{1D699}\\x{1D6B8}\\x{1D6D2}\\x{1D6E0}\\x{1D6F2}\\x{1D70C}\\x{1D71A}\\x{1D72C}\\x{1D746}\\x{1D754}\\x{1D766}\\x{1D780}\\x{1D78E}\\x{1D7A0}\\x{1D7BA}\\x{1D7C8}\\x{1F13F}\\x{1F15F}\\x{1F17F}\\x{1F1F5}]', 'p')
+        .replace('[\\x{2A0}\\x{51A}\\x{51B}\\x{536}\\x{566}\\x{211A}\\x{24AC}\\x{24C6}\\x{24E0}\\x{A7F4}\\x{FF31}\\x{FF51}\\x{1D410}\\x{1D42A}\\x{1D444}\\x{1D45E}\\x{1D478}\\x{1D492}\\x{1D4AC}\\x{1D4C6}\\x{1D4E0}\\x{1D4FA}\\x{1D514}\\x{1D52E}\\x{1D562}\\x{1D57C}\\x{1D596}\\x{1D5B0}\\x{1D5CA}\\x{1D5E4}\\x{1D5FE}\\x{1D618}\\x{1D632}\\x{1D64C}\\x{1D666}\\x{1D680}\\x{1D69A}\\x{1F140}\\x{1F160}\\x{1F180}\\x{1F1F6}]', 'q')
+        .replace('[\\x{AE}\\x{154}-\\x{159}\\x{1A6}\\x{210}-\\x{213}\\x{24C}\\x{24D}\\x{279}\\x{280}\\x{2B3}\\x{2B4}\\x{403}\\x{413}\\x{42F}\\x{433}\\x{44F}\\x{453}\\x{1D3F}\\x{1D63}\\x{1E58}-\\x{1E5F}\\x{211B}-\\x{211D}\\x{24AD}\\x{24C7}\\x{24E1}\\x{FF32}\\x{FF52}\\x{1D411}\\x{1D42B}\\x{1D445}\\x{1D45F}\\x{1D479}\\x{1D493}\\x{1D4C7}\\x{1D4E1}\\x{1D4FB}\\x{1D52F}\\x{1D563}\\x{1D57D}\\x{1D597}\\x{1D5B1}\\x{1D5CB}\\x{1D5E5}\\x{1D5FF}\\x{1D619}\\x{1D633}\\x{1D64D}\\x{1D667}\\x{1D681}\\x{1D69B}\\x{1F12C}\\x{1F141}\\x{1F161}\\x{1F181}\\x{1F1F7}]', 'r')
+        .replace('[\\x{A7}\\x{15A}-\\x{161}\\x{17F}\\x{218}\\x{219}\\x{282}\\x{2E2}\\x{405}\\x{455}\\x{13DA}\\x{1DB3}\\x{1E60}-\\x{1E69}\\x{1E9B}\\x{209B}\\x{24AE}\\x{24C8}\\x{24E2}\\x{A731}\\x{A7C5}\\x{A7F1}\\x{FF33}\\x{FF53}\\x{1D412}\\x{1D42C}\\x{1D446}\\x{1D460}\\x{1D47A}\\x{1D494}\\x{1D4AE}\\x{1D4C8}\\x{1D4E2}\\x{1D4FC}\\x{1D516}\\x{1D530}\\x{1D54A}\\x{1D564}\\x{1D57E}\\x{1D598}\\x{1D5B2}\\x{1D5CC}\\x{1D5E6}\\x{1D600}\\x{1D61A}\\x{1D634}\\x{1D64E}\\x{1D668}\\x{1D682}\\x{1D69C}\\x{1F142}\\x{1F162}\\x{1F182}\\x{1F1F8}]', 's')
+        .replace('[\\x{162}-\\x{167}\\x{1AC}\\x{1AD}\\x{21A}\\x{21B}\\x{287}\\x{3A4}\\x{3C4}\\x{422}\\x{442}\\x{13A2}\\x{1D1B}\\x{1D40}\\x{1D57}\\x{1E6A}-\\x{1E71}\\x{1E97}\\x{2020}\\x{209C}\\x{24AF}\\x{24C9}\\x{24E3}\\x{A7B1}\\x{FF34}\\x{FF54}\\x{1D413}\\x{1D42D}\\x{1D447}\\x{1D461}\\x{1D47B}\\x{1D495}\\x{1D4AF}\\x{1D4C9}\\x{1D4E3}\\x{1D4FD}\\x{1D517}\\x{1D531}\\x{1D54B}\\x{1D565}\\x{1D57F}\\x{1D599}\\x{1D5B3}\\x{1D5CD}\\x{1D5E7}\\x{1D601}\\x{1D61B}\\x{1D635}\\x{1D64F}\\x{1D669}\\x{1D683}\\x{1D69D}\\x{1D6BB}\\x{1D6D5}\\x{1D6F5}\\x{1D70F}\\x{1D72F}\\x{1D749}\\x{1D769}\\x{1D783}\\x{1D7A3}\\x{1D7BD}\\x{1F143}\\x{1F163}\\x{1F183}\\x{1F1F9}]', 't')
+        .replace('[\\x{B5}\\x{D9}-\\x{DC}\\x{F9}-\\x{FC}\\x{168}-\\x{173}\\x{1AF}\\x{1B0}\\x{1D3}-\\x{1DC}\\x{214}-\\x{217}\\x{244}\\x{289}\\x{38E}\\x{39C}\\x{3A5}\\x{3AB}\\x{3B0}\\x{3BC}\\x{3C5}\\x{3CB}\\x{3CD}\\x{3D2}-\\x{3D4}\\x{426}\\x{446}\\x{54D}\\x{57D}\\x{1D1C}\\x{1D41}\\x{1D58}\\x{1D64}\\x{1DB6}\\x{1DB8}\\x{1E72}-\\x{1E7B}\\x{1EE4}-\\x{1EF1}\\x{222A}\\x{24B0}\\x{24CA}\\x{24E4}\\x{FF35}\\x{FF55}\\x{1D414}\\x{1D42E}\\x{1D448}\\x{1D462}\\x{1D47C}\\x{1D496}\\x{1D4B0}\\x{1D4CA}\\x{1D4E4}\\x{1D4FE}\\x{1D518}\\x{1D532}\\x{1D54C}\\x{1D566}\\x{1D580}\\x{1D59A}\\x{1D5B4}\\x{1D5CE}\\x{1D5E8}\\x{1D602}\\x{1D61C}\\x{1D636}\\x{1D650}\\x{1D66A}\\x{1D684}\\x{1D69E}\\x{1D6B3}\\x{1D6BC}\\x{1D6CD}\\x{1D6D6}\\x{1D6ED}\\x{1D6F6}\\x{1D707}\\x{1D710}\\x{1D727}\\x{1D730}\\x{1D741}\\x{1D74A}\\x{1D761}\\x{1D76A}\\x{1D77B}\\x{1D784}\\x{1D79B}\\x{1D7A4}\\x{1D7B5}\\x{1D7BE}\\x{1F144}\\x{1F164}\\x{1F184}\\x{1F1FA}]', 'u')
+        .replace('[\\x{1B2}\\x{245}\\x{28B}\\x{28C}\\x{39D}\\x{3BD}\\x{474}-\\x{477}\\x{13D9}\\x{1D20}\\x{1D5B}\\x{1D65}\\x{1DB9}\\x{1DBA}\\x{1E7C}-\\x{1E7F}\\x{2164}\\x{2174}\\x{24B1}\\x{24CB}\\x{24E5}\\x{2C7D}\\x{FF36}\\x{FF56}\\x{1D415}\\x{1D42F}\\x{1D449}\\x{1D463}\\x{1D47D}\\x{1D497}\\x{1D4B1}\\x{1D4CB}\\x{1D4E5}\\x{1D4FF}\\x{1D519}\\x{1D533}\\x{1D54D}\\x{1D567}\\x{1D581}\\x{1D59B}\\x{1D5B5}\\x{1D5CF}\\x{1D5E9}\\x{1D603}\\x{1D61D}\\x{1D637}\\x{1D651}\\x{1D66B}\\x{1D685}\\x{1D69F}\\x{1D6B4}\\x{1D6CE}\\x{1D6EE}\\x{1D708}\\x{1D728}\\x{1D742}\\x{1D762}\\x{1D77C}\\x{1D79C}\\x{1D7B6}\\x{1F145}\\x{1F165}\\x{1F185}\\x{1F1FB}]', 'v')
+        .replace('[\\x{174}\\x{175}\\x{28D}\\x{2B7}\\x{38F}\\x{3A9}\\x{3C9}\\x{3CE}\\x{428}\\x{429}\\x{448}\\x{449}\\x{13B3}\\x{1D21}\\x{1D42}\\x{1E80}-\\x{1E89}\\x{1E98}\\x{2126}\\x{24B2}\\x{24CC}\\x{24E6}\\x{2C72}\\x{2C73}\\x{FF37}\\x{FF57}\\x{1D416}\\x{1D430}\\x{1D44A}\\x{1D464}\\x{1D47E}\\x{1D498}\\x{1D4B2}\\x{1D4CC}\\x{1D4E6}\\x{1D500}\\x{1D51A}\\x{1D534}\\x{1D54E}\\x{1D568}\\x{1D582}\\x{1D59C}\\x{1D5B6}\\x{1D5D0}\\x{1D5EA}\\x{1D604}\\x{1D61E}\\x{1D638}\\x{1D652}\\x{1D66C}\\x{1D686}\\x{1D6A0}\\x{1D6C0}\\x{1D6DA}\\x{1D6FA}\\x{1D714}\\x{1D734}\\x{1D74E}\\x{1D76E}\\x{1D788}\\x{1D7A8}\\x{1D7C2}\\x{1F146}\\x{1F166}\\x{1F186}\\x{1F1FC}]', 'w')
+        .replace('[\\x{D7}\\x{2E3}\\x{3A7}\\x{3C7}\\x{425}\\x{445}\\x{1D61}\\x{1D6A}\\x{1E8A}-\\x{1E8D}\\x{2093}\\x{2169}\\x{2179}\\x{24B3}\\x{24CD}\\x{24E7}\\x{FF38}\\x{FF58}\\x{1D417}\\x{1D431}\\x{1D44B}\\x{1D465}\\x{1D47F}\\x{1D499}\\x{1D4B3}\\x{1D4CD}\\x{1D4E7}\\x{1D501}\\x{1D51B}\\x{1D535}\\x{1D54F}\\x{1D569}\\x{1D583}\\x{1D59D}\\x{1D5B7}\\x{1D5D1}\\x{1D5EB}\\x{1D605}\\x{1D61F}\\x{1D639}\\x{1D653}\\x{1D66D}\\x{1D687}\\x{1D6A1}\\x{1D6BE}\\x{1D6D8}\\x{1D6F8}\\x{1D712}\\x{1D732}\\x{1D74C}\\x{1D76C}\\x{1D786}\\x{1D7A6}\\x{1D7C0}\\x{1F147}\\x{1F167}\\x{1F187}\\x{1F1FD}]', 'x')
+        .replace('[\\x{A5}\\x{DD}\\x{FD}\\x{FF}\\x{176}-\\x{178}\\x{1B3}\\x{1B4}\\x{232}\\x{233}\\x{24E}\\x{24F}\\x{28E}\\x{28F}\\x{2B8}\\x{393}\\x{3B3}\\x{40E}\\x{423}\\x{443}\\x{45E}\\x{4AE}\\x{4AF}\\x{4EE}-\\x{4F3}\\x{1D5E}\\x{1D67}\\x{1E8E}\\x{1E8F}\\x{1E99}\\x{1EF2}-\\x{1EF9}\\x{213D}\\x{213E}\\x{24B4}\\x{24CE}\\x{24E8}\\x{FF39}\\x{FF59}\\x{1D418}\\x{1D432}\\x{1D44C}\\x{1D466}\\x{1D480}\\x{1D49A}\\x{1D4B4}\\x{1D4CE}\\x{1D4E8}\\x{1D502}\\x{1D51C}\\x{1D536}\\x{1D550}\\x{1D56A}\\x{1D584}\\x{1D59E}\\x{1D5B8}\\x{1D5D2}\\x{1D5EC}\\x{1D606}\\x{1D620}\\x{1D63A}\\x{1D654}\\x{1D66E}\\x{1D688}\\x{1D6A2}\\x{1D6AA}\\x{1D6C4}\\x{1D6E4}\\x{1D6FE}\\x{1D71E}\\x{1D738}\\x{1D758}\\x{1D772}\\x{1D792}\\x{1D7AC}\\x{1F148}\\x{1F168}\\x{1F188}\\x{1F1FE}]', 'y')
+        .replace('[\\x{179}-\\x{17E}\\x{1B5}\\x{1B6}\\x{224}\\x{225}\\x{13C3}\\x{1D22}\\x{1DBB}\\x{1E90}-\\x{1E95}\\x{2124}\\x{2128}\\x{24B5}\\x{24CF}\\x{24E9}\\x{FF3A}\\x{FF5A}\\x{1D419}\\x{1D433}\\x{1D44D}\\x{1D467}\\x{1D481}\\x{1D49B}\\x{1D4B5}\\x{1D4CF}\\x{1D4E9}\\x{1D503}\\x{1D537}\\x{1D56B}\\x{1D585}\\x{1D59F}\\x{1D5B9}\\x{1D5D3}\\x{1D5ED}\\x{1D607}\\x{1D621}\\x{1D63B}\\x{1D655}\\x{1D66F}\\x{1D689}\\x{1D6A3}\\x{1F149}\\x{1F169}\\x{1F189}\\x{1F1FF}]', 'z')
+        .replace('ph', 'f')
+        .replace('(^|[^a-z])(snigger[a-z]*|sniglet[a-z]*|torpedo[a-z]*|speedo[a-z]*|stampedo[a-z]*|pedometer[a-z]*|pedolog[a-z]*|pedogen[a-z]*|pedocal[a-z]*|pedorthic|paedolog[a-z]*|paedobapt[a-z]*|paedogen[a-z]*|paedomorf[a-z]*|paedotr[a-z]*|impedor[a-z]*|popedom[a-z]*|apedom[a-z]*|solipedous|palaeopedolog[a-z]*|fagott[a-z]*|contrafagott[a-z]*|fagoted|fagoter[a-z]*|fagoting[a-z]*|spic[^a-z]+and[^a-z]+span|spick[^a-z]+and[^a-z]+span|chink[^a-z]+in[^a-z]+the[^a-z]+armor|chink[^a-z]+in[^a-z]+the[^a-z]+armour|chinks[^a-z]+in[^a-z]+the[^a-z]+armor|chinks[^a-z]+in[^a-z]+the[^a-z]+armour|chink[^a-z]+of[^a-z]+light|cum[^a-z]+laude|van[^a-z]+dyke|rapped|rapping[a-z]*|rappe[a-z]*|poorness[a-z]*|jaap[a-z]*|paedodont[a-z]*)([^a-z]|$)', '$1 $3')
+        .replace('(^|[^a-z])(snigger[a-z]*|sniglet[a-z]*|torpedo[a-z]*|speedo[a-z]*|stampedo[a-z]*|pedometer[a-z]*|pedolog[a-z]*|pedogen[a-z]*|pedocal[a-z]*|pedorthic|paedolog[a-z]*|paedobapt[a-z]*|paedogen[a-z]*|paedomorf[a-z]*|paedotr[a-z]*|impedor[a-z]*|popedom[a-z]*|apedom[a-z]*|solipedous|palaeopedolog[a-z]*|fagott[a-z]*|contrafagott[a-z]*|fagoted|fagoter[a-z]*|fagoting[a-z]*|spic[^a-z]+and[^a-z]+span|spick[^a-z]+and[^a-z]+span|chink[^a-z]+in[^a-z]+the[^a-z]+armor|chink[^a-z]+in[^a-z]+the[^a-z]+armour|chinks[^a-z]+in[^a-z]+the[^a-z]+armor|chinks[^a-z]+in[^a-z]+the[^a-z]+armour|chink[^a-z]+of[^a-z]+light|cum[^a-z]+laude|van[^a-z]+dyke|rapped|rapping[a-z]*|rappe[a-z]*|poorness[a-z]*|jaap[a-z]*|paedodont[a-z]*)([^a-z]|$)', '$1 $3');
+    }
+
     function Decent(Text) {
-      return !Text.lower().matches('(?s).*([nηпи]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[g96ɡ]+[^a-z]*[e3еёε€]+[^a-z]*[rяг]+|[nηпи]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[g96ɡ]+[^a-z]*[a4@аɑα]+|[fƒ]+[^a-z]*[a4@аɑα]+[^a-z]*[g96ɡ]+[^a-z]*[o0оοσø]+[^a-z]*[t7+тτ]+|[s5$ѕ§]+[^a-z]*[a4@аɑα]+[^a-z]*[nηпи]+[^a-z]*[dԁ]+[^a-z]*[nηпи]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[g96ɡ]+[^a-z]*[e3еёε€]+[^a-z]*[rяг]+|[wωшщ]+[^a-z]*[e3еёε€]+[^a-z]*[t7+тτ]+[^a-z]*[b8вß]+[^a-z]*[a4@аɑα]+[^a-z]*[cс¢]+[^a-z]*[kκк]+|[rяг]+[^a-z]*[a4@аɑα]+[^a-z]*[g96ɡ]+[^a-z]*[hһ#]+[^a-z]*[e3еёε€]+[^a-z]*[a4@аɑα]+[^a-z]*[dԁ]+|[t7+тτ]+[^a-z]*[o0оοσø]+[^a-z]*[wωшщ]+[^a-z]*[e3еёε€]+[^a-z]*[l1|iӏ]+[^a-z]*[hһ#]+[^a-z]*[e3еёε€]+[^a-z]*[a4@аɑα]+[^a-z]*[dԁ]+|(^|[^a-z])[rяг]+[^a-z ]*[e3еёε€]+[^a-z ]*[t7+тτ]+[^a-z ]*[a4@аɑα]+[^a-z ]*[rяг]+[^a-z ]*[dԁ]+s?([^a-z]|$)|(^|[^a-z])[fƒ]+[^a-z ]*[a4@аɑα]+[^a-z ]*[g96ɡ]+s?([^a-z]|$)|(^|[^a-z])[kκк]+[^a-z ]*[i1!|lіїıι¡í]+[^a-z ]*[kκк]+[^a-z ]*[e3еёε€]+s?([^a-z]|$)|(^|[^a-z])[s5$ѕ§]+[^a-z ]*[pрρ]+[^a-z ]*[i1!|lіїıι¡í]+[^a-z ]*[cс¢]+s?([^a-z]|$)|(^|[^a-z])[cс¢]+[^a-z ]*[hһ#]+[^a-z ]*[i1!|lіїıι¡í]+[^a-z ]*[nηпи]+[^a-z ]*[kκк]+s?([^a-z]|$)|(^|[^a-z])[g96ɡ]+[^a-z ]*[o0оοσø]+[^a-z ]*[kκк]+s?([^a-z]|$)|(^|[^a-z])[cс¢]+[^a-z ]*[o0оοσø]+[^a-z ]*[nηпи]+s?([^a-z]|$)|(^|[^a-z])[t7+тτ]+[^a-z ]*[rяг]+[^a-z ]*[a4@аɑα]+[^a-z ]*[nηпи]+[^a-z ]*[yуүγ]+s?([^a-z]|$)|(^|[^a-z])[dԁ]+[^a-z ]*[yуүγ]+[^a-z ]*[kκк]+[^a-z ]*[e3еёε€]+s?([^a-z]|$)|(^|[^a-z])[b8вß]+[^a-z ]*[e3еёε€]+[^a-z ]*[a4@аɑα]+[^a-z ]*[nηпи]+[^a-z ]*[e3еёε€]+[^a-z ]*[rяг]+s?([^a-z]|$)|(^|[^a-z])[nηпи]+[^a-z ]*[e3еёε€]+[^a-z ]*[g96ɡ]+[^a-z ]*[rяг]+[^a-z ]*[o0оοσø]+s?([^a-z]|$)|(^|[^a-z])[rяг]+[^a-z ]*[e3еёε€]+[^a-z ]*[t7+тτ]+[^a-z ]*[a4@аɑα]+[^a-z ]*[rяг]+[^a-z ]*[dԁ]+[^a-z ]*[e3еёε€]+[^a-z ]*[dԁ]+s?([^a-z]|$)|[l1|iӏ]+[^a-z]*[o0оοσø]+[^a-z]*[l1|iӏ]+[^a-z]*[i1!|lіїıι¡í]+|[s5$ѕ§]+[^a-z]*[hһ#]+[^a-z]*[o0оοσø]+[^a-z]*[t7+тτ]+[^a-z]*[a4@аɑα]+|[jј]+[^a-z]*[a4@аɑα]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[l1|iӏ]+[^a-z]*[b8вß]+[^a-z]*[a4@аɑα]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[t7+тτ]+|[pрρ]+[^a-z]*[e3еёε€]+[^a-z]*[dԁ]+[^a-z]*[o0оοσø]+|[pрρ]+[^a-z]*[a4@аɑα]+[^a-z]*[e3еёε€]+[^a-z]*[dԁ]+[^a-z]*[o0оοσø]+|(^|[^a-z])[uυµцv]+[^a-z ]*[nηпи]+[^a-z ]*[dԁ]+[^a-z ]*[e3еёε€]+[^a-z ]*[rяг]+[^a-z ]*[a4@аɑα]+[^a-z ]*[g96ɡ]+[^a-z ]*[e3еёε€]+s?([^a-z]|$)|(^|[^a-z])[pрρ]+[^a-z ]*[rяг]+[^a-z ]*[e3еёε€]+[^a-z ]*[t7+тτ]+[^a-z ]*[e3еёε€]+[^a-z ]*[nηпи]+s?([^a-z]|$)|[kκк]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[l1|iӏ]+[^a-z]*[yуүγ]+[^a-z]*[o0оοσø]+[^a-z]*[uυµцv]+[^a-z]*[rяг]+[^a-z]*[s5$ѕ§]+[^a-z]*[e3еёε€]+[^a-z]*[l1|iӏ]+[^a-z]*[fƒ]+|[kκк]+[^a-z]*[i1!|lіїıι¡í]+[^a-z]*[l1|iӏ]+[^a-z]*[uυµцv]+[^a-z]*[rяг]+[^a-z]*[s5$ѕ§]+[^a-z]*[e3еёε€]+[^a-z]*[l1|iӏ]+[^a-z]*[fƒ]+|(^|[^a-z])[kκк]+[^a-z ]*[yуүγ]+[^a-z ]*[s5$ѕ§]+s?([^a-z]|$)).*');
+      let Plain = ' ' + Folded(Text) + ' ';
+      return !Plain.matches('(?s).*(?:p+[e3]+d+o+|[^a-z]p[^a-z]+[e3][^a-z]+d[^a-z]+[o0][^a-z]|p+[a4@^]+[e3]+d+o+|[^a-z]p[^a-z]+[a4@^][^a-z]+[e3][^a-z]+d[^a-z]+[o0][^a-z]|j+[a4@^]+[i1!|l]+[l1|i!]+[b8]+[a4@^]+[i1!|l]+t+|[^a-z]j[^a-z]+[a4@^][^a-z]+[i1!|l][^a-z]+[l1|i!][^a-z]+[b8][^a-z]+[a4@^][^a-z]+[i1!|l][^a-z]+[t7+][^a-z]|l+[o0]+[l1|i!]+[i1!|l]+[c<]+[o0]+n+|[^a-z][l1|i!][^a-z]+[o0][^a-z]+[l1|i!][^a-z]+[i1!|l][^a-z]+[c<][^a-z]+[o0][^a-z]+n[^a-z]|[sz]+h+[o0]+[t7+]+[a4@^]+[c<]+[o0]+n+|[^a-z][s5$][^a-z]+h[^a-z]+[o0][^a-z]+[t7+][^a-z]+[a4@^][^a-z]+[c<][^a-z]+[o0][^a-z]+n[^a-z]|p+[t7+]+h+c+|[^a-z]p[^a-z]+[t7+][^a-z]+h[^a-z]+[c<][^a-z]|[^a-z]l+[o0]+[l1|i!]+i+[sz]*[^a-z]|[^a-z][l1|i!][^a-z]+[o0][^a-z]+[l1|i!][^a-z]+[i1!|l][^a-z]|[^a-z]c+h+[i1!|l]+[l1|i!]+d+[^a-z]*p+[o0]+r+n+[sz]*[^a-z]|[^a-z]k+[i1!|l]+d+d+[i1!|l]+[e3]+[^a-z]*p+[o0]+r+n+[sz]*[^a-z]|[^a-z]k+[i1!|l]+d+d+y+[^a-z]*p+[o0]+r+n+[sz]*[^a-z]|n[^abcdefghijklmopqrstuvwxyz]*[i1!|l][^abcdefghjkmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[e3][^abcdfghijklmnopqrstuvwxyz]*r[^abcdefghijklmnopqstuvwxyz]*|n[^abcdefghijklmopqrstuvwxyz]*[i1!|l][^abcdefghjkmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[a4@^][^bcdefghijklmnopqrstuvwxyz]*|n[^abcdefghijklmopqrstuvwxyz]*[i1!|l][^abcdefghjkmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[a4@^][^bcdefghijklmnopqrstuvwxyz]*h[^abcdefgijklmnopqrstuvwxyz]*|n[^abcdefghijklmopqrstuvwxyz]*[i1!|l][^abcdefghjkmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*u[^abcdefghijklmnopqrstvwxyz]*h[^abcdefgijklmnopqrstuvwxyz]*|n[^abcdefghijklmopqrstuvwxyz]*[i1!|l][^abcdefghjkmnopqrstuvwxyz]*q[^abcdefghijklmnoprstuvwxyz]*q[^abcdefghijklmnoprstuvwxyz]*[e3][^abcdfghijklmnopqrstuvwxyz]*r[^abcdefghijklmnopqstuvwxyz]*|n[^abcdefghijklmopqrstuvwxyz]*[i1!|l][^abcdefghjkmnopqrstuvwxyz]*q[^abcdefghijklmnoprstuvwxyz]*q[^abcdefghijklmnoprstuvwxyz]*[a4@^][^bcdefghijklmnopqrstuvwxyz]*|f[^abcdeghijklmnopqrstuvwxyz]*[a4@^][^bcdefghijklmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[g96][^abcdefhijklmnopqrstuvwxyz]*[o0][^abcdefghijklmnpqrstuvwxyz]*[t7+][^abcdefghijklmnopqrsuvwxyz]*|f+[a4@^]+[g96]+[o0]+t+|[^a-z]f[^a-z]+[a4@^][^a-z]+[g96][^a-z]+[o0][^a-z]+[t7+][^a-z]|n+[i1!|l]+[g96]+[l1|i!]+[e3]+t+|[^a-z]n[^a-z]+[i1!|l][^a-z]+[g96][^a-z]+[l1|i!][^a-z]+[e3][^a-z]+[t7+][^a-z]|n+[i1!|l]+[g96]+n+[o0]+g+|[^a-z]n[^a-z]+[i1!|l][^a-z]+[g96][^a-z]+n[^a-z]+[o0][^a-z]+[g96][^a-z]|k+n+[e3]+[e3]+[g96]+r+[o0]+w+|[^a-z]k[^a-z]+n[^a-z]+[e3][^a-z]+[e3][^a-z]+[g96][^a-z]+r[^a-z]+[o0][^a-z]+w[^a-z]|w+[e3]+[t7+]+[b8]+[a4@^]+[c<]+k+|[^a-z]w[^a-z]+[e3][^a-z]+[t7+][^a-z]+[b8][^a-z]+[a4@^][^a-z]+[c<][^a-z]+k[^a-z]|r+[a4@^]+[g96]+h+[e3]+[a4@^]+d+|[^a-z]r[^a-z]+[a4@^][^a-z]+[g96][^a-z]+h[^a-z]+[e3][^a-z]+[a4@^][^a-z]+d[^a-z]|t+[o0]+w+[e3]+[l1|i!]+h+[e3]+[a4@^]+d+|[^a-z][t7+][^a-z]+[o0][^a-z]+w[^a-z]+[e3][^a-z]+[l1|i!][^a-z]+h[^a-z]+[e3][^a-z]+[a4@^][^a-z]+d[^a-z]|j+[i1!|l]+[g96]+[a4@^]+[b8]+[o0]+o+|[^a-z]j[^a-z]+[i1!|l][^a-z]+[g96][^a-z]+[a4@^][^a-z]+[b8][^a-z]+[o0][^a-z]+[o0][^a-z]|p+[o0]+r+[c<]+h+m+[o0]+n+k+[e3]+y+|[^a-z]p[^a-z]+[o0][^a-z]+r[^a-z]+[c<][^a-z]+h[^a-z]+m[^a-z]+[o0][^a-z]+n[^a-z]+k[^a-z]+[e3][^a-z]+y[^a-z]|j+u+n+[g96]+[l1|i!]+[e3]+[b8]+u+n+n+y+|[^a-z]j[^a-z]+u[^a-z]+n[^a-z]+[g96][^a-z]+[l1|i!][^a-z]+[e3][^a-z]+[b8][^a-z]+u[^a-z]+n[^a-z]+n[^a-z]+y[^a-z]|z+[i1!|l]+p+p+[e3]+r+h+[e3]+[a4@^]+d+|[^a-z][z2][^a-z]+[i1!|l][^a-z]+p[^a-z]+p[^a-z]+[e3][^a-z]+r[^a-z]+h[^a-z]+[e3][^a-z]+[a4@^][^a-z]+d[^a-z]|p+[i1!|l]+[c<]+k+[a4@^]+n+[i1!|l]+n+n+y+|[^a-z]p[^a-z]+[i1!|l][^a-z]+[c<][^a-z]+k[^a-z]+[a4@^][^a-z]+n[^a-z]+[i1!|l][^a-z]+n[^a-z]+n[^a-z]+y[^a-z]|g+[o0]+[l1|i!]+[l1|i!]+[i1!|l]+w+[o0]+g+|[^a-z][g96][^a-z]+[o0][^a-z]+[l1|i!][^a-z]+[l1|i!][^a-z]+[i1!|l][^a-z]+w[^a-z]+[o0][^a-z]+[g96][^a-z]|[sz]+h+[e3]+m+[a4@^]+[l1|i!]+e+).*')
+        && !Plain.matches('(?s).*(?:[^a-z][s5$][^a-z]+h[^a-z]+[e3][^a-z]+m[^a-z]+[a4@^][^a-z]+[l1|i!][^a-z]+[e3][^a-z]|[^a-z]r+[e3]+[t7+]+[a4@^]+r+d+[sz]*[^a-z]|[^a-z]r[^a-z]+[e3][^a-z]+[t7+][^a-z]+[a4@^][^a-z]+r[^a-z]+d[^a-z]|[^a-z]r+[e3]+[t7+]+[a4@^]+r+d+[e3]+d+[sz]*[^a-z]|[^a-z]r[^a-z]+[e3][^a-z]+[t7+][^a-z]+[a4@^][^a-z]+r[^a-z]+d[^a-z]+[e3][^a-z]+d[^a-z]|[^a-z]f+[a4@^]+g+[sz]*[^a-z]|[^a-z]f[^a-z]+[a4@^][^a-z]+[g96][^a-z]|[^a-z]f+[a4@^]+[g96]+[g96]+y+[sz]*[^a-z]|[^a-z]f[^a-z]+[a4@^][^a-z]+[g96][^a-z]+[g96][^a-z]+y[^a-z]|[^a-z]k+[i1!|l]+k+e+[sz]*[^a-z]|[^a-z]k[^a-z]+[i1!|l][^a-z]+k[^a-z]+[e3][^a-z]|[^a-z]k+y+k+e+[sz]*[^a-z]|[^a-z]k[^a-z]+y[^a-z]+k[^a-z]+[e3][^a-z]|[^a-z][sz]+p+[i1!|l]+c+[sz]*[^a-z]|[^a-z][s5$][^a-z]+p[^a-z]+[i1!|l][^a-z]+[c<][^a-z]|[^a-z][sz]+p+[i1!|l]+[c<]+k+[sz]*[^a-z]|[^a-z][s5$][^a-z]+p[^a-z]+[i1!|l][^a-z]+[c<][^a-z]+k[^a-z]|[^a-z]c+h+[i1!|l]+n+k+[sz]*[^a-z]|[^a-z][c<][^a-z]+h[^a-z]+[i1!|l][^a-z]+n[^a-z]+k[^a-z]|[^a-z]g+[o0]+[o0]+k+[sz]*[^a-z]|[^a-z][g96][^a-z]+[o0][^a-z]+[o0][^a-z]+k[^a-z]|[^a-z]c+[o0]+[o0]+n+[sz]*[^a-z]|[^a-z][c<][^a-z]+[o0][^a-z]+[o0][^a-z]+n[^a-z]|[^a-z]t+r+[a4@^]+n+n+y+[sz]*[^a-z]|[^a-z][t7+][^a-z]+r[^a-z]+[a4@^][^a-z]+n[^a-z]+n[^a-z]+y[^a-z]|[^a-z]t+r+[a4@^]+n+n+[i1!|l]+e+[sz]*[^a-z]|[^a-z][t7+][^a-z]+r[^a-z]+[a4@^][^a-z]+n[^a-z]+n[^a-z]+[i1!|l][^a-z]+[e3][^a-z]|[^a-z]d+y+k+e+[sz]*[^a-z]|[^a-z]d[^a-z]+y[^a-z]+k[^a-z]+[e3][^a-z]|[^a-z]b+[e3]+[a4@^]+n+[e3]+r+[sz]*[^a-z]|[^a-z][b8][^a-z]+[e3][^a-z]+[a4@^][^a-z]+n[^a-z]+[e3][^a-z]+r[^a-z]|[^a-z]w+[o0]+g+[sz]*[^a-z]|[^a-z]w[^a-z]+[o0][^a-z]+[g96][^a-z]|[^a-z]p+[a4@^]+k+i+[sz]*[^a-z]|[^a-z]p[^a-z]+[a4@^][^a-z]+k[^a-z]+[i1!|l][^a-z]|[^a-z]j+[a4@^]+p+[sz]*[^a-z]|[^a-z]j[^a-z]+[a4@^][^a-z]+p[^a-z]|[^a-z][sz]+q+u+[a4@^]+w+[sz]*[^a-z]|[^a-z][s5$][^a-z]+q[^a-z]+u[^a-z]+[a4@^][^a-z]+w[^a-z]|[^a-z]i+n+j+u+n+[sz]*[^a-z]|[^a-z][i1!|l][^a-z]+n[^a-z]+j[^a-z]+u[^a-z]+n[^a-z]|[^a-z]r+[e3]+d+[s5$]+k+[i1!|l]+n+[sz]*[^a-z]|[^a-z]r[^a-z]+[e3][^a-z]+d[^a-z]+[s5$][^a-z]+k[^a-z]+[i1!|l][^a-z]+n[^a-z]|[^a-z]m+[o0]+n+[g96]+[o0]+[l1|i!]+[o0]+[i1!|l]+d+[sz]*[^a-z]|[^a-z]m[^a-z]+[o0][^a-z]+n[^a-z]+[g96][^a-z]+[o0][^a-z]+[l1|i!][^a-z]+[o0][^a-z]+[i1!|l][^a-z]+d[^a-z]|[^a-z]n+[i1!|l]+g+[sz]*[^a-z]|[^a-z]n[^a-z]+[i1!|l][^a-z]+[g96][^a-z]|[^a-z]p+[o0]+r+[c<]+h+[^a-z]*m+[o0]+n+k+[e3]+y+[sz]*[^a-z]|[^a-z]j+u+n+[g96]+[l1|i!]+[e3]+[^a-z]*[b8]+u+n+n+y+[sz]*[^a-z]|[^a-z]c+[a4@^]+m+[e3]+[l1|i!]+[^a-z]*j+[o0]+[c<]+k+[e3]+y+[sz]*[^a-z]|[^a-z][sz]+[l1|i!]+[a4@^]+n+[t7+]+[^a-z]*[e3]+y+e+[sz]*[^a-z]|[^a-z]k+[i1!|l]+[l1|i!]+[l1|i!]+[^a-z]*y+[o0]+u+r+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]k+[i1!|l]+[l1|i!]+[l1|i!]+[^a-z]*y+[o0]+u+r+[^a-z]*[s5$]+[e3]+[l1|i!]+v+[e3]+[sz]+[sz]*[^a-z]|[^a-z]k+[i1!|l]+[l1|i!]+[l1|i!]+[^a-z]*u+r+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]k+[i1!|l]+[l1|i!]+[l1|i!]+[^a-z]*y+[o0]+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]k+[i1!|l]+[l1|i!]+[l1|i!]+[^a-z]*y+[a4@^]+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]k+y+[sz]+[sz]*[^a-z]|[^a-z]k[^a-z]+y[^a-z]+[s5$][^a-z]|[^a-z]n+[e3]+[c<]+k+[^a-z]*y+[o0]+u+r+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]h+[a4@^]+n+[g96]+[^a-z]*y+[o0]+u+r+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]d+r+[i1!|l]+n+k+[^a-z]*[b8]+[l1|i!]+[e3]+[a4@^]+[c<]+h+[sz]*[^a-z]|[^a-z][sz]+[l1|i!]+[i1!|l]+[t7+]+[^a-z]*y+[o0]+u+r+[^a-z]*w+r+[i1!|l]+[s5$]+[t7+]+[sz]+[sz]*[^a-z]|[^a-z]e+n+d+[^a-z]*y+[o0]+u+r+[^a-z]*[l1|i!]+[i1!|l]+f+e+[sz]*[^a-z]|[^a-z]k+[i1!|l]+[l1|i!]+[l1|i!]+[^a-z]*m+y+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]h+[a4@^]+n+[g96]+[^a-z]*m+y+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]c+u+[t7+]+[^a-z]*m+y+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]c+u+[t7+]+[t7+]+[i1!|l]+n+[g96]+[^a-z]*m+y+[^a-z]*[s5$]+[e3]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]e+n+d+[^a-z]*m+y+[^a-z]*[l1|i!]+[i1!|l]+f+e+[sz]*[^a-z]|[^a-z]u+n+[a4@^]+[l1|i!]+[i1!|l]+v+e+[sz]*[^a-z]|[^a-z]u[^a-z]+n[^a-z]+[a4@^][^a-z]+[l1|i!][^a-z]+[i1!|l][^a-z]+v[^a-z]+[e3][^a-z]).*')
+        && !Plain.matches('(?s).*(?:[^a-z]c+[o0]+m+m+[i1!|l]+[t7+]+[^a-z]*[s5$]+u+[i1!|l]+[c<]+[i1!|l]+d+e+[sz]*[^a-z]|[^a-z][sz]+u+[i1!|l]+[c<]+[i1!|l]+d+[a4@^]+l+[sz]*[^a-z]|[^a-z][s5$][^a-z]+u[^a-z]+[i1!|l][^a-z]+[c<][^a-z]+[i1!|l][^a-z]+d[^a-z]+[a4@^][^a-z]+[l1|i!][^a-z]|[^a-z][sz]+[e3]+[l1|i!]+f+[^a-z]*h+[a4@^]+r+m+[sz]*[^a-z]|[^a-z][sz]+[e3]+[l1|i!]+f+[^a-z]*h+[a4@^]+r+m+[i1!|l]+n+g+[sz]*[^a-z]|[^a-z][sz]+[l1|i!]+[i1!|l]+[t7+]+[^a-z]*m+y+[^a-z]*w+r+[i1!|l]+[s5$]+[t7+]+[sz]+[sz]*[^a-z]|[^a-z]w+[a4@^]+n+[t7+]+[^a-z]*[t7+]+[o0]+[^a-z]*d+[i1!|l]+e+[sz]*[^a-z]|[^a-z]w+[a4@^]+n+n+[a4@^]+[^a-z]*d+[i1!|l]+e+[sz]*[^a-z]|p+[o0]+r+n+|[^a-z]p[^a-z]+[o0][^a-z]+r[^a-z]+n[^a-z]|b+[l1|i!]+[o0]+w+j+[o0]+b+|[^a-z][b8][^a-z]+[l1|i!][^a-z]+[o0][^a-z]+w[^a-z]+j[^a-z]+[o0][^a-z]+[b8][^a-z]|h+[a4@^]+n+d+j+[o0]+b+|[^a-z]h[^a-z]+[a4@^][^a-z]+n[^a-z]+d[^a-z]+j[^a-z]+[o0][^a-z]+[b8][^a-z]|h+[e3]+n+[t7+]+[a4@^]+i+|[^a-z]h[^a-z]+[e3][^a-z]+n[^a-z]+[t7+][^a-z]+[a4@^][^a-z]+[i1!|l][^a-z]|o+n+[l1|i!]+y+f+[a4@^]+n+[sz]+|[^a-z][o0][^a-z]+n[^a-z]+[l1|i!][^a-z]+y[^a-z]+f[^a-z]+[a4@^][^a-z]+n[^a-z]+[s5$][^a-z]|d+[i1!|l]+[c<]+k+p+[i1!|l]+c+|[^a-z]d[^a-z]+[i1!|l][^a-z]+[c<][^a-z]+k[^a-z]+p[^a-z]+[i1!|l][^a-z]+[c<][^a-z]|[sz]+[e3]+x+[t7+]+[i1!|l]+n+g+|[^a-z][s5$][^a-z]+[e3][^a-z]+x[^a-z]+[t7+][^a-z]+[i1!|l][^a-z]+n[^a-z]+[g96][^a-z]|c+r+[e3]+[a4@^]+m+p+[i1!|l]+e+|[^a-z][c<][^a-z]+r[^a-z]+[e3][^a-z]+[a4@^][^a-z]+m[^a-z]+p[^a-z]+[i1!|l][^a-z]+[e3][^a-z]|d+[e3]+[e3]+p+[t7+]+h+r+[o0]+[a4@^]+t+|[^a-z]d[^a-z]+[e3][^a-z]+[e3][^a-z]+p[^a-z]+[t7+][^a-z]+h[^a-z]+r[^a-z]+[o0][^a-z]+[a4@^][^a-z]+[t7+][^a-z]|c+u+m+[s5$]+h+[o0]+t+|[^a-z][c<][^a-z]+u[^a-z]+m[^a-z]+[s5$][^a-z]+h[^a-z]+[o0][^a-z]+[t7+][^a-z]|[^a-z]n+u+d+[e3]+[sz]+[sz]*[^a-z]|[^a-z]n[^a-z]+u[^a-z]+d[^a-z]+[e3][^a-z]+[s5$][^a-z]|[^a-z]n+[o0]+[o0]+d+[sz]+[sz]*[^a-z]|[^a-z]n[^a-z]+[o0][^a-z]+[o0][^a-z]+d[^a-z]+[s5$][^a-z]|[^a-z][sz]+[e3]+x+t+[sz]*[^a-z]|[^a-z][s5$][^a-z]+[e3][^a-z]+x[^a-z]+[t7+][^a-z]|[^a-z]c+u+m+[sz]*[^a-z]|[^a-z][c<][^a-z]+u[^a-z]+m[^a-z]|[^a-z]m+[i1!|l]+[l1|i!]+f+[sz]*[^a-z]|[^a-z]m[^a-z]+[i1!|l][^a-z]+[l1|i!][^a-z]+f[^a-z]|[^a-z]n+[s5$]+f+w+[sz]*[^a-z]|[^a-z]n[^a-z]+[s5$][^a-z]+f[^a-z]+w[^a-z]|[^a-z]r+[a4@^]+p+e+[sz]*[^a-z]|[^a-z]r[^a-z]+[a4@^][^a-z]+p[^a-z]+[e3][^a-z]|[^a-z]r+[a4@^]+p+[e3]+d+[sz]*[^a-z]|[^a-z]r[^a-z]+[a4@^][^a-z]+p[^a-z]+[e3][^a-z]+d[^a-z]|[^a-z]r+[a4@^]+p+[i1!|l]+[s5$]+t+[sz]*[^a-z]|[^a-z]r[^a-z]+[a4@^][^a-z]+p[^a-z]+[i1!|l][^a-z]+[s5$][^a-z]+[t7+][^a-z]|[^a-z]r+[a4@^]+p+[i1!|l]+n+g+[sz]*[^a-z]|[^a-z]r[^a-z]+[a4@^][^a-z]+p[^a-z]+[i1!|l][^a-z]+n[^a-z]+[g96][^a-z]|[^a-z]o+r+[g96]+[a4@^]+[s5$]+m+[sz]*[^a-z]|[^a-z][o0][^a-z]+r[^a-z]+[g96][^a-z]+[a4@^][^a-z]+[s5$][^a-z]+m[^a-z]|[^a-z]b+j+[sz]*[^a-z]|[^a-z]d+[i1!|l]+[c<]+k+[^a-z]*p+[i1!|l]+c+[sz]*[^a-z]).*');
+    }
+
+    function Capped(Most) {
+      return request.query.limit != null && request.query.limit <= Most;
     }
 
     function Bag(Value, Most) {
@@ -153,12 +194,14 @@ service cloud.firestore {
     }
 
     match /Admins/{User} {
-      allow read: if Signed();
+      allow get: if Signed();
+      allow list: if Signed() && Capped(100);
       allow write: if false;
     }
 
     match /Banned/{Hash} {
-      allow read: if Signed();
+      allow get: if Signed();
+      allow list: if Signed() && Capped(1000);
       allow create: if Admin()
         && Hash.matches('[0-9a-f]{16}')
         && Exactly(request.resource.data, ['At', 'By'])
@@ -181,7 +224,8 @@ service cloud.firestore {
     }
 
     match /Users/{User} {
-      allow read: if Signed();
+      allow get: if Signed();
+      allow list: if Signed() && Capped(100);
       allow create: if Signed()
         && Me() == User
         && Profile(request.resource.data)
@@ -199,7 +243,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /Rates/{Kind} {
-        allow read: if Signed() && Me() == User;
+        allow get: if Signed() && Me() == User;
+        allow list: if Signed() && Me() == User && Capped(100);
         allow create: if Signed()
           && Me() == User
           && Kind in Rates()
@@ -215,27 +260,32 @@ service cloud.firestore {
       }
 
       match /Terms/{Version} {
-        allow read: if Signed() && Me() == User;
+        allow get: if Signed() && Me() == User;
+        allow list: if Signed() && Me() == User && Capped(100);
         allow create: if Signed()
           && Me() == User
           && Version.matches('[0-9]{2}[.][0-9]{2}[.][0-9]+')
           && Exactly(request.resource.data, ['Version', 'At'])
           && request.resource.data.Version == Version
-          && request.resource.data.At == request.time;
+          && request.resource.data.At == request.time
+          && Paced('Profile', 'Users/' + User + '/Terms/' + Version);
         allow update, delete: if false;
       }
 
       match /Joined/{Server} {
-        allow read, delete: if Signed() && Me() == User;
+        allow get, delete: if Signed() && Me() == User;
+        allow list: if Signed() && Me() == User && Capped(200);
         allow create, update: if Signed()
           && Me() == User
           && Exactly(request.resource.data, ['At'])
           && request.resource.data.At == request.time
+          && !exists(/databases/$(database)/documents/Servers/$(Server)/Members/$(User))
           && existsAfter(/databases/$(database)/documents/Servers/$(Server)/Members/$(User));
       }
 
       match /Blocks/{Other} {
-        allow read: if Signed() && Me() == User;
+        allow get: if Signed() && Me() == User;
+        allow list: if Signed() && Me() == User && Capped(200);
         allow delete: if Signed() && Me() == User && Paced('Social', 'Users/' + User + '/Blocks/' + Other);
         allow create: if Signed()
           && Me() == User
@@ -247,7 +297,8 @@ service cloud.firestore {
       }
 
       match /Contacts/{Other} {
-        allow read: if Signed() && Me() == User;
+        allow get: if Signed() && Me() == User;
+        allow list: if Signed() && Me() == User && Capped(500);
         allow delete: if Signed() && Me() == User && Paced('Social', 'Users/' + User + '/Contacts/' + Other);
         allow create: if Signed()
           && Me() == User
@@ -268,7 +319,8 @@ service cloud.firestore {
     }
 
     match /Presence/{User} {
-      allow read: if Signed();
+      allow get: if Signed();
+      allow list: if Signed() && Capped(100);
       allow create, update: if Signed()
         && Me() == User
         && Exactly(request.resource.data, ['At'])
@@ -378,13 +430,15 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/Chats/$(Chat)/Messages/$(request.resource.data.Last)).data.At == request.time;
       }
 
-      allow read: if Signed() && (Chat == 'General' || request.auth.uid in resource.data.Members);
+      allow get: if Signed() && (Chat == 'General' || request.auth.uid in resource.data.Members);
+      allow list: if Signed() && (Chat == 'General' || request.auth.uid in resource.data.Members) && Capped(100);
       allow create: if Signed() && NewChat(Chat, request.resource.data) && (Chat == 'General' || Paced('Chat', 'Chats/' + Chat));
       allow update: if Signed() && ((Chat == 'General' && Bump()) || (Chat != 'General' && request.auth.uid in resource.data.Members && (Bump() || ((Manage() || Leave()) && Paced('Manage', 'Chats/' + Chat)) || Arm())));
       allow delete: if false;
 
       match /Messages/{Message} {
-        allow read: if Signed() && Inside();
+        allow get: if Signed() && Inside();
+        allow list: if Signed() && Inside() && Capped(500);
         allow create: if Signed() && Inside() && Reachable() && Fresh(request.resource.data, 4000)
           && Paced(Chat == 'General' ? 'Hall' : 'Send', 'Chats/' + Chat + '/Messages/' + Message);
         allow update: if Signed()
@@ -399,7 +453,8 @@ service cloud.firestore {
       }
 
       match /Reads/{User} {
-        allow read: if Signed() && Inside();
+        allow get: if Signed() && Inside();
+        allow list: if Signed() && Inside() && Capped(100);
         allow create, update: if Signed()
           && Me() == User
           && Inside()
@@ -427,7 +482,8 @@ service cloud.firestore {
             && Room().Members.removeAll([Data.Author]).hasOnly(Data.Opened);
         }
 
-        allow read: if Signed() && Inside();
+        allow get: if Signed() && Inside();
+        allow list: if Signed() && Inside() && Capped(100);
         allow create: if Signed()
           && Chat != 'General'
           && Inside()
@@ -447,12 +503,14 @@ service cloud.firestore {
         allow delete: if Signed() && Inside() && (resource.data.Author == Me() || Finished(resource.data));
 
         match /Body/{Part} {
-          allow read: if Signed() && Inside();
+          allow get: if Signed() && Inside();
+          allow list: if Signed() && Inside() && Capped(100);
           allow create: if Signed()
             && Inside()
             && Part == 'Image'
             && Exactly(request.resource.data, ['Image'])
             && Sized(request.resource.data.Image, 200, 300000)
+            && !exists(Door())
             && getAfter(Door()).data.Author == Me()
             && getAfter(Door()).data.Size == request.resource.data.Image.size();
           allow update: if false;
@@ -464,9 +522,11 @@ service cloud.firestore {
     function ServerShape(Data) {
       return Exactly(Data, ['Name', 'Owner', 'Icon', 'Public', 'About', 'Created'])
         && Sized(Data.Name, 1, 60)
+        && Decent(Data.Name)
         && Optional(Data.Icon, 64)
         && Data.Public is bool
-        && Sized(Data.About, 0, 500);
+        && Sized(Data.About, 0, 500)
+        && Decent(Data.About);
     }
 
     function Invited(Server, Code) {
@@ -484,7 +544,8 @@ service cloud.firestore {
         return /databases/$(database)/documents/Servers/$(Server)/Members/$(User);
       }
 
-      allow read: if Signed() && (resource.data.Public == true || Power(Server) >= 1);
+      allow get: if Signed() && (resource.data.Public == true || Power(Server) >= 1);
+      allow list: if Signed() && (resource.data.Public == true || Power(Server) >= 1) && Capped(100);
       allow create: if Signed()
         && ServerShape(request.resource.data)
         && request.resource.data.Owner == Me()
@@ -507,10 +568,12 @@ service cloud.firestore {
           return Exactly(Data, ['Rank', 'Joined', 'Nick', 'Invite'])
             && Level(Data.Rank) > 0
             && Optional(Data.Nick, 32)
+            && (Data.Nick == null || Decent(Data.Nick))
             && (Data.Invite == null || (Data.Invite is string && Data.Invite.size() <= 32));
         }
 
-        allow read: if Signed() && Power(Server) >= 1;
+        allow get: if Signed() && Power(Server) >= 1;
+        allow list: if Signed() && Power(Server) >= 1 && Capped(500);
         allow create: if Signed()
           && User == Me()
           && Seated(request.resource.data)
@@ -551,7 +614,8 @@ service cloud.firestore {
       }
 
       match /Bans/{User} {
-        allow read: if Signed() && Power(Server) >= 2;
+        allow get: if Signed() && Power(Server) >= 2;
+        allow list: if Signed() && Power(Server) >= 2 && Capped(200);
         allow create: if Signed()
           && Power(Server) >= 3
           && User != Me()
@@ -559,6 +623,7 @@ service cloud.firestore {
           && request.resource.data.By == Me()
           && request.resource.data.At == request.time
           && Sized(request.resource.data.Reason, 0, 500)
+          && Decent(request.resource.data.Reason)
           && (!exists(Seat(User)) || Level(get(Seat(User)).data.Rank) < Power(Server))
           && Paced('Post', 'Servers/' + Server + '/Bans/' + User);
         allow update: if false;
@@ -570,8 +635,10 @@ service cloud.firestore {
           return Exactly(Data, ['Name', 'Kind', 'Topic', 'Position', 'Created'])
             && Data.Name is string
             && Data.Name.matches('[a-z0-9-]{1,40}')
+            && Decent(Data.Name)
             && Data.Kind in ['Text', 'Board']
             && Sized(Data.Topic, 0, 200)
+            && Decent(Data.Topic)
             && Data.Position is int
             && Data.Position >= 0
             && Data.Position <= 1000;
@@ -585,7 +652,8 @@ service cloud.firestore {
           return Kind() == 'Board' ? 20000 : 4000;
         }
 
-        allow read: if Signed() && Power(Server) >= 1;
+        allow get: if Signed() && Power(Server) >= 1;
+        allow list: if Signed() && Power(Server) >= 1 && Capped(200);
         allow create: if Signed()
           && Power(Server) >= 3
           && Lane(request.resource.data)
@@ -599,7 +667,8 @@ service cloud.firestore {
         allow delete: if Signed() && Power(Server) >= 3;
 
         match /Messages/{Message} {
-          allow read: if Signed() && Power(Server) >= 1;
+          allow get: if Signed() && Power(Server) >= 1;
+          allow list: if Signed() && Power(Server) >= 1 && Capped(500);
           allow create: if Signed()
             && Power(Server) >= (Kind() == 'Board' ? 3 : 1)
             && Fresh(request.resource.data, Limit())
@@ -617,7 +686,8 @@ service cloud.firestore {
               return get(/databases/$(database)/documents/Servers/$(Server)/Channels/$(Channel)/Messages/$(Message)).data;
             }
 
-            allow read: if Signed() && Power(Server) >= 1;
+            allow get: if Signed() && Power(Server) >= 1;
+            allow list: if Signed() && Power(Server) >= 1 && Capped(100);
             allow create: if Signed()
               && Power(Server) >= 1
               && Parent().Deleted == false
@@ -637,7 +707,7 @@ service cloud.firestore {
 
     match /Invites/{Code} {
       allow get: if Signed();
-      allow list: if Signed() && Power(resource.data.Server) >= 2;
+      allow list: if Signed() && Power(resource.data.Server) >= 2 && Capped(100);
       allow create: if Signed()
         && Code.matches('[A-Za-z0-9]{8,32}')
         && Exactly(request.resource.data, ['Server', 'By', 'Created', 'Expires'])
@@ -657,6 +727,8 @@ service cloud.firestore {
       return Exactly(Data, ['Author', 'Title', 'Text', 'Files', 'At', 'Edited', 'Deleted', 'Pinned', 'Reactions', 'Touched'])
         && Sized(Data.Title, 1, 150)
         && Sized(Data.Text, 0, 20000)
+        && Decent(Data.Title)
+        && Decent(Data.Text)
         && Bag(Data.Files, 10)
         && (Data.Text.size() > 0 || Data.Files.size() > 0)
         && Data.Pinned is bool;
@@ -674,7 +746,8 @@ service cloud.firestore {
     }
 
     match /Board/{Post} {
-      allow read: if Signed();
+      allow get: if Signed();
+      allow list: if Signed() && Capped(100);
       allow create: if Admin()
         && Notice(request.resource.data)
         && request.resource.data.Author == Me()
@@ -698,7 +771,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /Comments/{Comment} {
-        allow read: if Signed();
+        allow get: if Signed();
+        allow list: if Signed() && Capped(100);
         allow create: if Signed()
           && get(/databases/$(database)/documents/Board/$(Post)).data.Deleted == false
           && Fresh(request.resource.data, 2000)
@@ -715,6 +789,9 @@ service cloud.firestore {
         && Sized(Data.Title, 1, 150)
         && Sized(Data.Subtitle, 0, 300)
         && Sized(Data.Body, 0, 100000)
+        && Decent(Data.Title)
+        && Decent(Data.Subtitle)
+        && Decent(Data.Body)
         && Optional(Data.Cover, 64)
         && Bag(Data.Tags, 5)
         && Data.State in ['Draft', 'Published'];
@@ -737,7 +814,8 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/Articles/$(Article)).data;
       }
 
-      allow read: if Signed() && (resource.data.State == 'Published' || resource.data.Author == Me());
+      allow get: if Signed() && (resource.data.State == 'Published' || resource.data.Author == Me());
+      allow list: if Signed() && (resource.data.State == 'Published' || resource.data.Author == Me()) && Capped(100);
       allow create: if Signed()
         && Story(request.resource.data)
         && request.resource.data.Author == Me()
@@ -767,7 +845,8 @@ service cloud.firestore {
       allow delete: if false;
 
       match /Comments/{Comment} {
-        allow read: if Signed() && (Piece().State == 'Published' || Piece().Author == Me());
+        allow get: if Signed() && (Piece().State == 'Published' || Piece().Author == Me());
+        allow list: if Signed() && (Piece().State == 'Published' || Piece().Author == Me()) && Capped(100);
         allow create: if Signed()
           && Piece().State == 'Published'
           && Piece().Deleted == false
@@ -786,6 +865,8 @@ service cloud.firestore {
       return Exactly(Data, ['Name', 'About', 'Categories', 'Mods', 'Created'])
         && Sized(Data.Name, 1, 60)
         && Sized(Data.About, 0, 500)
+        && Decent(Data.Name)
+        && Decent(Data.About)
         && Bag(Data.Categories, 20)
         && Data.Categories.size() >= 1
         && Bag(Data.Mods, 50);
@@ -815,6 +896,8 @@ service cloud.firestore {
         return Exactly(Data, ['Author', 'Title', 'Text', 'Category', 'Tags', 'At', 'Updated', 'Edited', 'Deleted', 'Pinned', 'Locked', 'Replies', 'Last', 'Reactions', 'Touched'])
           && Sized(Data.Title, 1, 150)
           && Sized(Data.Text, 1, 20000)
+          && Decent(Data.Title)
+          && Decent(Data.Text)
           && Data.Category in Place().Categories
           && Bag(Data.Tags, 5)
           && Data.Pinned is bool
@@ -822,7 +905,8 @@ service cloud.firestore {
           && Data.Replies is int;
       }
 
-      allow read: if Signed();
+      allow get: if Signed();
+      allow list: if Signed() && Capped(100);
       allow create: if Admin() && Hall(request.resource.data) && request.resource.data.Created == request.time && Paced('Post', 'Forums/' + Forum);
       allow update: if Admin() && Hall(request.resource.data) && request.resource.data.Created == resource.data.Created && Paced('Post', 'Forums/' + Forum);
       allow delete: if false;
@@ -836,7 +920,8 @@ service cloud.firestore {
           return getAfter(/databases/$(database)/documents/Forums/$(Forum)/Threads/$(Thread)/Replies/$(request.resource.data.Last)).data;
         }
 
-        allow read: if Signed();
+        allow get: if Signed();
+        allow list: if Signed() && Capped(100);
         allow create: if Signed()
           && Topic(request.resource.data)
           && request.resource.data.Author == Me()
@@ -876,7 +961,8 @@ service cloud.firestore {
         allow delete: if false;
 
         match /Replies/{Reply} {
-          allow read: if Signed();
+          allow get: if Signed();
+          allow list: if Signed() && Capped(100);
           allow create: if Signed()
             && Current().Deleted == false
             && Current().Locked == false
@@ -894,6 +980,7 @@ service cloud.firestore {
     function Upload(Data) {
       return Exactly(Data, ['Owner', 'Name', 'Type', 'Size', 'Chunks', 'Scope', 'Created'])
         && Sized(Data.Name, 1, 120)
+        && Decent(Data.Name)
         && Sized(Data.Type, 1, 100)
         && Data.Size is int
         && Data.Size >= 1
@@ -909,7 +996,7 @@ service cloud.firestore {
       }
 
       allow get: if Signed() && Visible(resource.data.Scope);
-      allow list: if Signed() && resource.data.Owner == Me();
+      allow list: if Signed() && resource.data.Owner == Me() && Capped(100);
       allow create: if Signed()
         && Upload(request.resource.data)
         && request.resource.data.Owner == Me()
@@ -920,7 +1007,8 @@ service cloud.firestore {
       allow delete: if Signed() && resource.data.Owner == Me();
 
       match /Chunks/{Index} {
-        allow read: if Signed() && Visible(get(Sheet()).data.Scope);
+        allow get: if Signed() && Visible(get(Sheet()).data.Scope);
+        allow list: if Signed() && Visible(get(Sheet()).data.Scope) && Capped(100);
         allow create: if Signed()
           && getAfter(Sheet()).data.Owner == Me()
           && Index.matches('[0-9]{1,2}')

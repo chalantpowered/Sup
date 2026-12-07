@@ -217,7 +217,7 @@ Test("servers: joining, invites, bans and ranks", async function () {
   await Refused(P.Alice.Raw.Commit([Put("Invites/FarCode123", Object.assign(Model.Invite("alice", Private, 7), { Expires: new Date(Date.now() + 40 * 86400000) }))]));
   await Refused(P.Alice.Raw.Commit([Change("Invites/" + Code, [[["Server"], Public]])]));
   await Refused(P.Bob.Raw.Query("Invites", { Where: [["Server", "==", Private]] }));
-  Assert.equal((await P.Alice.Raw.Query("Invites", { Where: [["Server", "==", Private]] })).length, 2);
+  Assert.equal((await P.Alice.Raw.Query("Invites", { Where: [["Server", "==", Private]], Limit: 50 })).length, 2);
   await Refused(P.Bob.Rank(Private, "carol", "Mod"));
   await P.Alice.Rank(Private, "bob", "Admin");
   await P.Bob.Rank(Private, "carol", "Mod");
@@ -402,7 +402,7 @@ Test("membership index, forum list, blocked list, invites, bans and file meta", 
   await P.Alice.Kick(Public, "bob");
   Assert.deepEqual(await P.Bob.Mine(), []);
   {
-    Assert.equal((await P.Bob.Raw.Query("Users/bob/Joined", {})).length, 0);
+    Assert.equal((await P.Bob.Raw.Query("Users/bob/Joined", { Limit: 50 })).length, 0);
   }
   await P.Bob.Join(Public);
   Assert.equal((await P.Bob.Mine()).length, 1);
@@ -630,24 +630,32 @@ Test("Sup General: everyone is in it without being a member, nobody can leave or
   Assert.equal(new TextDecoder().decode((await P.Eve.Download(Id)).Bytes), "for all");
 });
 
-Test("block list: slurs, sex, self harm and evasions are refused by the client and by the rules, cursing is fine in private but not in public", async function () {
+Test("block list: slurs, sex and self harm are refused by the client, and evasions written straight to the database are refused by the rules; cursing is fine everywhere", async function () {
   const P = await Cast();
   const Chat = await P.Alice.Direct("bob");
   const Place = P.Alice.Places.Chat(Chat);
   const Blocked = function (Problem) { return Problem.Code === "Blocked"; };
-  const Slur = Buffer.from("bjFnZ2Vy", "base64").toString();
+  const Slur = Buffer.from("bmlnZ2Vy", "base64").toString();
   await Assert.rejects(P.Alice.Send(Place, "you " + Slur), Blocked);
   await Assert.rejects(P.Alice.Send(Place, "send nudes"), Blocked);
   await Assert.rejects(P.Alice.Send(Place, "k y s"), Blocked);
   await P.Alice.Send(Place, "this traffic is shit");
   await P.Alice.Inbox();
-  await Assert.rejects(P.Alice.Send(P.Alice.Places.Chat("General"), "this traffic is shit"), Blocked);
-  const Raw = Object.assign(Model.Message("alice", "fine", [], null, 4000), { Text: "you n i\u200bgg3r" });
-  await Refused(P.Alice.Raw.Commit([Put(Place.Messages + "/raw1", Object.assign({}, Raw, { Text: "ok " + Slur.replace("1", "\u0456") })), Change("Chats/" + Chat, [[["Updated"], Model.Now], [["Last"], "raw1"]])]));
-  await Refused(P.Alice.Raw.Commit([Change("Users/alice", [[["Bio"], "i am a " + Slur]])]));
-  await Refused(P.Alice.Raw.Commit([Change("Users/alice", [[["Name"], "kill your self"]])]));
+  await P.Alice.Send(P.Alice.Places.Chat("General"), "this traffic is fucking shit");
+  await P.Alice.Group("damn crew", ["bob"]);
   Assert.throws(function () { P.Alice.Reprofile("Alice", "kys", null); }, Blocked);
-  await Assert.rejects(P.Alice.Group("damn crew", ["bob"]), Blocked);
+  let Count = 0;
+  const Raw = function (Text) {
+    const Id = "raw" + (++Count);
+    const Note = Object.assign(Model.Message("alice", "fine", [], null, 4000), { Text: Text });
+    return P.Alice.Do("Send", Place.Messages + "/" + Id, [Put(Place.Messages + "/" + Id, Note), Change("Chats/" + Chat, [[["Updated"], Model.Now], [["Last"], Id]])]);
+  };
+  const Evasions = ["you " + Slur, "N I G G E R", "n.i.g.g.e.r", "nig ger", "n1gg3r", "n!gg3r", "niiiigggger", Slur.replace("i", "\u0456"), "n\u200bi\u200bgger", "n\u0336i\u0336g\u0336g\u0336e\u0336r", "\uff4e\uff49\uff47\uff47\uff45\uff52", "\u{1D427}\u{1D422}\u{1D420}\u{1D420}\u{1D41E}\u{1D42B}", "\u24DD\u24D8\u24D6\u24D6\u24D4\u24E1", "\u0274\u026A\u0262\u0262\u1D07\u0280", "n\u00ECgg\u00E9r", "f4g", "f a g", "k1ke", "c00n", "kys", "k.y.s", "kill your self", "k1ll y0urse1f", "send nudes", "p0rn", "l0li"];
+  for (const Text of Evasions) await Refused(Raw(Text));
+  for (const Text of ["lol!", "lol i was joking", "pros and cons", "Nigeria is big", "spic and span", "a torpedo", "fuck this shit", "the grape is ripe"]) await Raw(Text);
+  await Refused(P.Alice.Do("Profile", "Users/alice", [Change("Users/alice", [[["Bio"], "i am a " + Slur]])]));
+  await Refused(P.Alice.Do("Profile", "Users/alice", [Change("Users/alice", [[["Name"], "kill your self"]])]));
+  await P.Alice.Do("Profile", "Users/alice", [Change("Users/alice", [[["Bio"], "what the hell, damn it"]])]);
 });
 
 Test("banned pictures: only admins ban a print, and a near copy of a banned picture is refused", async function () {
@@ -667,7 +675,7 @@ Test("read receipts: each member writes only their own, with the server time, an
   const P = await Cast();
   const Chat = await P.Alice.Direct("bob");
   await P.Bob.Read(Chat);
-  const Seen = await P.Alice.Raw.Query("Chats/" + Chat + "/Reads", {});
+  const Seen = await P.Alice.Raw.Query("Chats/" + Chat + "/Reads", { Limit: 50 });
   Assert.deepEqual(Seen.map(function (Row) { return Row.Id; }), ["bob"]);
   Assert.ok(Math.abs(Date.now() - Seen[0].Data.At) < 60000);
   await Refused(P.Alice.Raw.Commit([Put("Chats/" + Chat + "/Reads/bob", { At: Model.Now })]));
@@ -819,4 +827,25 @@ Test("handles cannot be hoarded: changing your handle must free the old one", as
   Assert.equal(await P.Bob.Find("alice2"), "alice");
   Assert.equal(await P.Bob.Find(""), null);
   Assert.equal(await P.Bob.Find("../Users"), null);
+});
+
+Test("gaps closed: list queries are capped, agreeing to the terms is paced, and a Sup picture or a joined mark cannot be rewritten on its own", async function () {
+  const P = await Cast();
+  await Refused(P.Alice.Raw.Query("Presence", { Limit: 1000 }));
+  await Refused(P.Alice.Raw.Query("Presence", {}));
+  await P.Alice.Raw.Query("Presence", { Limit: 100 });
+  await Refused(P.Alice.Raw.Commit([Put("Users/alice/Terms/26.12.9", { Version: "26.12.9", At: Model.Now })]));
+  await P.Alice.Agree("26.12.9");
+  Assert.equal((await P.Alice.Agreed("26.12.9")).Version, "26.12.9");
+
+  const Chat = await P.Alice.Direct("bob");
+  const Image = Picture(4);
+  const Id = await P.Alice.Snap(Chat, Image, "");
+  const Door = "Chats/" + Chat + "/Sups/" + Id;
+  await P.Alice.Raw.Commit([Drop(Door + "/Body/Image")]);
+  await Refused(P.Alice.Raw.Commit([Put(Door + "/Body/Image", { Image: Image })]));
+
+  const Server = await P.Alice.Found("Hall", true, "");
+  await Refused(P.Alice.Raw.Commit([Put("Users/alice/Joined/" + Server, { At: Model.Now })]));
+  await Refused(P.Alice.Raw.Commit([Drop("Users/alice/Joined/" + Server), Put("Users/alice/Joined/" + Server, { At: Model.Now })]));
 });

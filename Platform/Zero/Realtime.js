@@ -6,6 +6,12 @@ const Realtime = (function () {
 
     return {
       Set: function (Path, Value) { return Kit.set(At(Path), Value) },
+      Mark: function (Path, Value, Pace) {
+        const Changes = {};
+        Changes[Path] = Value;
+        Changes[Pace] = Kit.serverTimestamp();
+        return Kit.update(Kit.ref(Db), Changes);
+      },
       Remove: function (Path) { return Kit.remove(At(Path)) },
       Leave: function (Path) { return Kit.onDisconnect(At(Path)).remove() },
       Watch: function (Path, Handler) {
