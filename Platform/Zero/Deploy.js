@@ -16,6 +16,7 @@ const Indexes = async function (Token, Project) {
     const Name = Index.collectionGroup + " (" + Index.fields.map(function (Field) { return Field.fieldPath; }).join(", ") + ")";
     if (Answer.ok) console.log("Index " + Name + " created");
     else if (Answer.status === 409) console.log("Index " + Name + " already there");
+    else if (Answer.status === 403) console.log("Index " + Name + " skipped: this key cannot create indexes. Add it in the Firebase console (Firestore, Indexes) if it is missing.");
     else throw new Error("Index " + Name + ": " + Answer.status + " " + Body);
   }
 };
