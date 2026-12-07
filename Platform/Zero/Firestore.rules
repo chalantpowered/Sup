@@ -129,6 +129,29 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/Servers/$(Scope.split('/')[1])/Members/$(request.auth.uid)));
     }
 
+    function Rates() {
+      return { 'Send': [200, 40, 3000], 'Hall': [1500, 10, 400], 'Touch': [200, 60, 3000], 'Read': [1000, 30, 3000], 'Chat': [1000, 10, 100], 'Manage': [500, 20, 300], 'Sup': [300, 30, 300], 'Beat': [20000, 3, 1500], 'Profile': [1000, 10, 100], 'Social': [300, 30, 500], 'File': [1000, 10, 100], 'Chunk': [0, 40, 160], 'Post': [300, 40, 600] };
+    }
+
+    function Paced(Kind, Path) {
+      let After = getAfter(/databases/$(database)/documents/Users/$(request.auth.uid)/Rates/$(Kind)).data;
+      return After.At == request.time && After.For == Path;
+    }
+
+    function Rated(Kind) {
+      let Limit = Rates()[Kind];
+      let Old = resource.data;
+      let New = request.resource.data;
+      return Exactly(New, ['At', 'Minute', 'Minutes', 'Day', 'Days', 'For'])
+        && Sized(New.For, 1, 400)
+        && New.At == request.time
+        && request.time >= Old.At + duration.value(Limit[0], 'ms')
+        && ((New.Minute == Old.Minute && New.Minutes == Old.Minutes + 1 && New.Minutes <= Limit[1])
+            || (request.time >= Old.Minute + duration.value(60, 's') && New.Minute == request.time && New.Minutes == 1))
+        && ((New.Day == Old.Day && New.Days == Old.Days + 1 && New.Days <= Limit[2])
+            || (request.time >= Old.Day + duration.value(1, 'd') && New.Day == request.time && New.Days == 1));
+    }
+
     match /Admins/{User} {
       allow read: if Signed();
       allow write: if false;
@@ -163,14 +186,33 @@ service cloud.firestore {
         && Me() == User
         && Profile(request.resource.data)
         && request.resource.data.Created == request.time
-        && getAfter(/databases/$(database)/documents/Handles/$(request.resource.data.Handle)).data.Uid == User;
+        && getAfter(/databases/$(database)/documents/Handles/$(request.resource.data.Handle)).data.Uid == User
+        && Paced('Profile', 'Users/' + User);
       allow update: if Signed()
         && Me() == User
         && Profile(request.resource.data)
         && request.resource.data.Created == resource.data.Created
         && (request.resource.data.Handle == resource.data.Handle
-            || getAfter(/databases/$(database)/documents/Handles/$(request.resource.data.Handle)).data.Uid == User);
+            || (getAfter(/databases/$(database)/documents/Handles/$(request.resource.data.Handle)).data.Uid == User
+                && !existsAfter(/databases/$(database)/documents/Handles/$(resource.data.Handle))))
+        && Paced('Profile', 'Users/' + User);
       allow delete: if false;
+
+      match /Rates/{Kind} {
+        allow read: if Signed() && Me() == User;
+        allow create: if Signed()
+          && Me() == User
+          && Kind in Rates()
+          && Exactly(request.resource.data, ['At', 'Minute', 'Minutes', 'Day', 'Days', 'For'])
+          && Sized(request.resource.data.For, 1, 400)
+          && request.resource.data.At == request.time
+          && request.resource.data.Minute == request.time
+          && request.resource.data.Minutes == 1
+          && request.resource.data.Day == request.time
+          && request.resource.data.Days == 1;
+        allow update: if Signed() && Me() == User && Kind in Rates() && Rated(Kind);
+        allow delete: if false;
+      }
 
       match /Terms/{Version} {
         allow read: if Signed() && Me() == User;
@@ -193,17 +235,20 @@ service cloud.firestore {
       }
 
       match /Blocks/{Other} {
-        allow read, delete: if Signed() && Me() == User;
+        allow read: if Signed() && Me() == User;
+        allow delete: if Signed() && Me() == User && Paced('Social', 'Users/' + User + '/Blocks/' + Other);
         allow create: if Signed()
           && Me() == User
           && Other != User
           && Exactly(request.resource.data, ['At'])
-          && request.resource.data.At == request.time;
+          && request.resource.data.At == request.time
+          && Paced('Social', 'Users/' + User + '/Blocks/' + Other);
         allow update: if false;
       }
 
       match /Contacts/{Other} {
-        allow read, delete: if Signed() && Me() == User;
+        allow read: if Signed() && Me() == User;
+        allow delete: if Signed() && Me() == User && Paced('Social', 'Users/' + User + '/Contacts/' + Other);
         allow create: if Signed()
           && Me() == User
           && Other != User
@@ -211,12 +256,14 @@ service cloud.firestore {
           && Exactly(request.resource.data, ['Nick', 'Note', 'At'])
           && Sized(request.resource.data.Nick, 0, 40)
           && Sized(request.resource.data.Note, 0, 300)
-          && request.resource.data.At == request.time;
+          && request.resource.data.At == request.time
+          && Paced('Social', 'Users/' + User + '/Contacts/' + Other);
         allow update: if Signed()
           && Me() == User
           && Changed().hasOnly(['Nick', 'Note'])
           && Sized(request.resource.data.Nick, 0, 40)
-          && Sized(request.resource.data.Note, 0, 300);
+          && Sized(request.resource.data.Note, 0, 300)
+          && Paced('Social', 'Users/' + User + '/Contacts/' + Other);
       }
     }
 
@@ -225,7 +272,8 @@ service cloud.firestore {
       allow create, update: if Signed()
         && Me() == User
         && Exactly(request.resource.data, ['At'])
-        && request.resource.data.At == request.time;
+        && request.resource.data.At == request.time
+        && Paced('Beat', 'Presence/' + User);
       allow delete: if false;
     }
 
@@ -331,15 +379,17 @@ service cloud.firestore {
       }
 
       allow read: if Signed() && (Chat == 'General' || request.auth.uid in resource.data.Members);
-      allow create: if Signed() && NewChat(Chat, request.resource.data);
-      allow update: if Signed() && ((Chat == 'General' && Bump()) || (Chat != 'General' && request.auth.uid in resource.data.Members && (Bump() || Manage() || Leave() || Arm())));
+      allow create: if Signed() && NewChat(Chat, request.resource.data) && (Chat == 'General' || Paced('Chat', 'Chats/' + Chat));
+      allow update: if Signed() && ((Chat == 'General' && Bump()) || (Chat != 'General' && request.auth.uid in resource.data.Members && (Bump() || ((Manage() || Leave()) && Paced('Manage', 'Chats/' + Chat)) || Arm())));
       allow delete: if false;
 
       match /Messages/{Message} {
         allow read: if Signed() && Inside();
-        allow create: if Signed() && Inside() && Reachable() && Fresh(request.resource.data, 4000);
+        allow create: if Signed() && Inside() && Reachable() && Fresh(request.resource.data, 4000)
+          && Paced(Chat == 'General' ? 'Hall' : 'Send', 'Chats/' + Chat + '/Messages/' + Message);
         allow update: if Signed()
           && Inside()
+          && Paced('Touch', 'Chats/' + Chat + '/Messages/' + Message)
           && ((Edit(4000) && request.time < resource.data.At + duration.value(15, 'm'))
               || (Erase() && ((resource.data.Author == Me() && request.time < resource.data.At + duration.value(60, 'h'))
                               || (Room().Kind == 'Group' && Room().Owner == Me())
@@ -354,7 +404,8 @@ service cloud.firestore {
           && Me() == User
           && Inside()
           && Exactly(request.resource.data, ['At'])
-          && request.resource.data.At == request.time;
+          && request.resource.data.At == request.time
+          && Paced('Read', 'Chats/' + Chat + '/Reads/' + User);
         allow delete: if false;
       }
 
@@ -384,13 +435,15 @@ service cloud.firestore {
           && Exactly(request.resource.data, ['Author', 'Caption', 'At', 'Opened', 'Size'])
           && request.resource.data.Author == Me()
           && Sized(request.resource.data.Caption, 0, 120)
+          && Decent(request.resource.data.Caption)
           && request.resource.data.At == request.time
           && request.resource.data.Opened is list
           && request.resource.data.Opened.size() == 0
           && request.resource.data.Size is int
           && request.resource.data.Size >= 200
-          && request.resource.data.Size <= 300000;
-        allow update: if Signed() && Inside() && Glance();
+          && request.resource.data.Size <= 300000
+          && Paced('Sup', 'Chats/' + Chat + '/Sups/' + Sup);
+        allow update: if Signed() && Inside() && Glance() && Paced('Touch', 'Chats/' + Chat + '/Sups/' + Sup);
         allow delete: if Signed() && Inside() && (resource.data.Author == Me() || Finished(resource.data));
 
         match /Body/{Part} {
@@ -436,8 +489,10 @@ service cloud.firestore {
         && ServerShape(request.resource.data)
         && request.resource.data.Owner == Me()
         && request.resource.data.Created == request.time
-        && getAfter(Seat(request.auth.uid)).data.Rank == 'Owner';
+        && getAfter(Seat(request.auth.uid)).data.Rank == 'Owner'
+        && Paced('Post', 'Servers/' + Server);
       allow update: if Signed()
+        && Paced('Post', 'Servers/' + Server)
         && ServerShape(request.resource.data)
         && request.resource.data.Created == resource.data.Created
         && ((Power(Server) >= 3 && request.resource.data.Owner == resource.data.Owner)
@@ -466,14 +521,16 @@ service cloud.firestore {
                 && !exists(Home())
                 && getAfter(Home()).data.Owner == Me())
             || (request.resource.data.Rank == 'Member'
+                && Paced('Post', 'Servers/' + Server + '/Members/' + User)
                 && !exists(/databases/$(database)/documents/Servers/$(Server)/Bans/$(request.auth.uid))
                 && (get(Home()).data.Public == true
                     || (request.resource.data.Invite is string && Invited(Server, request.resource.data.Invite)))));
         allow update: if Signed()
           && Seated(request.resource.data)
           && Changed().hasOnly(['Nick', 'Rank'])
-          && ((User == Me() && request.resource.data.Rank == resource.data.Rank)
+          && ((User == Me() && request.resource.data.Rank == resource.data.Rank && Paced('Post', 'Servers/' + Server + '/Members/' + User))
             || (User != Me()
+                && Paced('Post', 'Servers/' + Server + '/Members/' + User)
                 && Power(Server) >= 3
                 && request.resource.data.Rank != 'Owner'
                 && Level(resource.data.Rank) < Power(Server)
@@ -502,7 +559,8 @@ service cloud.firestore {
           && request.resource.data.By == Me()
           && request.resource.data.At == request.time
           && Sized(request.resource.data.Reason, 0, 500)
-          && (!exists(Seat(User)) || Level(get(Seat(User)).data.Rank) < Power(Server));
+          && (!exists(Seat(User)) || Level(get(Seat(User)).data.Rank) < Power(Server))
+          && Paced('Post', 'Servers/' + Server + '/Bans/' + User);
         allow update: if false;
         allow delete: if Signed() && Power(Server) >= 3;
       }
@@ -531,19 +589,23 @@ service cloud.firestore {
         allow create: if Signed()
           && Power(Server) >= 3
           && Lane(request.resource.data)
-          && request.resource.data.Created == request.time;
+          && request.resource.data.Created == request.time
+          && Paced('Post', 'Servers/' + Server + '/Channels/' + Channel);
         allow update: if Signed()
           && Power(Server) >= 3
           && Lane(request.resource.data)
-          && request.resource.data.Created == resource.data.Created;
+          && request.resource.data.Created == resource.data.Created
+          && Paced('Post', 'Servers/' + Server + '/Channels/' + Channel);
         allow delete: if Signed() && Power(Server) >= 3;
 
         match /Messages/{Message} {
           allow read: if Signed() && Power(Server) >= 1;
           allow create: if Signed()
             && Power(Server) >= (Kind() == 'Board' ? 3 : 1)
-            && Fresh(request.resource.data, Limit());
+            && Fresh(request.resource.data, Limit())
+            && Paced('Post', 'Servers/' + Server + '/Channels/' + Channel + '/Messages/' + Message);
           allow update: if Signed()
+            && Paced('Post', 'Servers/' + Server + '/Channels/' + Channel + '/Messages/' + Message)
             && Power(Server) >= 1
             && (Edit(Limit())
                 || (Erase() && (resource.data.Author == Me() || Power(Server) >= 2))
@@ -559,8 +621,10 @@ service cloud.firestore {
             allow create: if Signed()
               && Power(Server) >= 1
               && Parent().Deleted == false
-              && Fresh(request.resource.data, 2000);
+              && Fresh(request.resource.data, 2000)
+              && Paced('Post', 'Servers/' + Server + '/Channels/' + Channel + '/Messages/' + Message + '/Comments/' + Comment);
             allow update: if Signed()
+              && Paced('Post', 'Servers/' + Server + '/Channels/' + Channel + '/Messages/' + Message + '/Comments/' + Comment)
               && Power(Server) >= 1
               && (Edit(2000)
                   || (Erase() && (resource.data.Author == Me() || Power(Server) >= 2))
@@ -583,7 +647,8 @@ service cloud.firestore {
         && request.resource.data.Created == request.time
         && request.resource.data.Expires is timestamp
         && request.resource.data.Expires > request.time
-        && request.resource.data.Expires < request.time + duration.value(31, 'd');
+        && request.resource.data.Expires < request.time + duration.value(31, 'd')
+        && Paced('Post', 'Invites/' + Code);
       allow update: if false;
       allow delete: if Signed() && (resource.data.By == Me() || Power(resource.data.Server) >= 3);
     }
@@ -618,8 +683,10 @@ service cloud.firestore {
         && request.resource.data.Deleted == false
         && request.resource.data.Pinned == false
         && request.resource.data.Reactions.size() == 0
-        && request.resource.data.Touched == null;
+        && request.resource.data.Touched == null
+        && Paced('Post', 'Board/' + Post);
       allow update: if Signed()
+        && Paced('Post', 'Board/' + Post)
         && ((Admin()
               && resource.data.Deleted == false
               && Notice(request.resource.data)
@@ -634,8 +701,10 @@ service cloud.firestore {
         allow read: if Signed();
         allow create: if Signed()
           && get(/databases/$(database)/documents/Board/$(Post)).data.Deleted == false
-          && Fresh(request.resource.data, 2000);
+          && Fresh(request.resource.data, 2000)
+          && Paced('Post', 'Board/' + Post + '/Comments/' + Comment);
         allow update: if Signed()
+          && Paced('Post', 'Board/' + Post + '/Comments/' + Comment)
           && (Edit(2000) || (Erase() && (resource.data.Author == Me() || Admin())) || React());
         allow delete: if false;
       }
@@ -679,8 +748,10 @@ service cloud.firestore {
         && request.resource.data.Touched == null
         && (request.resource.data.State == 'Draft'
             ? request.resource.data.Published == null
-            : request.resource.data.Published == request.time);
+            : request.resource.data.Published == request.time)
+        && Paced('Post', 'Articles/' + Article);
       allow update: if Signed()
+        && Paced('Post', 'Articles/' + Article)
         && ((resource.data.Author == Me()
               && resource.data.Deleted == false
               && Story(request.resource.data)
@@ -700,8 +771,10 @@ service cloud.firestore {
         allow create: if Signed()
           && Piece().State == 'Published'
           && Piece().Deleted == false
-          && Fresh(request.resource.data, 2000);
+          && Fresh(request.resource.data, 2000)
+          && Paced('Post', 'Articles/' + Article + '/Comments/' + Comment);
         allow update: if Signed()
+          && Paced('Post', 'Articles/' + Article + '/Comments/' + Comment)
           && (Edit(2000)
               || (Erase() && (resource.data.Author == Me() || Piece().Author == Me() || Admin()))
               || React());
@@ -750,8 +823,8 @@ service cloud.firestore {
       }
 
       allow read: if Signed();
-      allow create: if Admin() && Hall(request.resource.data) && request.resource.data.Created == request.time;
-      allow update: if Admin() && Hall(request.resource.data) && request.resource.data.Created == resource.data.Created;
+      allow create: if Admin() && Hall(request.resource.data) && request.resource.data.Created == request.time && Paced('Post', 'Forums/' + Forum);
+      allow update: if Admin() && Hall(request.resource.data) && request.resource.data.Created == resource.data.Created && Paced('Post', 'Forums/' + Forum);
       allow delete: if false;
 
       match /Threads/{Thread} {
@@ -776,18 +849,21 @@ service cloud.firestore {
           && request.resource.data.Replies == 0
           && request.resource.data.Last == null
           && request.resource.data.Reactions.size() == 0
-          && request.resource.data.Touched == null;
+          && request.resource.data.Touched == null
+          && Paced('Post', 'Forums/' + Forum + '/Threads/' + Thread);
         allow update: if Signed()
-          && ((resource.data.Author == Me()
+          && ((Paced('Post', 'Forums/' + Forum + '/Threads/' + Thread)
+                && resource.data.Author == Me()
                 && resource.data.Deleted == false
                 && Topic(request.resource.data)
                 && Changed().hasOnly(['Title', 'Text', 'Tags', 'Edited'])
                 && request.resource.data.Edited == request.time)
-            || (Moderator()
+            || (Paced('Post', 'Forums/' + Forum + '/Threads/' + Thread)
+                && Moderator()
                 && resource.data.Deleted == false
                 && Topic(request.resource.data)
                 && Changed().hasOnly(['Pinned', 'Locked', 'Category']))
-            || ((resource.data.Author == Me() || Moderator()) && EraseThread())
+            || (Paced('Post', 'Forums/' + Forum + '/Threads/' + Thread) && (resource.data.Author == Me() || Moderator()) && EraseThread())
             || (resource.data.Deleted == false
                 && resource.data.Locked == false
                 && Changed().hasOnly(['Updated', 'Replies', 'Last'])
@@ -796,7 +872,7 @@ service cloud.firestore {
                 && request.resource.data.Last is string
                 && Answer().Author == Me()
                 && Answer().At == request.time)
-            || React());
+            || (Paced('Post', 'Forums/' + Forum + '/Threads/' + Thread) && React()));
         allow delete: if false;
 
         match /Replies/{Reply} {
@@ -805,8 +881,10 @@ service cloud.firestore {
             && Current().Deleted == false
             && Current().Locked == false
             && Fresh(request.resource.data, 10000)
-            && getAfter(/databases/$(database)/documents/Forums/$(Forum)/Threads/$(Thread)).data.Last == Reply;
+            && getAfter(/databases/$(database)/documents/Forums/$(Forum)/Threads/$(Thread)).data.Last == Reply
+            && Paced('Post', 'Forums/' + Forum + '/Threads/' + Thread + '/Replies/' + Reply);
           allow update: if Signed()
+            && Paced('Post', 'Forums/' + Forum + '/Threads/' + Thread + '/Replies/' + Reply)
             && (Edit(10000) || (Erase() && (resource.data.Author == Me() || Moderator())) || React());
           allow delete: if false;
         }
@@ -836,7 +914,8 @@ service cloud.firestore {
         && Upload(request.resource.data)
         && request.resource.data.Owner == Me()
         && request.resource.data.Created == request.time
-        && Visible(request.resource.data.Scope);
+        && Visible(request.resource.data.Scope)
+        && Paced('File', 'Files/' + File);
       allow update: if false;
       allow delete: if Signed() && resource.data.Owner == Me();
 
@@ -848,7 +927,8 @@ service cloud.firestore {
           && int(Index) < getAfter(Sheet()).data.Chunks
           && Exactly(request.resource.data, ['Data'])
           && request.resource.data.Data is string
-          && request.resource.data.Data.size() <= 699052;
+          && request.resource.data.Data.size() <= 699052
+          && Paced('Chunk', 'Files/' + File + '/Chunks/' + Index);
         allow update: if false;
         allow delete: if Signed() && get(Sheet()).data.Owner == Me();
       }

@@ -27,6 +27,96 @@ const Cloud = (function () {
       return Array.from(Bytes, function (Byte) { return Letters[Byte % Letters.length]; }).join("");
     };
 
+    const Paces = {};
+    const Sleep = function (Wait) {
+      return new Promise(function (Done) { setTimeout(Done, Wait); });
+    };
+
+    const Slow = function () {
+      const Problem = new Error("Slow Down. Try Again In A Moment.");
+      Problem.Code = "Slow";
+      return Problem;
+    };
+
+    const Learn = async function (Kind, State) {
+      const Found = await Driver.Get("Users/" + Me + "/Rates/" + Kind);
+      State.Known = true;
+      State.Local = Date.now();
+      if (!Found) {
+        State.Exists = false;
+        return;
+      }
+      State.Exists = true;
+      State.Minute = Number(Found.Data.Minute) || 0;
+      State.Minutes = Found.Data.Minutes || 0;
+      State.Day = Number(Found.Data.Day) || 0;
+      State.Days = Found.Data.Days || 0;
+    };
+
+    const Plan = function (Kind, State, For, Careful) {
+      const Limit = Shape.Rates[Kind];
+      const Now = Date.now();
+      const Path = "Users/" + Me + "/Rates/" + Kind;
+      if (!State.Exists) return { Write: Put(Path, { At: Shape.Now, Minute: Shape.Now, Minutes: 1, Day: Shape.Now, Days: 1, For: For }), Roll: [true, true] };
+      const Minute = !Careful && Now - State.Minute >= 63000;
+      const Day = !Careful && Now - State.Day >= 86460000;
+      if (!Minute && State.Minutes >= Limit[1]) throw Slow();
+      if (!Day && State.Days >= Limit[2]) throw Slow();
+      const Fields = [[["At"], Shape.Now], [["For"], For]];
+      Fields.push(Minute ? [["Minute"], Shape.Now] : [["Minutes"], Shape.Increment(1)]);
+      if (Minute) Fields.push([["Minutes"], 1]);
+      Fields.push(Day ? [["Day"], Shape.Now] : [["Days"], Shape.Increment(1)]);
+      if (Day) Fields.push([["Days"], 1]);
+      return { Write: Change(Path, Fields), Roll: [Minute, Day] };
+    };
+
+    const Spent = function (State, Roll) {
+      const Now = Date.now();
+      State.Exists = true;
+      State.Local = Now;
+      if (Roll[0]) {
+        State.Minute = Now;
+        State.Minutes = 1;
+      } else State.Minutes += 1;
+      if (Roll[1]) {
+        State.Day = Now;
+        State.Days = 1;
+      } else State.Days += 1;
+    };
+
+    const Do = function (Kind, For, Writes) {
+      if (!Shape.Rates[Kind]) throw new Error("Unknown rate " + Kind);
+      const State = Paces[Kind] = Paces[Kind] || { Known: false, Exists: false, Local: 0, Minute: 0, Minutes: 0, Day: 0, Days: 0, Line: Promise.resolve() };
+      const Gap = Shape.Rates[Kind][0];
+      const Work = State.Line.then(async function () {
+        if (!State.Known) await Learn(Kind, State);
+        const Wait = State.Local + Gap + 25 - Date.now();
+        if (Gap && Wait > 0) await Sleep(Wait);
+        let Step = Plan(Kind, State, For, false);
+        try {
+          await Driver.Commit(Writes.concat([Step.Write]));
+        } catch (Problem) {
+          if (Problem.Code !== "Denied") throw Problem;
+          await Learn(Kind, State);
+          Step = Plan(Kind, State, For, true);
+          if (Gap) await Sleep(Gap + 25);
+          try {
+            await Driver.Commit(Writes.concat([Step.Write]));
+          } catch (Again) {
+            State.Known = false;
+            throw Again;
+          }
+        }
+        Spent(State, Step.Roll);
+      });
+      State.Line = Work.catch(function () {});
+      return Work;
+    };
+
+    const Touchy = function (Path) {
+      return /^Chats\//.test(Path) ? "Touch" : "Post";
+    };
+
     const Places = {
       Chat: function (Chat) {
         return { Messages: "Chats/" + Chat + "/Messages", Bump: "Chats/" + Chat, Limit: Limits.Text };
@@ -53,14 +143,15 @@ const Cloud = (function () {
       const Writes = [Put(Place.Messages + "/" + Id, Shape.Message(Me, Text, Extra.Files, Extra.Reply, Place.Limit))];
       if (Place.Bump) Writes.push(Change(Place.Bump, [[["Updated"], Shape.Now], [["Last"], Id]]));
       if (Place.Count) Writes.push(Change(Place.Count, [[["Updated"], Shape.Now], [["Replies"], Shape.Increment(1)], [["Last"], Id]]));
-      await Driver.Commit(Writes);
+      const Kind = /^Chats\/General\//.test(Place.Messages) ? "Hall" : /^Chats\//.test(Place.Messages) ? "Send" : "Post";
+      await Do(Kind, Place.Messages + "/" + Id, Writes);
       return Id;
     };
 
     const Snap = async function (Chat, Image, Caption) {
       const Id = Driver.NewId();
       const Door = "Chats/" + Chat + "/Sups/" + Id;
-      await Driver.Commit([Put(Door, Shape.Sup(Me, Image, Caption)), Put(Door + "/Body/Image", { Image: Image })]);
+      await Do("Sup", Door, [Put(Door, Shape.Sup(Me, Image, Caption)), Put(Door + "/Body/Image", { Image: Image })]);
       return Id;
     };
 
@@ -87,7 +178,7 @@ const Cloud = (function () {
       if (!Sheet || Sheet.Data.Author === Me || Sheet.Data.Opened.indexOf(Me) !== -1) return null;
       const Body = await Driver.Get(Door + "/Body/Image");
       if (!Body) return null;
-      await Driver.Commit([Change(Door, [[["Opened"], Shape.Union([Me])]])]);
+      await Do("Touch", Door, [Change(Door, [[["Opened"], Shape.Union([Me])]])]);
       try {
         await Driver.Commit([Drop(Door + "/Body/Image"), Drop(Door)]);
       } catch (Problem) {
@@ -103,11 +194,11 @@ const Cloud = (function () {
 
     const Edit = function (Path, Text, Limit) {
       Shape.Vet(Text, Where(Path));
-      return Driver.Commit([Change(Path, Pairs(Shape.Edit(Text, Limit)))]);
+      return Do(Touchy(Path), Path, [Change(Path, Pairs(Shape.Edit(Text, Limit)))]);
     };
 
     const Erase = function (Path) {
-      return Driver.Commit([Change(Path, Pairs(Shape.Erase()))]);
+      return Do(Touchy(Path), Path, [Change(Path, Pairs(Shape.Erase()))]);
     };
 
     const React = async function (Path, Emoji) {
@@ -115,7 +206,7 @@ const Cloud = (function () {
       const Found = await Driver.Get(Path);
       const List = ((Found && Found.Data.Reactions) || {})[Key] || [];
       const Adding = List.indexOf(Me) === -1;
-      await Driver.Commit([Change(Path, [[["Reactions", Key], Adding ? Shape.Union([Me]) : Shape.Remove([Me])], [["Touched"], Key]])]);
+      await Do(Touchy(Path), Path, [Change(Path, [[["Reactions", Key], Adding ? Shape.Union([Me]) : Shape.Remove([Me])], [["Touched"], Key]])]);
       return Adding;
     };
 
@@ -128,7 +219,7 @@ const Cloud = (function () {
     };
 
     const Read = function (Chat) {
-      return Driver.Commit([Put("Chats/" + Chat + "/Reads/" + Me, { At: Shape.Now })]);
+      return Do("Read", "Chats/" + Chat + "/Reads/" + Me, [Put("Chats/" + Chat + "/Reads/" + Me, { At: Shape.Now })]);
     };
 
     const Reads = function (Chat, Callback, Failed) {
@@ -136,7 +227,7 @@ const Cloud = (function () {
     };
 
     const Register = function (Handle, Name, Bio) {
-      return Driver.Commit([Put("Users/" + Me, Shape.Profile(Handle, Name, Bio, null)), Put("Handles/" + Handle, { Uid: Me })]);
+      return Do("Profile", "Users/" + Me, [Put("Users/" + Me, Shape.Profile(Handle, Name, Bio, null)), Put("Handles/" + Handle, { Uid: Me })]);
     };
 
     const Rehandle = async function (Handle) {
@@ -144,15 +235,16 @@ const Cloud = (function () {
       Shape.Vet(Handle, "Name");
       const Mine = await Driver.Get("Users/" + Me);
       if (Mine.Data.Handle === Handle) return;
-      await Driver.Commit([Change("Users/" + Me, [[["Handle"], Handle]]), Put("Handles/" + Handle, { Uid: Me }), Drop("Handles/" + Mine.Data.Handle)]);
+      await Do("Profile", "Users/" + Me, [Change("Users/" + Me, [[["Handle"], Handle]]), Put("Handles/" + Handle, { Uid: Me }), Drop("Handles/" + Mine.Data.Handle)]);
     };
 
     const Reprofile = function (Name, Bio, Avatar) {
       Shape.Profile("placeholder", Name, Bio, Avatar);
-      return Driver.Commit([Change("Users/" + Me, [[["Name"], Name], [["Bio"], Bio || ""], [["Avatar"], Avatar || null]])]);
+      return Do("Profile", "Users/" + Me, [Change("Users/" + Me, [[["Name"], Name], [["Bio"], Bio || ""], [["Avatar"], Avatar || null]])]);
     };
 
     const Find = async function (Handle) {
+      if (typeof Handle !== "string" || !Limits.Handle.test(Handle)) return null;
       const Found = await Driver.Get("Handles/" + Handle);
       return Found ? Found.Data.Uid : null;
     };
@@ -163,11 +255,11 @@ const Cloud = (function () {
     };
 
     const Block = function (Other) {
-      return Driver.Commit([Put("Users/" + Me + "/Blocks/" + Other, { At: Shape.Now })]);
+      return Do("Social", "Users/" + Me + "/Blocks/" + Other, [Put("Users/" + Me + "/Blocks/" + Other, { At: Shape.Now })]);
     };
 
     const Unblock = function (Other) {
-      return Driver.Commit([Drop("Users/" + Me + "/Blocks/" + Other)]);
+      return Do("Social", "Users/" + Me + "/Blocks/" + Other, [Drop("Users/" + Me + "/Blocks/" + Other)]);
     };
 
     const Contacts = function () {
@@ -176,7 +268,7 @@ const Cloud = (function () {
 
     const Befriend = function (Other) {
       if (Other === Me) throw new Error("That is you");
-      return Driver.Commit([Put("Users/" + Me + "/Contacts/" + Other, { Nick: "", Note: "", At: Shape.Now })]);
+      return Do("Social", "Users/" + Me + "/Contacts/" + Other, [Put("Users/" + Me + "/Contacts/" + Other, { Nick: "", Note: "", At: Shape.Now })]);
     };
 
     const Relabel = function (Other, Nick, Note) {
@@ -184,15 +276,15 @@ const Cloud = (function () {
       const About = String(Note || "");
       if (Name.length > 40) throw new Error("Nickname is too long");
       if (About.length > 300) throw new Error("Note is too long");
-      return Driver.Commit([Change("Users/" + Me + "/Contacts/" + Other, [[["Nick"], Name], [["Note"], About]])]);
+      return Do("Social", "Users/" + Me + "/Contacts/" + Other, [Change("Users/" + Me + "/Contacts/" + Other, [[["Nick"], Name], [["Note"], About]])]);
     };
 
     const Unfriend = function (Other) {
-      return Driver.Commit([Drop("Users/" + Me + "/Contacts/" + Other)]);
+      return Do("Social", "Users/" + Me + "/Contacts/" + Other, [Drop("Users/" + Me + "/Contacts/" + Other)]);
     };
 
     const Beat = function () {
-      return Driver.Commit([Put("Presence/" + Me, { At: Shape.Now })]);
+      return Do("Beat", "Presence/" + Me, [Put("Presence/" + Me, { At: Shape.Now })]);
     };
 
     const Presence = async function (Uid) {
@@ -216,13 +308,13 @@ const Cloud = (function () {
       } catch (Problem) {
         if (Problem.Code !== "Denied") throw Problem;
       }
-      if (!Found) await Driver.Commit([Put("Chats/" + Id, Shape.Direct(Me, Other, Driver.NewId()))]);
+      if (!Found) await Do("Chat", "Chats/" + Id, [Put("Chats/" + Id, Shape.Direct(Me, Other, Driver.NewId()))]);
       return Id;
     };
 
     const Group = async function (Name, Others) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Chats/" + Id, Shape.Group(Me, Name, Others, Driver.NewId()))]);
+      await Do("Chat", "Chats/" + Id, [Put("Chats/" + Id, Shape.Group(Me, Name, Others, Driver.NewId()))]);
       return Id;
     };
 
@@ -246,7 +338,7 @@ const Cloud = (function () {
 
     const Rename = function (Chat, Name) {
       Shape.Group(Me, Name, []);
-      return Driver.Commit([Change("Chats/" + Chat, [[["Name"], Name]])]);
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Name"], Name]])]);
     };
 
     const Restyle = function (Chat, Emoji) {
@@ -254,7 +346,7 @@ const Cloud = (function () {
       if (!Glyph || Glyph.length > 16) throw new Error("Pick one emoji");
       return Driver.Get("Chats/" + Chat).then(function (Found) {
         const Old = Found ? Found.Data.Emoji : null;
-        return Driver.Commit([Change("Chats/" + Chat, [[["Emoji"], Glyph]])]).then(function () {
+        return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Emoji"], Glyph]])]).then(function () {
           if (Shape.Photo(Old)) return Forget(Old).catch(function () {});
         });
       });
@@ -268,25 +360,25 @@ const Cloud = (function () {
       Type = (await Screen(Bytes, Hash)).Type;
       const Old = Found.Data.Emoji;
       const Id = await Upload("Picture", Type || "image/jpeg", Bytes, "Chat/" + Chat);
-      await Driver.Commit([Change("Chats/" + Chat, [[["Emoji"], Id]])]);
+      await Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Emoji"], Id]])]);
       if (Shape.Photo(Old)) await Forget(Old).catch(function () {});
       return Id;
     };
 
     const Invite = function (Chat, Users) {
-      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Union(Users)]])]);
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Members"], Shape.Union(Users)]])]);
     };
 
     const Exclude = function (Chat, User) {
-      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Remove([User])], [["Live"], null]])]);
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Members"], Shape.Remove([User])], [["Live"], null]])]);
     };
 
     const Hand = function (Chat, User) {
-      return Driver.Commit([Change("Chats/" + Chat, [[["Owner"], User]])]);
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Owner"], User]])]);
     };
 
     const Leave = function (Chat) {
-      return Driver.Commit([Change("Chats/" + Chat, [[["Members"], Shape.Remove([Me])], [["Live"], null]])]);
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Members"], Shape.Remove([Me])], [["Live"], null]])]);
     };
 
     const Room = async function (Chat) {
@@ -307,13 +399,14 @@ const Cloud = (function () {
 
     const Found = async function (Name, Public, About) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Servers/" + Id, Shape.Server(Me, Name, Public, About, null)), Put("Servers/" + Id + "/Members/" + Me, Shape.Member("Owner")), Put("Users/" + Me + "/Joined/" + Id, { At: Shape.Now })]);
-      await Driver.Commit([Put("Servers/" + Id + "/Channels/" + Driver.NewId(), Shape.Channel("general", "Text", "", 0))]);
+      await Do("Post", "Servers/" + Id, [Put("Servers/" + Id, Shape.Server(Me, Name, Public, About, null)), Put("Servers/" + Id + "/Members/" + Me, Shape.Member("Owner")), Put("Users/" + Me + "/Joined/" + Id, { At: Shape.Now })]);
+      const Lane = Driver.NewId();
+      await Do("Post", "Servers/" + Id + "/Channels/" + Lane, [Put("Servers/" + Id + "/Channels/" + Lane, Shape.Channel("general", "Text", "", 0))]);
       return Id;
     };
 
     const Join = function (Server, Code) {
-      return Driver.Commit([Put("Servers/" + Server + "/Members/" + Me, Shape.Member("Member", Code)), Put("Users/" + Me + "/Joined/" + Server, { At: Shape.Now })]);
+      return Do("Post", "Servers/" + Server + "/Members/" + Me, [Put("Servers/" + Server + "/Members/" + Me, Shape.Member("Member", Code)), Put("Users/" + Me + "/Joined/" + Server, { At: Shape.Now })]);
     };
 
     const Depart = function (Server) {
@@ -416,7 +509,7 @@ const Cloud = (function () {
       const Seat = await Driver.Get("Servers/" + Server + "/Members/" + User);
       const Writes = [Put("Servers/" + Server + "/Bans/" + User, Shape.Ban(Me, Reason))];
       if (Seat) Writes.push(Drop("Servers/" + Server + "/Members/" + User));
-      return Driver.Commit(Writes);
+      return Do("Post", "Servers/" + Server + "/Bans/" + User, Writes);
     };
 
     const Unban = function (Server, User) {
@@ -425,15 +518,15 @@ const Cloud = (function () {
 
     const Rank = function (Server, User, Rank) {
       if (!Shape.Level(Rank) || Rank === "Owner") throw Shape.Fault("Rank is Admin, Mod or Member");
-      return Driver.Commit([Change("Servers/" + Server + "/Members/" + User, [[["Rank"], Rank]])]);
+      return Do("Post", "Servers/" + Server + "/Members/" + User, [Change("Servers/" + Server + "/Members/" + User, [[["Rank"], Rank]])]);
     };
 
     const Nick = function (Server, Nick) {
-      return Driver.Commit([Change("Servers/" + Server + "/Members/" + Me, [[["Nick"], Nick || null]])]);
+      return Do("Post", "Servers/" + Server + "/Members/" + Me, [Change("Servers/" + Server + "/Members/" + Me, [[["Nick"], Nick || null]])]);
     };
 
     const Transfer = function (Server, User) {
-      return Driver.Commit([
+      return Do("Post", "Servers/" + Server, [
         Change("Servers/" + Server, [[["Owner"], User]]),
         Change("Servers/" + Server + "/Members/" + User, [[["Rank"], "Owner"]]),
         Change("Servers/" + Server + "/Members/" + Me, [[["Rank"], "Admin"]])
@@ -442,7 +535,7 @@ const Cloud = (function () {
 
     const Summon = async function (Server, Days) {
       const Id = Code(10);
-      await Driver.Commit([Put("Invites/" + Id, Shape.Invite(Me, Server, Days || 7))]);
+      await Do("Post", "Invites/" + Id, [Put("Invites/" + Id, Shape.Invite(Me, Server, Days || 7))]);
       return Id;
     };
 
@@ -456,7 +549,7 @@ const Cloud = (function () {
 
     const Open = async function (Server, Name, Kind, Topic, Position) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Servers/" + Server + "/Channels/" + Id, Shape.Channel(Name, Kind, Topic, Position))]);
+      await Do("Post", "Servers/" + Server + "/Channels/" + Id, [Put("Servers/" + Server + "/Channels/" + Id, Shape.Channel(Name, Kind, Topic, Position))]);
       return Id;
     };
 
@@ -478,21 +571,21 @@ const Cloud = (function () {
 
     const Post = async function (Title, Text, Files) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Board/" + Id, Shape.Post(Me, Title, Text, Files))]);
+      await Do("Post", "Board/" + Id, [Put("Board/" + Id, Shape.Post(Me, Title, Text, Files))]);
       return Id;
     };
 
     const Amend = function (Id, Title, Text, Files) {
       Shape.Post(Me, Title, Text, Files);
-      return Driver.Commit([Change("Board/" + Id, [[["Title"], Title], [["Text"], Text], [["Files"], Files || []], [["Edited"], Shape.Now]])]);
+      return Do("Post", "Board/" + Id, [Change("Board/" + Id, [[["Title"], Title], [["Text"], Text], [["Files"], Files || []], [["Edited"], Shape.Now]])]);
     };
 
     const Pin = function (Id, Pinned) {
-      return Driver.Commit([Change("Board/" + Id, [[["Pinned"], Boolean(Pinned)]])]);
+      return Do("Post", "Board/" + Id, [Change("Board/" + Id, [[["Pinned"], Boolean(Pinned)]])]);
     };
 
     const Unpost = function (Id) {
-      return Driver.Commit([Change("Board/" + Id, Pairs(Shape.ErasePost()))]);
+      return Do("Post", "Board/" + Id, [Change("Board/" + Id, Pairs(Shape.ErasePost()))]);
     };
 
     const Board = function (Count) {
@@ -501,25 +594,25 @@ const Cloud = (function () {
 
     const Draft = async function (Title, Subtitle, Body, Tags, Cover, Publish) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Articles/" + Id, Shape.Article(Me, Title, Subtitle, Body, Tags, Cover, Publish))]);
+      await Do("Post", "Articles/" + Id, [Put("Articles/" + Id, Shape.Article(Me, Title, Subtitle, Body, Tags, Cover, Publish))]);
       return Id;
     };
 
     const Revise = function (Id, Title, Subtitle, Body, Tags, Cover) {
       const Clean = Shape.Article(Me, Title, Subtitle, Body, Tags, Cover, false);
-      return Driver.Commit([Change("Articles/" + Id, [[["Title"], Clean.Title], [["Subtitle"], Clean.Subtitle], [["Body"], Clean.Body], [["Tags"], Clean.Tags], [["Cover"], Clean.Cover], [["Edited"], Shape.Now]])]);
+      return Do("Post", "Articles/" + Id, [Change("Articles/" + Id, [[["Title"], Clean.Title], [["Subtitle"], Clean.Subtitle], [["Body"], Clean.Body], [["Tags"], Clean.Tags], [["Cover"], Clean.Cover], [["Edited"], Shape.Now]])]);
     };
 
     const Publish = function (Id) {
-      return Driver.Commit([Change("Articles/" + Id, [[["State"], "Published"], [["Published"], Shape.Now], [["Edited"], Shape.Now]])]);
+      return Do("Post", "Articles/" + Id, [Change("Articles/" + Id, [[["State"], "Published"], [["Published"], Shape.Now], [["Edited"], Shape.Now]])]);
     };
 
     const Unpublish = function (Id) {
-      return Driver.Commit([Change("Articles/" + Id, [[["State"], "Draft"], [["Published"], null], [["Edited"], Shape.Now]])]);
+      return Do("Post", "Articles/" + Id, [Change("Articles/" + Id, [[["State"], "Draft"], [["Published"], null], [["Edited"], Shape.Now]])]);
     };
 
     const Retract = function (Id) {
-      return Driver.Commit([Change("Articles/" + Id, Pairs(Shape.EraseArticle()))]);
+      return Do("Post", "Articles/" + Id, [Change("Articles/" + Id, Pairs(Shape.EraseArticle()))]);
     };
 
     const Feed = function (Count, Tag) {
@@ -534,19 +627,19 @@ const Cloud = (function () {
 
     const Forum = async function (Name, About, Categories, Mods) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Forums/" + Id, Shape.Forum(Name, About, Categories, Mods || []))]);
+      await Do("Post", "Forums/" + Id, [Put("Forums/" + Id, Shape.Forum(Name, About, Categories, Mods || []))]);
       return Id;
     };
 
     const Thread = async function (Forum, Category, Title, Text, Tags) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Forums/" + Forum + "/Threads/" + Id, Shape.Thread(Me, Category, Title, Text, Tags))]);
+      await Do("Post", "Forums/" + Forum + "/Threads/" + Id, [Put("Forums/" + Forum + "/Threads/" + Id, Shape.Thread(Me, Category, Title, Text, Tags))]);
       return Id;
     };
 
     const Rethread = function (Forum, Thread, Title, Text, Tags) {
       const Clean = Shape.Thread(Me, "x", Title, Text, Tags);
-      return Driver.Commit([Change("Forums/" + Forum + "/Threads/" + Thread, [[["Title"], Clean.Title], [["Text"], Clean.Text], [["Tags"], Clean.Tags], [["Edited"], Shape.Now]])]);
+      return Do("Post", "Forums/" + Forum + "/Threads/" + Thread, [Change("Forums/" + Forum + "/Threads/" + Thread, [[["Title"], Clean.Title], [["Text"], Clean.Text], [["Tags"], Clean.Tags], [["Edited"], Shape.Now]])]);
     };
 
     const Moderate = function (Forum, Thread, Changes) {
@@ -554,11 +647,11 @@ const Cloud = (function () {
       if ("Pinned" in Changes) List.push([["Pinned"], Boolean(Changes.Pinned)]);
       if ("Locked" in Changes) List.push([["Locked"], Boolean(Changes.Locked)]);
       if ("Category" in Changes) List.push([["Category"], Changes.Category]);
-      return Driver.Commit([Change("Forums/" + Forum + "/Threads/" + Thread, List)]);
+      return Do("Post", "Forums/" + Forum + "/Threads/" + Thread, [Change("Forums/" + Forum + "/Threads/" + Thread, List)]);
     };
 
     const Unthread = function (Forum, Thread) {
-      return Driver.Commit([Change("Forums/" + Forum + "/Threads/" + Thread, Pairs(Shape.EraseThread()))]);
+      return Do("Post", "Forums/" + Forum + "/Threads/" + Thread, [Change("Forums/" + Forum + "/Threads/" + Thread, Pairs(Shape.EraseThread()))]);
     };
 
     const Threads = function (Forum, Category, Count) {
@@ -569,10 +662,15 @@ const Cloud = (function () {
 
     const Upload = async function (Name, Type, Bytes, Scope) {
       const Id = Driver.NewId();
-      await Driver.Commit([Put("Files/" + Id, Shape.File(Me, Name, Type, Bytes.length, Scope))]);
       const Parts = Shape.Split(Bytes);
-      for (let Index = 0; Index < Parts.length; Index++) {
-        await Driver.Commit([Put("Files/" + Id + "/Chunks/" + Index, Parts[Index])]);
+      await Do("File", "Files/" + Id, [Put("Files/" + Id, Shape.File(Me, Name, Type, Bytes.length, Scope))]);
+      try {
+        for (let Index = 0; Index < Parts.length; Index++) {
+          await Do("Chunk", "Files/" + Id + "/Chunks/" + Index, [Put("Files/" + Id + "/Chunks/" + Index, Parts[Index])]);
+        }
+      } catch (Problem) {
+        await Forget(Id).catch(function () {});
+        throw Problem;
       }
       return Id;
     };
@@ -582,7 +680,9 @@ const Cloud = (function () {
       if (!Sheet) return null;
       const Parts = [];
       for (let Index = 0; Index < Sheet.Data.Chunks; Index++) {
-        Parts.push((await Driver.Get("Files/" + Id + "/Chunks/" + Index)).Data);
+        const Chunk = await Driver.Get("Files/" + Id + "/Chunks/" + Index);
+        if (!Chunk) throw Shape.Fault("This file is incomplete");
+        Parts.push(Chunk.Data);
       }
       return { Name: Sheet.Data.Name, Type: Sheet.Data.Type, Bytes: Shape.Join(Parts, Sheet.Data.Size) };
     };
@@ -613,7 +713,7 @@ const Cloud = (function () {
       const Mine = await Driver.Get("Users/" + Me);
       const Old = Mine ? Mine.Data.Avatar : null;
       const Id = await Upload("Picture", Type || "image/jpeg", Bytes, "Public");
-      await Driver.Commit([Change("Users/" + Me, [[["Avatar"], Id]])]);
+      await Do("Profile", "Users/" + Me, [Change("Users/" + Me, [[["Avatar"], Id]])]);
       if (Shape.Photo(Old)) await Forget(Old).catch(function () {});
       return Id;
     };
@@ -621,12 +721,13 @@ const Cloud = (function () {
     const Unpicture = async function (Glyph) {
       const Mine = await Driver.Get("Users/" + Me);
       const Old = Mine ? Mine.Data.Avatar : null;
-      await Driver.Commit([Change("Users/" + Me, [[["Avatar"], Glyph || null]])]);
+      await Do("Profile", "Users/" + Me, [Change("Users/" + Me, [[["Avatar"], Glyph || null]])]);
       if (Shape.Photo(Old)) await Forget(Old).catch(function () {});
     };
 
     const Forget = async function (Id) {
       const Sheet = await Driver.Get("Files/" + Id);
+      if (!Sheet) return;
       const Writes = [];
       for (let Index = 0; Index < Sheet.Data.Chunks; Index++) Writes.push(Drop("Files/" + Id + "/Chunks/" + Index));
       Writes.push(Drop("Files/" + Id));
@@ -635,6 +736,7 @@ const Cloud = (function () {
 
     return {
       Me: Me,
+      Do: Do,
       Places: Places,
       Send: Send,
       Edit: Edit,

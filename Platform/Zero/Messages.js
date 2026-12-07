@@ -176,10 +176,17 @@ const Messages = (function () {
     const Reload = function () {
       return Ctx.Cloud.Inbox().then(function (Found) {
         State.Rows = Found;
-        State.Last = {};
         Draw();
         if (!Found.length && !State.Id) Dom.Clear(Holder);
       }).catch(function (Problem) { Parts.Say(Ctx, Problem); });
+    };
+
+    const Raise = function (Id) {
+      const Row = State.Rows.find(function (Each) { return Each.Id === Id; });
+      if (!Row) return;
+      Row.Data = Object.assign({}, Row.Data, { Updated: Date.now(), Last: Row.Data.Last || "Sent" });
+      State.Rows = [Row].concat(State.Rows.filter(function (Each) { return Each !== Row; }));
+      Draw();
     };
 
     const Halt = function () {
@@ -392,7 +399,7 @@ const Messages = (function () {
           Parts.Try(Ctx, function () { return navigator.clipboard.writeText(Row.Data.Text); }, function () { Ctx.Say("Copied"); });
         } }));
         if (Mine(Row) && Date.now() - Row.Data.At < Windows.Edit) Items.push(H("button", { Class: "Item2", Type: "button", Text: "Edit", Click: function () { Shut(); Begin(Row); } }));
-        if ((Mine(Row) && Date.now() - Row.Data.At < Windows.Erase) || Boss) Items.push(H("button", { Class: "Item2 Hot2", Type: "button", Text: "Delete For Everyone", Click: function () { Shut(); Parts.Try(Ctx, function () { return Ctx.Cloud.Erase(Path); }, Refresh); } }));
+        if ((Mine(Row) && Date.now() - Row.Data.At < Windows.Erase) || Boss) Items.push(H("button", { Class: "Item2 Hot2", Type: "button", Text: "Delete For Everyone", Click: function () { Shut(); Parts.Try(Ctx, function () { return Ctx.Cloud.Erase(Path); }); } }));
         Items.push(H("button", { Class: "Item2", Type: "button", Text: "Delete For Me", Click: function () { Shut(); Hide(Ctx, State2.Hidden, Path); Show(); } }));
         return Items;
       };
@@ -456,11 +463,11 @@ const Messages = (function () {
           const Keys = Object.keys(Seen2).filter(function (Key) { return Seen2[Key].length; }).sort(function (A, B) { return Seen2[B].length - Seen2[A].length; });
           const Chips = Keys.length ? H("div", { Class: "Chips2" }, Keys.map(function (Key) {
             const Mine2 = Seen2[Key].indexOf(Ctx.Me) !== -1;
-            return H("button", { Class: "Chip2" + (Mine2 ? " On" : ""), Type: "button", Text: Key + " " + Seen2[Key].length, Click: function () { Parts.Try(Ctx, function () { return Ctx.Cloud.React(Path, Key); }, Refresh); } });
+            return H("button", { Class: "Chip2" + (Mine2 ? " On" : ""), Type: "button", Text: Key + " " + Seen2[Key].length, Click: function () { Parts.Try(Ctx, function () { return Ctx.Cloud.React(Path, Key); }); } });
           })) : null;
           const Pop = H("div", { Class: State2.Open === Row.Id ? "Fold Pop" : "Fold Pop Shut" }, H("div", { Class: "Inner Emojis" }, Emojis.map(function (Emoji) {
             const On = Seen2[Emoji] && Seen2[Emoji].indexOf(Ctx.Me) !== -1;
-            return H("button", { Class: "Emoji" + (On ? " On" : ""), Type: "button", Text: Emoji, Click: function () { Shut(); Parts.Try(Ctx, function () { return Ctx.Cloud.React(Path, Emoji); }, Refresh); } });
+            return H("button", { Class: "Emoji" + (On ? " On" : ""), Type: "button", Text: Emoji, Click: function () { Shut(); Parts.Try(Ctx, function () { return Ctx.Cloud.React(Path, Emoji); }); } });
           })));
           const Fold3 = H("div", { Class: State2.Menu === Row.Id ? "Fold Menu3" : "Fold Menu3 Shut" }, H("div", { Class: "Inner" }, Data2.Pending ? [] : Menu(Row, Path)));
           const Tools3 = Data2.Pending ? null : H("div", { Class: "Acts" },
@@ -493,10 +500,6 @@ const Messages = (function () {
           Bottom();
           setTimeout(Bottom, 0);
         }
-      };
-
-      const Refresh = function () {
-        return Ctx.Cloud.Messages(Place, State2.Count).then(function (Found) { State2.Rows = Found; Show(); });
       };
 
       const Watch = function () {
@@ -537,7 +540,7 @@ const Messages = (function () {
         Clear();
         if (State2.Edit) {
           const Path = Place.Messages + "/" + State2.Edit;
-          return Parts.Try(Ctx, function () { return Ctx.Cloud.Edit(Path, Text, Place.Limit); }, function () { Quit(); Box.value = ""; Grow(); return Refresh(); });
+          return Parts.Try(Ctx, function () { return Ctx.Cloud.Edit(Path, Text, Place.Limit); }, function () { Quit(); Box.value = ""; Grow(); });
         }
         const Ghost = { Id: "Wait" + Date.now(), Data: { Author: Ctx.Me, Text: Text, Files: [], Reply: State2.Reply, At: Date.now(), Pending: true, Reactions: {} } };
         if (!Files) {
@@ -562,11 +565,9 @@ const Messages = (function () {
           Send.className = "Send Sent";
           setTimeout(function () { Send.className = "Send"; }, 1500);
           Seen.Mark(Id);
-          return Refresh().then(function () {
-            State2.Pending = State2.Pending.filter(function (Row) { return Row !== Ghost; });
-            Show();
-            return Reload();
-          });
+          if (State2.Rows.some(function (Row) { return Row.Id === Real; })) State2.Pending = State2.Pending.filter(function (Row) { return Row !== Ghost; });
+          Show();
+          Raise(Id);
         }).then(function (Result) {
           if (Result === undefined) {
             State2.Pending = State2.Pending.filter(function (Row) { return Row !== Ghost; });
@@ -624,6 +625,7 @@ const Messages = (function () {
       Ctx.Route = ["Chat", Id];
       Draw();
       Ctx.Cloud.Conversation(Id).then(function (Found) {
+        if (State.Id !== Id) return;
         if (!Found) {
           Dom.Fill(Holder, Empty("Chat Not Found"));
           return;

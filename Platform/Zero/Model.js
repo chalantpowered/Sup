@@ -14,6 +14,22 @@ const Model = (function () {
     return { Sentinel: "Increment", Amount: Amount };
   };
 
+  const Rates = {
+    Send: [200, 40, 3000],
+    Hall: [1500, 10, 400],
+    Touch: [200, 60, 3000],
+    Read: [1000, 30, 3000],
+    Chat: [1000, 10, 100],
+    Manage: [500, 20, 300],
+    Sup: [300, 30, 300],
+    Beat: [20000, 3, 1500],
+    Profile: [1000, 10, 100],
+    Social: [300, 30, 500],
+    File: [1000, 10, 100],
+    Chunk: [0, 40, 160],
+    Post: [300, 40, 600]
+  };
+
   const Limits = {
     Handle: /^[a-z0-9_]{3,20}$/,
     Channel: /^[a-z0-9-]{1,40}$/,
@@ -277,6 +293,7 @@ const Model = (function () {
     Remove: Remove,
     Increment: Increment,
     Limits: Limits,
+    Rates: Rates,
     Ranks: Ranks,
     Level: Level,
     Fault: Fault,

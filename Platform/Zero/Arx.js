@@ -33,6 +33,7 @@ const Arx = (function () {
     let Online = false;
     let Holds = 0;
     let Timer = null;
+    let Closed = false;
 
     const Rest = function () {
       if (Timer !== null) Clock.Cancel(Timer);
@@ -47,7 +48,7 @@ const Arx = (function () {
     };
 
     const Wake = function () {
-      if (!Driver) return;
+      if (!Driver || Closed) return;
       if (!Online) {
         Online = true;
         Driver.Online();
@@ -56,6 +57,7 @@ const Arx = (function () {
     };
 
     const Lane = async function () {
+      if (Closed) throw Fail("Closed", "Live lane is closed");
       if (!Pending) Pending = Promise.resolve(Options.Connect()).then(function (Made) {
         Driver = Made;
         Online = true;
@@ -66,6 +68,7 @@ const Arx = (function () {
         throw Error;
       });
       await Pending;
+      if (Closed) throw Fail("Closed", "Live lane is closed");
       Wake();
       return Driver;
     };
@@ -140,7 +143,18 @@ const Arx = (function () {
       return { Key: Room, Me: Me, Send: Send, On: On, Leave: Leave };
     };
 
+    const Close = function () {
+      if (Closed) return;
+      Closed = true;
+      Holds = 0;
+      if (Timer !== null) Clock.Cancel(Timer);
+      Timer = null;
+      if (Driver && Online) Driver.Offline();
+      Online = false;
+    };
+
     return {
+      Close: Close,
       Join: Join,
       Wake: Wake,
       Hold: Hold,

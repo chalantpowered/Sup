@@ -190,23 +190,34 @@ const Sups = (function () {
     };
 
     const Stop = function () {
+      State.Ask = (State.Ask || 0) + 1;
       if (State.Session && State.Session.Stop) State.Session.Stop();
       State.Session = null;
     };
 
     const Start = async function () {
+      Stop();
+      const Ask = State.Ask;
       try {
-        State.Session = await Tools.Open(State.Facing);
-        Dom.Fill(Screen, State.Session.Video);
+        const Session = await Tools.Open(State.Facing);
+        if (Ask !== State.Ask || State.Gone) {
+          if (Session && Session.Stop) Session.Stop();
+          return;
+        }
+        State.Session = Session;
+        Dom.Fill(Screen, Session.Video);
         Mode("Aim");
       } catch (Problem) {
-        Mode("Dark");
+        if (Ask === State.Ask && !State.Gone) Mode("Dark");
       }
     };
 
     const Again = H("button", { Class: "Pill Hot", Type: "button", Text: "Allow Camera", Click: Start });
     Dom.Fill(Notice, H("div", { Class: "Words", Text: "Camera Access Is Needed" }), H("div", { Class: "Small", Text: "Allow the camera to take a Sup" }), Again);
-    Ctx.Stops.push(Stop);
+    Ctx.Stops.push(function () {
+      State.Gone = true;
+      Stop();
+    });
 
     const Count = function () {
       return Object.keys(State.Chosen).filter(function (Id) { return State.Chosen[Id]; });
@@ -385,7 +396,7 @@ const Sups = (function () {
         State.Chosen = {};
         Array.prototype.forEach.call(Dests.children || [], function (Dest) { if (Dest.className) Dest.className = "Dest"; });
         Check();
-        Dom.Fill(Screen, State.Session.Video);
+        if (State.Session) Dom.Fill(Screen, State.Session.Video);
         Mode("Aim Thanks");
         setTimeout(function () { if (Stage.className === "Stage Aim Thanks") Mode("Aim"); }, 1400);
       } catch (Problem) {

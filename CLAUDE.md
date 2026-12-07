@@ -339,3 +339,46 @@ ARX is Sup's live lane: anything stale within a second (typing, keystrokes, call
 - Tests: room keys in `Platform/SDK/Cloud.js`, the `Web.js` codes in `Platform/SDK/Web.js`. The live lane itself is tested in ARX.
 - Not covered: the live lane in the app (no screen uses it yet; the typing indicator is next).
 
+## Rate limits
+
+Every write that matters is rate limited on the server, in `Firestore.rules`, so a modified client or a script writing to Firestore directly is held to the same limits. Spark has no Cloud Functions, so the rules are the only place this can live.
+
+- Each user has one document per kind at `Users/{uid}/Rates/{Kind}`: `{ At, Minute, Minutes, Day, Days, For }`. Every limited write must update it in the same commit, with `At` the server time and `For` the path of the one document it pays for (`Paced(Kind, Path)` in the rules). One bump pays for one document, so batching does not get around it.
+- The rules check every step of the rate document (`Rated`): at least the gap since the last one, the minute and day counters go up by exactly one and stay under their caps, and a window resets only once it has really passed (60 s, 24 h). It cannot be deleted, and only its owner reads it.
+- The table is `Model.Rates` and `Rates()` in the rules, the same numbers (a test keeps them equal): `[gap ms, per minute, per day]`.
+
+| Kind | Gap | Minute | Day | Covers |
+| --- | --- | --- | --- | --- |
+| Send | 200 ms | 40 | 3000 | DM and GC messages |
+| Hall | 1.5 s | 10 | 400 | Sup General messages |
+| Touch | 200 ms | 60 | 3000 | edits, deletes and reactions in chats, opening a Sup |
+| Read | 1 s | 30 | 3000 | read receipts |
+| Chat | 1 s | 10 | 100 | new DMs and GCs |
+| Manage | 500 ms | 20 | 300 | rename, emoji, photo, add, remove, hand over, leave |
+| Sup | 300 ms | 30 | 300 | sending a Sup |
+| Beat | 20 s | 3 | 1500 | presence |
+| Profile | 1 s | 10 | 100 | sign up, name, bio, picture, handle |
+| Social | 300 ms | 30 | 500 | contacts and blocks |
+| File | 1 s | 10 | 100 | uploads |
+| Chunk | 0 | 40 | 160 | upload chunks (512 KB each, so about 80 MB a day) |
+| Post | 300 ms | 40 | 600 | servers, board, stacks, forums |
+
+- Not limited: deletes that free space (files, Sups, servers, invites), arming a chat's room key, the Terms record, Sup General's creation, and admin bans.
+- The client (`Do(Kind, Path, Writes)` in `Cloud.js`, also exposed for tools and tests) learns its rate document once per kind per session, waits out the gap itself, queues writes of one kind, and guesses window resets from its own clock with a margin. If a guess is refused it reads the document again and retries once counting up only, which is always allowed under the cap. Over a cap it throws `Code: "Slow"` with "Slow Down. Try Again In A Moment." without sending anything.
+- Each limited write costs one extra write (the rate document), and a refused rule check still costs nothing.
+- Tests: `Platform/SDK/Rates.js` (the table matches, and no create or update rule outside the exempt list skips pacing) and the rate cases in `Platform/SDK/Cloud.js`. The Cloud tests take a few minutes because the client waits out the gaps.
+- These rules need a deploy, together with the new release: older clients do not send rate documents, so every write from them is refused once the rules are live.
+
+## Fixed in the bug pass
+
+- `Web.js` gives SDK refusals the codes `Cloud.js` checks (`Denied`, `Missing`, `Failed`); new DMs and viewing a GC's Sup failed in the browser without it.
+- Messages no longer re-fetches the newest 50 messages and every chat's preview after each send, edit, delete or reaction (the live listener already has them); the inbox reorders locally. This was over 100 reads per message.
+- `Rest.js` `Watch` polls (every 150 ms, or `Poll`) and calls back on changes, like the SDK's live listener, so tests exercise the same path as the browser.
+- Opening chat A then quickly chat B no longer shows A's thread under B.
+- Signing out or switching accounts while an earlier sign in is still loading no longer shows the earlier account's screens (`Turn` in `App.js`); signing out closes the live lane (`Arx.Close`); the back trail keeps the last 50 screens.
+- The camera no longer stays on when you leave Camera while the permission prompt is open, or flip twice quickly.
+- Changing a handle must free the old one (rules), so handles cannot be hoarded; `Cloud.Find` returns null for anything that is not a valid handle; Sup captions pass `Decent`.
+- A failed upload deletes its partial file; downloading an incomplete file says so; downloads release their object URL.
+
+Known and not fixed: anyone can add anyone (including someone who blocked them) to a GC, because rules cannot loop over the member list; the person added can leave. The rules cannot check a picture's content, see Block list.
+

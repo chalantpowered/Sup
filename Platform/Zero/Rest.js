@@ -152,9 +152,29 @@ const Rest = (function () {
       });
     };
 
-    const Watch = function (Collection, Shape, Callback) {
-      Query(Collection, Shape).then(Callback);
-      return function () {};
+    const Watch = function (Collection, Shape, Callback, Failed) {
+      let Last = null;
+      let Stopped = false;
+      let Timer = null;
+      const Look = function () {
+        Query(Collection, Shape).then(function (Rows) {
+          if (Stopped) return;
+          const Seen = JSON.stringify(Rows);
+          if (Seen !== Last) {
+            Last = Seen;
+            Callback(Rows);
+          }
+          Timer = setTimeout(Look, Options.Poll || 150);
+          if (Timer && Timer.unref) Timer.unref();
+        }, function (Problem) {
+          if (!Stopped && Failed) Failed(Problem);
+        });
+      };
+      Look();
+      return function () {
+        Stopped = true;
+        if (Timer) clearTimeout(Timer);
+      };
     };
 
     const NewId = function () {

@@ -65,6 +65,7 @@ const Parts = (function () {
           document.body.appendChild(Link);
           Link.click();
           document.body.removeChild(Link);
+          setTimeout(function () { URL.revokeObjectURL(Url); }, 60000);
         });
       });
       Row.appendChild(Button);
