@@ -15,6 +15,7 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
   - `Errors.js` error codes: which code, the detail text, the on-device log
   - `Backend.js` manifest, signature check, resumable download, checksum, offline store
   - `Frontend.js` orchestration only: the cover's words and skin, the timeline, the handoff
+  - `Deploy.js` publishes the Firestore rules, the Realtime Database rules and the indexes with a service account (the `Deploy` workflow)
   - `Publish.js` writes and signs `Latest.json`, and a copy beside the release as `Signed.json`
   - `Bundle.js` inlines the scripts and images into one portable file, and embeds the signed build the Launcher ships with (the `Shipped` version). It refuses to build if that build does not match its signed manifest
   - `Model.js` Sup's data shapes, limits and ids (pure, shared by app and tests)
@@ -84,7 +85,7 @@ Phone layout (not yet released; it ships in the next build): two breakpoints in 
 
 ## Deploying the rules
 
-The `Deploy` workflow (`.github/workflows/Deploy.yml`, run by hand from the Actions tab: Deploy, Run workflow, project id, default `unifiswitcheri`) runs `firebase deploy --only firestore,database` with a service account from the repo secret `FIREBASE` (the JSON from Firebase console, Project settings, Service accounts, Generate new private key). The key file exists only for the job. It never deletes indexes that are missing from `Indexes.json`. Every client from 26.12.3 on needs these rules: the older rules refuse its rate documents, so every write fails with You Can't Do That. Older clients stop writing once they are deployed.
+The `Deploy` workflow (`.github/workflows/Deploy.yml`, run by hand from the Actions tab: Deploy, Run workflow, project id, default `unifiswitcheri`) runs `Platform/Zero/Deploy.js` with a service account from the repo secret `FIREBASE` (the JSON from Firebase console, Project settings, Service accounts, Generate new private key). `Deploy.js` uses `firebase-admin` (installed only in the job) to release `Firestore.rules` and set `Live.json` on the default Realtime Database, then creates each index in `Indexes.json` through the Firestore REST API (one already there is fine). It does not use the Firebase CLI, because the console's Admin SDK service account may not read Service Usage, which the CLI checks first. The key file exists only for the job. It never deletes indexes. Every client from 26.12.3 on needs these rules: the older rules refuse its rate documents, so every write fails with You Can't Do That. Older clients stop writing once they are deployed.
 
 ## Web build (Vercel)
 

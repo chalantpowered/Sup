@@ -31,7 +31,9 @@ jobs:
           printf '%s' "$FIREBASE" > "$RUNNER_TEMP/Firebase.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/Firebase.json" >> "$GITHUB_ENV"
       - name: Deploy
-        run: npx -y firebase-tools@14 deploy --only firestore,database --project "${{ inputs.Project }}" --config Firebase.json --non-interactive
+        run: |
+          npm install --no-save --no-package-lock --silent firebase-admin@13
+          node Platform/Zero/Deploy.js "${{ inputs.Project }}"
       - name: Clean
         if: always()
         run: rm -f "$RUNNER_TEMP/Firebase.json"
