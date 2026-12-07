@@ -730,7 +730,10 @@ const Rate = function (Uid, Kind, Data) {
 };
 
 const Bump = function (Uid, Kind, For, Fields) {
-  return Change("Users/" + Uid + "/Rates/" + Kind, [[["At"], Model.Now], [["For"], For], [["Minutes"], Model.Increment(1)], [["Days"], Model.Increment(1)]].concat(Fields || []));
+  const Extra = Fields || [];
+  const Named = Extra.map(function (Pair) { return Pair[0][0]; });
+  const Base = [[["At"], Model.Now], [["For"], For], [["Minutes"], Model.Increment(1)], [["Days"], Model.Increment(1)]].filter(function (Pair) { return Named.indexOf(Pair[0][0]) === -1; });
+  return Change("Users/" + Uid + "/Rates/" + Kind, Base.concat(Extra));
 };
 
 Test("rate limits: every write is paced, the rate document only moves forward, and one bump pays for one document", async function () {
