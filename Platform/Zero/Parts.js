@@ -51,49 +51,194 @@ const Parts = (function () {
     return Row;
   };
 
-  const Files = function (Ctx, Ids) {
+  const Size = function (Bytes) {
+    if (Bytes < 1024) return Bytes + " B";
+    if (Bytes < 1048576) return Math.round(Bytes / 1024) + " KB";
+    return (Bytes / 1048576).toFixed(1) + " MB";
+  };
+
+  const Shown = /^image\/(jpeg|png|gif|webp)$/;
+
+  const Save = function (Url, Name) {
+    const Link = H("a", { Href: Url, Download: Name || "File" });
+    document.body.appendChild(Link);
+    Link.click();
+    document.body.removeChild(Link);
+  };
+
+  const Fetch = function (Ctx, Id) {
+    return Ctx.Cloud.Download(Id).then(function (Got) {
+      if (!Got) throw new Error("File Unavailable");
+      return Got;
+    });
+  };
+
+  const Viewer = function () {
+    const Element = H("div", { Class: "Viewer Look2" });
+    const Shut = function () { Element.className = "Viewer Look2"; };
+    const Open = function (Url, Name) {
+      Dom.Fill(Element,
+        H("img", { Class: "Shot", Src: Url, Alt: Name || "Picture" }),
+        H("div", { Class: "Veil" },
+          H("div", { Class: "Row" },
+            H("div", { Class: "Whose Grow" }, H("div", { Class: "Big Words Cut", Text: Name || "Picture" })),
+            H("button", { Class: "Round", Type: "button", AriaLabel: "Save", Html: Icons.Save, Click: function () { Save(Url, Name); } }),
+            H("button", { Class: "Round", Type: "button", AriaLabel: "Close", Html: Icons.Close, Click: Shut }))));
+      Element.className = "Viewer Look2 Open";
+    };
+    Element.addEventListener("click", function (Event) { if (Event.target === Element) Shut(); });
+    Element.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Shut(); });
+    return { Element: Element, Open: Open, Shut: Shut, Showing: function () { return Element.className.indexOf("Open") !== -1; } };
+  };
+
+  let Shared = null;
+
+  const Look = function (Url, Name) {
+    if (!Shared) {
+      Shared = Viewer();
+      document.body.appendChild(Shared.Element);
+    }
+    Shared.Open(Url, Name);
+    return Shared;
+  };
+
+  const Files = function (Ctx, Ids, Show) {
     const Row = H("span", { Class: "Files" });
     (Ids || []).forEach(function (Id) {
-      const Button = H("button", { Text: "file " + Id.slice(0, 6) });
-      Ctx.Cloud.Meta(Id).then(function (Meta) { Button.textContent = Meta ? Meta.Name + " (" + Meta.Size + " B)" : "file unavailable"; });
-      Button.addEventListener("click", function () {
+      const Name = H("span", { Class: "Words Cut", Text: "File" });
+      const Small = H("span", { Class: "Small" });
+      const Card = H("button", { Class: "Doc", Type: "button", AriaLabel: "File" }, H("span", { Class: "Badge5", Html: Icons.File }), H("span", { Class: "Whose Grow" }, Name, Small), H("span", { Class: "Get2", Html: Icons.Save }));
+      const Slot = H("span", { Class: "Slot4" }, Card);
+      Row.appendChild(Slot);
+      let Meta = null;
+      Ctx.Cloud.Meta(Id).then(function (Found) {
+        Meta = Found;
+        if (!Found) {
+          Name.textContent = "File Unavailable";
+          Card.className = "Doc Gone3";
+          return;
+        }
+        Name.textContent = Found.Name;
+        Small.textContent = Size(Found.Size);
+        if (!Shown.test(Found.Type)) return;
+        const Pic = H("button", { Class: "Pic Wait2", Type: "button", AriaLabel: "Picture" });
+        Dom.Fill(Slot, Pic);
+        Snap(Ctx, Id).then(function (Url) {
+          if (!Url) {
+            Pic.className = "Pic Gone3";
+            Pic.textContent = "Picture Unavailable";
+            return;
+          }
+          Dom.Fill(Pic, H("img", { Src: Url, Alt: Found.Name }));
+          Pic.className = "Pic";
+          Pic.addEventListener("click", function () { if (Show) Show(Url, Found.Name); else Save(Url, Found.Name); });
+        });
+      }, function () { Name.textContent = "File Unavailable"; });
+      Card.addEventListener("click", function () {
         Try(Ctx, async function () {
-          const Got = await Ctx.Cloud.Download(Id);
-          if (!Got) throw new Error("File unavailable");
+          const Got = await Fetch(Ctx, Id);
           const Url = URL.createObjectURL(new Blob([Got.Bytes], { type: Got.Type }));
-          const Link = H("a", { Href: Url, Download: Got.Name });
-          document.body.appendChild(Link);
-          Link.click();
-          document.body.removeChild(Link);
+          Save(Url, Got.Name || (Meta && Meta.Name));
           setTimeout(function () { URL.revokeObjectURL(Url); }, 60000);
         });
       });
-      Row.appendChild(Button);
     });
     return Row;
   };
 
+  const Shrink = async function (Bytes, Type) {
+    if (Type !== "image/jpeg" && Type !== "image/png" && Type !== "image/webp") return null;
+    if (typeof createImageBitmap !== "function" || typeof document === "undefined") return null;
+    const Picture = await createImageBitmap(new Blob([Bytes], { type: Type }));
+    const Scale = Math.min(1, Shrink.Most / Math.max(Picture.width, Picture.height));
+    if (Scale === 1 && Bytes.length <= Shrink.Keep) {
+      if (Picture.close) Picture.close();
+      return null;
+    }
+    const Canvas = document.createElement("canvas");
+    Canvas.width = Math.max(1, Math.round(Picture.width * Scale));
+    Canvas.height = Math.max(1, Math.round(Picture.height * Scale));
+    const Pen = Canvas.getContext("2d");
+    Pen.fillStyle = "#fff";
+    Pen.fillRect(0, 0, Canvas.width, Canvas.height);
+    Pen.drawImage(Picture, 0, 0, Canvas.width, Canvas.height);
+    if (Picture.close) Picture.close();
+    const Made = await new Promise(function (Done) { Canvas.toBlob(Done, "image/jpeg", Shrink.Quality); });
+    if (!Made) return null;
+    const Out = new Uint8Array(await Made.arrayBuffer());
+    return Out.length < Bytes.length ? Out : null;
+  };
+  Shrink.Most = 1600;
+  Shrink.Keep = 500000;
+  Shrink.Quality = 0.82;
+
   const Attach = function (Ctx, Scope) {
     const Input = H("input", { Type: "file", Multiple: true });
-    const Take = async function () {
-      const Ids = [];
-      const Chosen = Array.from(Input.files || []);
-      for (const File of Chosen) {
-        const Bytes = new Uint8Array(await File.arrayBuffer());
-        if (/^image\//.test(File.type || "") || Guard.Sniff(Bytes)) {
-          const Hash = typeof createImageBitmap === "function" ? await Guard.Fingerprint(new Blob([Bytes])).catch(function () { return null; }) : null;
-          await Ctx.Cloud.Screen(Bytes, Hash);
-        }
-        Ids.push(await Ctx.Cloud.Upload(File.name, File.type || "application/octet-stream", Bytes, Scope));
-      }
-      return Ids;
+    const Strip = H("div", { Class: "Fold Shut Tray2" }, H("div", { Class: "Inner Chips3" }));
+    const List = [];
+    const Limits = Model.Limits;
+    const Draw = function () {
+      Dom.Fill(Strip.firstChild, List.map(function (File, Index) {
+        return H("span", { Class: "Chip3" },
+          H("span", { Class: "Glyph3", Html: /^image\//.test(File.type || "") ? Icons.Picture : Icons.File }),
+          H("span", { Class: "Words Cut", Text: File.name || "Picture" }),
+          H("span", { Class: "Small", Text: Size(File.size || 0) }),
+          H("button", { Class: "Tiny", Type: "button", AriaLabel: "Remove " + (File.name || "Picture"), Html: Icons.Close, Click: function () { List.splice(Index, 1); Draw(); } }));
+      }));
+      Strip.className = List.length ? "Fold Tray2" : "Fold Shut Tray2";
     };
-    const Clear = function () {
+    const Clean = function () {
       try {
         Input.value = "";
       } catch (Problem) {}
     };
-    return { Element: Input, Take: Take, Clear: Clear };
+    const Add = function (Given) {
+      Array.from(Given || []).forEach(function (File) {
+        if (List.length >= Limits.Files) return Ctx.Say("At Most " + Limits.Files + " Files At Once");
+        if (!File.size) return Ctx.Say("That File Is Empty");
+        if (File.size > Limits.File && !/^image\/(jpeg|png|webp)$/.test(File.type || "")) return Ctx.Say("Files Can Be Up To 4 MB");
+        List.push(File);
+      });
+      Clean();
+      Draw();
+    };
+    Input.addEventListener("change", function () { Add(Input.files); });
+    const Take = async function (Step) {
+      const Ids = [];
+      const Chosen = List.slice();
+      for (let Index = 0; Index < Chosen.length; Index++) {
+        const File = Chosen[Index];
+        if (Step) Step(Index, Chosen.length);
+        let Bytes = new Uint8Array(await File.arrayBuffer());
+        let Name = File.name || "Picture";
+        let Type = File.type || "application/octet-stream";
+        const Real = Guard.Sniff(Bytes);
+        if (Real) {
+          const Small = await Shrink(Bytes, Real).catch(function () { return null; });
+          if (Small) {
+            Bytes = Small;
+            Name = Name.replace(/\.[A-Za-z0-9]{1,5}$/, "") + ".jpg";
+          }
+          const Hash = typeof createImageBitmap === "function" ? await Guard.Fingerprint(new Blob([Bytes])).catch(function () { return null; }) : null;
+          Type = (await Ctx.Cloud.Screen(Bytes, Hash)).Type || Real;
+        } else if (Shown.test(Type)) Type = "application/octet-stream";
+        if (Bytes.length > Limits.File) throw new Error(Name + " Is Over 4 MB");
+        Ids.push(await Ctx.Cloud.Upload(Name, Type, Bytes, Scope));
+      }
+      return Ids;
+    };
+    const Clear = function () {
+      List.length = 0;
+      Clean();
+      Draw();
+    };
+    return { Element: Input, Strip: Strip, Add: Add, Take: Take, Clear: Clear, Count: function () { return List.length; } };
+  };
+
+  const Lane = async function (Ctx, Id, Data) {
+    if (!Ctx.Arx || !Data || Data.Kind === "General") return null;
+    const Key = typeof Data.Live === "string" && /^[A-Za-z0-9]{20}$/.test(Data.Live) ? Data.Live : await Ctx.Cloud.Room(Id);
+    return Ctx.Arx.Join(Key);
   };
 
   const Feed = function (Ctx, Place, Options) {
@@ -178,6 +323,7 @@ const Parts = (function () {
     Root.appendChild(Note);
     Root.appendChild(Box);
     Root.appendChild(File.Element);
+    Root.appendChild(File.Strip);
     Root.appendChild(H("button", { Text: "Send", Click: Send }));
     const Unwatch = Ctx.Cloud.Listen(Place, 50, function (Found) { Rows = Found; Draw(); }, function (Problem) { Say(Ctx, Problem); });
     return { Element: Root, Stop: function () { Stop(); if (Unwatch) Unwatch(); }, Refresh: Refresh, Send: Send, Box: Box };
@@ -308,7 +454,7 @@ const Parts = (function () {
     });
   };
 
-  return { Plain: Plain, Glide: Glide, Hue: Hue, Initials: Initials, Glyphs: Glyphs, Glyph: Glyph, Photo: Photo, Paint: Paint, Snap: Snap, Face: Face, Room: Room, Chooser: Chooser, Say: Say, Try: Try, Who: Who, Reactions: Reactions, Files: Files, Attach: Attach, Feed: Feed, Section: Section, Field: Field };
+  return { Plain: Plain, Glide: Glide, Hue: Hue, Initials: Initials, Glyphs: Glyphs, Glyph: Glyph, Photo: Photo, Paint: Paint, Snap: Snap, Face: Face, Room: Room, Lane: Lane, Chooser: Chooser, Say: Say, Try: Try, Who: Who, Reactions: Reactions, Files: Files, Attach: Attach, Size: Size, Shrink: Shrink, Viewer: Viewer, Look: Look, Save: Save, Feed: Feed, Section: Section, Field: Field };
 })();
 
 if (typeof module !== "undefined") module.exports = Parts;

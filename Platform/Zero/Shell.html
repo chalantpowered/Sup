@@ -430,6 +430,50 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Bub .Files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .Bub .Files button { padding: 6px 10px; border-radius: 7px; background: rgba(0, 0, 0, .28); color: #fff; font-size: 13px; line-height: 18px; }
 .Bub .Files button:hover { background: rgba(0, 0, 0, .4); }
+.Slot4 { display: contents; }
+.Files .Doc { display: flex; align-items: center; gap: 10px; min-width: 200px; max-width: 280px; padding: 8px 12px 8px 8px; border-radius: 12px; background: rgba(0, 0, 0, .28); color: #fff; text-align: left; transition: background var(--Soft), transform var(--Release); }
+.Files .Doc:hover { background: rgba(0, 0, 0, .4); }
+.Files .Doc:active { transform: scale(.98); transition: transform var(--Press); }
+.Doc .Whose { min-width: 0; }
+.Doc .Words { margin: 0; font-size: 13px; line-height: 18px; }
+.Badge5 { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #0f0f0f; color: var(--Accent); }
+.Badge5 svg, .Get2 svg { display: block; width: 18px; height: 18px; }
+.Get2 { flex: none; color: var(--Mute); transition: color var(--Soft); }
+.Doc:hover .Get2 { color: #fff; }
+.Files .Pic { display: block; padding: 0; border-radius: 12px; overflow: hidden; background: #0f0f0f; max-width: 280px; transition: opacity var(--Soft), transform var(--Release); }
+.Files .Pic:active { transform: scale(.98); transition: transform var(--Press); }
+.Pic img { display: block; max-width: 280px; max-height: 320px; width: auto; height: auto; animation: Appear .3s ease; }
+.Pic.Wait2 { width: 220px; height: 160px; opacity: .6; }
+.Gone3 { opacity: .6; cursor: default; }
+.Up3 { color: #d4d4d4; }
+.Look2 .Veil { bottom: auto; background: rgba(0, 0, 0, .45); }
+.Tray2 { padding: 0 18px; }
+.Call4 { position: fixed; right: 26px; bottom: 26px; z-index: 7; width: 320px; box-sizing: border-box; padding: 18px; border-radius: 22px; background: var(--Panel); box-shadow: 0 0 0 1px #222; display: flex; flex-direction: column; gap: 14px; opacity: 0; visibility: hidden; transform: scale(.96); transition: opacity var(--Swap), transform .4s var(--Ease), visibility 0s .22s; }
+.Call4.Open { opacity: 1; visibility: visible; transform: scale(1); transition: opacity var(--Swap), transform .4s var(--Ease), visibility 0s; }
+.Call4 .Whose { min-width: 0; }
+.Call4 .Big { margin: 0; }
+.Call4.Over4 .Keys4 { opacity: 0; }
+.People4 { display: flex; flex-wrap: wrap; gap: 8px; }
+.People4 .Face { transition: box-shadow var(--Soft); }
+.People4 .Face.Talk4 { box-shadow: 0 0 0 2px var(--Panel), 0 0 0 4px var(--Accent); }
+.Keys4 { display: flex; justify-content: center; gap: 14px; transition: opacity var(--Soft); }
+.Round4 { width: 48px; height: 48px; padding: 0; border-radius: 12px; display: grid; place-items: center; background: #222; color: #fff; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
+.Round4:active { transform: scale(.98); transition: transform var(--Press); }
+.Round4 svg { display: block; width: 20px; height: 20px; }
+.Round4.Mute4.On { background: #fff; color: #0c0c0c; }
+.Round4.End4 { background: #e5484d; }
+.Round4.End4 svg { transform: rotate(135deg); }
+.Round4.Take4 { background: var(--Accent); color: #0c0c0c; }
+.Banner4 { padding: 0 18px; }
+.Line4 { gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--Deep); font-size: 13px; }
+.Line4 .Pill { margin-left: 0; background: var(--Accent); color: #0c0c0c; }
+.Chips3 { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
+.Chip3 { display: flex; align-items: center; gap: 6px; max-width: 240px; height: 28px; padding: 0 2px 0 8px; box-sizing: border-box; border-radius: 7px; background: #1d1d1d; font-size: 12px; }
+.Chip3 .Words { margin: 0; min-width: 0; }
+.Chip3 .Small { flex: none; }
+.Chip3 .Tiny { width: 24px; height: 24px; background: none; }
+.Glyph3 { flex: none; color: var(--Accent); }
+.Glyph3 svg { display: block; width: 14px; height: 14px; }
 @keyframes Flash { 0%, 50% { box-shadow: 0 0 0 2px var(--Accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
 .Flash .Bub { animation: Flash 1.2s ease; }
 .Down { position: absolute; right: 18px; bottom: 12px; z-index: 2; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 12px; background: #262626; color: #d4d4d4; opacity: 0; visibility: hidden; transform: scale(.9); transition: opacity var(--Swap), transform .26s var(--Curve), visibility 0s .22s; }
@@ -510,6 +554,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 <script src="Web.js"></script>
 <script src="Realtime.js"></script>
 <script src="Link.js"></script>
+<script src="Alphabet.js"></script>
 <script src="Arx.js"></script>
 <script src="Remote.js"></script>
 <script src="Dom.js"></script>
@@ -517,6 +562,8 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 <script src="Terms.js"></script>
 <script src="Icons.js"></script>
 <script src="Parts.js"></script>
+<script src="Voice.js"></script>
+<script src="Calls.js"></script>
 <script src="Demo.js"></script>
 <script src="Sups.js"></script>
 <script src="Messages.js"></script>

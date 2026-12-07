@@ -9,7 +9,7 @@ const Model = require("../Zero/Model.js");
 const Host = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8181";
 const Project = "demo-sup";
 const Zero = Path.join(__dirname, "..", "Zero");
-const Order = ["Setup", "Guard", "Model", "Cloud", "Arx", "Dom", "Mark", "Terms", "Icons", "Parts", "Demo", "Sups", "Messages", "Settings", "Contacts", "Screens", "App"];
+const Order = ["Setup", "Guard", "Model", "Cloud", "Alphabet", "Arx", "Dom", "Mark", "Terms", "Icons", "Parts", "Voice", "Calls", "Demo", "Sups", "Messages", "Settings", "Contacts", "Screens", "App"];
 const Started = [];
 
 const Segment = function (Data) {
@@ -30,7 +30,61 @@ const Reset = async function () {
   if (!Response.ok) throw new Error("emulator reset failed");
 };
 
-Test.beforeEach(Reset);
+const Memory = function () {
+  const Data = new Map();
+  const Watches = new Set();
+  const Tell = function (Path) {
+    const Cut = Path.lastIndexOf("/");
+    Watches.forEach(function (Entry) {
+      if (Entry.Path === Path.slice(0, Cut)) Entry.Handler(Path.slice(Cut + 1), Data.has(Path) ? Data.get(Path) : null);
+    });
+  };
+  return {
+    Data: Data,
+    Mark: async function (Path, Value) { Data.set(Path, Value); Tell(Path); },
+    Remove: async function (Path) { Data.delete(Path); Tell(Path); },
+    Leave: async function () {},
+    Watch: function (Path, Handler) {
+      const Entry = { Path: Path, Handler: Handler };
+      Watches.add(Entry);
+      Data.forEach(function (Value, Key) { if (Key.startsWith(Path + "/") && Key.indexOf("/", Path.length + 1) === -1) Handler(Key.slice(Path.length + 1), Value); });
+      return function () { Watches.delete(Entry); };
+    },
+    Offline: function () {},
+    Online: function () {}
+  };
+};
+
+let Wires = Memory();
+
+const Phone = function () {
+  const Made = { Mics: [], Speakers: [], Tones: 0 };
+  Made.Can = function () { return true; };
+  Made.Speaker = function () {
+    const Ear = { Heard: [], Stopped: false };
+    Ear.Play = function (Who, Bytes) { Ear.Heard.push([Who, Bytes[0]]); };
+    Ear.Level = function () { return 0.5; };
+    Ear.Drop = function () {};
+    Ear.Stop = function () { Ear.Stopped = true; };
+    Made.Speakers.push(Ear);
+    return Ear;
+  };
+  Made.Mic = async function (Take) {
+    const Mic = { Take: Take, Muted: false, Stopped: false };
+    Mic.Mute = function (On) { Mic.Muted = On; };
+    Mic.Stop = function () { Mic.Stopped = true; };
+    Made.Mics.push(Mic);
+    return Mic;
+  };
+  Made.Tone = function () { Made.Tones++; return function () { Made.Tones--; }; };
+  return Made;
+};
+let Blobs = 0;
+
+Test.beforeEach(async function () {
+  Wires = Memory();
+  await Reset();
+});
 
 class Node {
   constructor(Tag, Value) {
@@ -155,7 +209,7 @@ const Launch = async function (Uid, Settings) {
   const Root = new Node("div");
   Root.SideRef = new Node("nav");
   Root.BodyRef = new Node("body");
-  const Stored = { SupOpening: "26.12.2" };
+  const Stored = { SupOpening: "26.12.3" };
   const Keys = [];
   const Win = {
     addEventListener: function (Name, Work) { if (Name === "keydown") Keys.push(Work); },
@@ -168,15 +222,16 @@ const Launch = async function (Uid, Settings) {
     SignUp: async function (Email) { State.Users.push(Email); State.Watcher({ Uid: Email.split("@")[0], Email: Email }); },
     SignOut: async function () { State.Watcher(null); },
     Drop: async function () { State.Dropped = (State.Dropped || 0) + 1; State.Watcher(null); },
-    Driver: function (Who) { return Driver(Who); }
+    Driver: function (Who) { return Driver(Who); },
+    Live: async function () { return Wires; }
   };
   State.Service = Service;
-  const Context = Vm.createContext({ document: Document, console: console, crypto: require("node:crypto").webcrypto, btoa: btoa, atob: atob, Promise: Promise, Date: Date, setTimeout: setTimeout, clearTimeout: clearTimeout });
+  const Context = Vm.createContext({ document: Document, console: console, crypto: require("node:crypto").webcrypto, btoa: btoa, atob: atob, Promise: Promise, Date: Date, setTimeout: setTimeout, clearTimeout: clearTimeout, Blob: Blob, URL: { createObjectURL: function () { return "blob:sup/" + (++Blobs); }, revokeObjectURL: function () {} } });
   for (const Name of Order) Vm.runInContext(Fs.readFileSync(Path.join(Zero, Name + ".js"), "utf8"), Context, { filename: Name + ".js" });
   const Setup = Vm.runInContext("Setup", Context);
   const Wanted = Object.assign({ Home: "Chats", Version: Setup.Version, Marker: Setup.Marker, Firebase: Setup.Firebase, Emulator: null }, Settings || {});
   const Link = { Start: async function (Given) { Started.push(Given); return Service; } };
-  const Handle = await Vm.runInContext("App", Context).Start({ Root: Root, Side: Root.SideRef, Body: Root.BodyRef, Setup: Wanted, Link: Link, Window: Win, Pick: (Settings || {}).Pick, Fade: (Settings || {}).Fade, Gear: (Settings || {}).Gear });
+  const Handle = await Vm.runInContext("App", Context).Start({ Root: Root, Side: Root.SideRef, Body: Root.BodyRef, Setup: Wanted, Link: Link, Window: Win, Pick: (Settings || {}).Pick, Fade: (Settings || {}).Fade, Gear: (Settings || {}).Gear, Phone: (Settings || {}).Phone || Phone() });
   return { Go: Handle.Go, Root: Root, SideRef: Root.SideRef, BodyRef: Root.BodyRef, Stored: Stored, State: State, Press: function (Key, Extra) { Keys.forEach(function (Work) { Work(Object.assign({ key: Key, target: { tagName: "BODY" } }, Extra || {})); }); } };
 };
 
@@ -205,8 +260,8 @@ Test("signed out shows sign in, and signing in leads to profile setup for a new 
   Agree(Run.Root);
   Submit(Run.Root);
   await Shows(Run.Root, "Create your profile");
-  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.2");
-  Assert.equal(Signed.Data.Version, "26.12.2");
+  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.3");
+  Assert.equal(Signed.Data.Version, "26.12.3");
   Assert.ok(Signed.Data.At > 0);
   Assert.ok(Run.Root.textContent.includes("@zed"));
   Assert.throws(function () { Input(Run.Root, "Handle"); });
@@ -585,7 +640,7 @@ Test("the app connects to the project the remote file picked, and Profile never 
   Click(Run.Root, "Profile");
   await Until(function () { return Named(Run.Root, "Settings").length === 1; }, "profile", Run.Root);
   Click(Run.Root, "About");
-  await Shows(Run.Root, "Sup 26.12.2");
+  await Shows(Run.Root, "Sup 26.12.3");
   Assert.ok(!/firebase|unifi|backend/i.test(Run.Root.textContent));
 });
 
@@ -616,7 +671,7 @@ Test("Account opens on Sign Up, on the left, and the tabs slide, fold the extras
   Click(Run.Root, "Sign Up");
   Assert.equal(Tabs[0].className, "Tab On");
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Fold Form"; }).length, 1);
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.2"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.3"));
   Assert.equal(All(Run.Root, function (Item) { return Item.textContent === "Account"; }).length, 0);
   ["Username", "Password", "Confirm Password"].forEach(function (Name) { Assert.equal(Input(Run.Root, Name).placeholder, Name); });
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Cap"; }).length, 0);
@@ -732,7 +787,7 @@ Test("Account: the TOS modal shows the real limits and this version", async func
   const Run = await Launch(null);
   const Text = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Modal"; })[0].textContent;
   Assert.ok(Text.includes("Terms Of Service"));
-  Assert.ok(Text.includes("Version 26.12.2"));
+  Assert.ok(Text.includes("Version 26.12.3"));
   Assert.ok(Text.includes("group chats of up to " + Model.Limits.Members + " people"));
   Assert.ok(Text.includes("files up to 4 MB each"));
   Assert.ok(Text.includes("at most " + Model.Limits.Files + " files"));
@@ -755,7 +810,7 @@ Test("Account: signing in does not record an agreement, and a failed sign up doe
   Fill(Run.Root, "Password", "secret12");
   Submit(Run.Root);
   await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "signed in", Run.Root);
-  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.2"), null);
+  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.3"), null);
 });
 
 Test("Account: pressing the button fades the screen at once, before the sign in answers, and a failure fades it back", async function () {
@@ -803,7 +858,7 @@ Test("the sidebar holds the S mark, one icon per tab and Back, the open tab is m
   await Until(function () { return Buttons[2].className === "On"; }, "contacts marked", Run.Root);
   await Shows(Run.Root, "No Contacts Yet");
   Assert.equal(Buttons[0].className, "");
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.2"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.3"));
 });
 
 Test("signed out has no sidebar look", async function () {
@@ -1356,9 +1411,8 @@ Test("Messages like WhatsApp: a day label, an unread divider, sent then read tic
   await Until(function () { return Named(Other.Root, "Convo").length === 2; }, "bob row", Other.Root);
   Named(Other.Root, "Convo")[0].click();
   await Shows(Other.Root, "seen it");
-  const Readers = function () { return new Promise(function (Done) { Alice.Reads(Chat, function (Rows) { Done(Rows.map(function (Row) { return Row.Id; })); }); }); };
-  for (let Tries = 0; Tries < 100 && !(await Readers()).includes("bob"); Tries++) await new Promise(function (Done) { setTimeout(Done, 20); });
-  Run.Go("Chat", Chat);
+  const Live = (await Alice.Conversation(Chat)).Data.Live;
+  await Until(function () { return typeof Wires.Data.get("R/" + Live + "/S/bob") === "number"; }, "bob's receipt");
   await Until(function () { return All(Run.Root, function (Item) { return Item.ariaLabel === "Read"; }).length > 0; }, "read tick", Run.Root);
 });
 
@@ -1485,4 +1539,106 @@ Test("signing up with a username whose handle an older account holds says so and
   await Shows(Run.Root, "I'm Not A Furry");
   Assert.ok(!Run.Root.textContent.includes("Is Already Taken"));
   Assert.equal(Run.State.Dropped, 1);
+});
+
+Test("Files and pictures: pictures show inline and open in the viewer, other files show a card with name and size, and attaching shows chips then sends", async function () {
+  const Alice = await Person("alice", "Alice");
+  await Person("bob", "Bob");
+  const Chat = await Alice.Direct("bob");
+  const Jpeg = new Uint8Array(3000).fill(5);
+  Jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
+  const Pic = await Alice.Upload("beach.jpg", "image/jpeg", Jpeg, "Chat/" + Chat);
+  const Doc = await Alice.Upload("notes.txt", "text/plain", new TextEncoder().encode("hello there!"), "Chat/" + Chat);
+  await Alice.Send(Alice.Places.Chat(Chat), "look", { Files: [Pic, Doc] });
+  const Run = await Launch("alice", { Home: "Chats" });
+  await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "rows", Run.Root);
+  Named(Run.Root, "Convo")[0].click();
+  await Until(function () { return Named(Run.Root, "Pic").some(function (Item) { return Item.className === "Pic" && Item.children[0] && Item.children[0].tagName === "IMG"; }); }, "inline picture", Run.Root);
+  await Until(function () { return Named(Run.Root, "Doc").some(function (Item) { return Item.textContent.includes("notes.txt") && Item.textContent.includes("12 B"); }); }, "file card", Run.Root);
+  Named(Run.Root, "Pic").find(function (Item) { return Item.className === "Pic"; }).click();
+  const Viewer = Named(Document.body, "Viewer").pop();
+  Assert.ok(Viewer.className.includes("Open"));
+  Assert.ok(Viewer.textContent.includes("beach.jpg"));
+  Click(Viewer, "Close");
+  Assert.ok(!Viewer.className.includes("Open"));
+
+  const Input = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "file"; })[0];
+  const Text = new TextEncoder().encode("plan: tacos");
+  Input.files = [{ name: "plan.txt", type: "text/plain", size: Text.length, arrayBuffer: async function () { return Text.buffer.slice(0); } }];
+  (Input.Listeners.change || []).forEach(function (Work) { Work({ target: Input }); });
+  await Until(function () { return Named(Run.Root, "Chip3").some(function (Item) { return Item.textContent.includes("plan.txt"); }); }, "chip", Run.Root);
+  Assert.ok(All(Run.Root, function (Item) { return Item.className === "Fold Tray2"; }).length === 1);
+  Click(Run.Root, "Send");
+  Assert.ok(All(Run.Root, function (Item) { return Item.className === "Small Up3" && Item.textContent === "Sending 1 File"; }).length === 1);
+  await Until(function () { return Named(Run.Root, "Doc").some(function (Item) { return Item.textContent.includes("plan.txt"); }); }, "sent file", Run.Root);
+  Assert.ok(All(Run.Root, function (Item) { return Item.className === "Fold Shut Tray2"; }).length === 1);
+  const Rows = await Alice.Messages(Alice.Places.Chat(Chat), 5);
+  const Got = await Alice.Download(Rows[0].Data.Files[0]);
+  Assert.equal(new TextDecoder().decode(Got.Bytes), "plan: tacos");
+});
+
+Test("Voice calls: calling rings the other side, accepting connects both, voice flows, mute stops it, hanging up ends it for both, and declining a DM call ends it", async function () {
+  const Alice = await Person("alice", "Alice");
+  await Person("bob", "Bob");
+  const Chat = await Alice.Direct("bob");
+  const Ann = Phone();
+  const Ben = Phone();
+  const Run = await Launch("alice", { Home: "Chats", Phone: Ann });
+  const Other = await Launch("bob", { Home: "Chats", Phone: Ben });
+  const Card = function (Who) { return Named(Who.BodyRef, "Call4")[0]; };
+  await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "rows", Run.Root);
+  Named(Run.Root, "Convo")[0].click();
+  await Until(function () { return All(Run.Root, function (Item) { return Item.ariaLabel === "Call"; }).length === 1; }, "call button", Run.Root);
+  Click(Run.Root, "Call");
+  Assert.ok(Card(Run).className.includes("Open"));
+  Assert.ok(Card(Run).textContent.includes("Calling…"));
+  await Until(function () { return Card(Other).textContent.includes("Incoming Call"); }, "ring", Other.BodyRef);
+  await Until(function () { return Card(Other).textContent.includes("Alice"); }, "caller name", Other.BodyRef);
+  Assert.equal(Ben.Tones, 1);
+  Click(Other.BodyRef, "Accept");
+  Assert.equal(Ben.Tones, 0);
+  await Until(function () { return /\d:\d\d/.test(Card(Run).textContent) && /\d:\d\d/.test(Card(Other).textContent); }, "connected", Run.BodyRef);
+  Ann.Mics[0].Take(new Uint8Array([42, 1]));
+  await Until(function () { return Ben.Speakers[0].Heard.some(function (Each) { return Each[0] === "alice" && Each[1] === 42; }); }, "voice");
+  Click(Run.BodyRef, "Mute");
+  Assert.equal(Ann.Mics[0].Muted, true);
+  Ann.Mics[0].Take(new Uint8Array([43]));
+  await new Promise(function (Done) { setTimeout(Done, 80); });
+  Assert.ok(!Ben.Speakers[0].Heard.some(function (Each) { return Each[1] === 43; }));
+  Assert.ok(All(Run.BodyRef, function (Item) { return Item.ariaLabel === "Unmute"; }).length === 1);
+  Click(Run.BodyRef, "Hang Up");
+  Assert.ok(Card(Run).textContent.includes("Call Ended"));
+  Assert.equal(Ann.Mics[0].Stopped, true);
+  await Until(function () { return Card(Other).textContent.includes("Call Ended"); }, "ended for bob", Other.BodyRef);
+  await Until(function () { return !Card(Run).className.includes("Open") && !Card(Other).className.includes("Open"); }, "cards close", Run.BodyRef);
+  Assert.ok(!Wires.Data.has("R/" + (await Alice.Conversation(Chat)).Data.Live + "/C/alice"));
+
+  Click(Run.Root, "Call");
+  await Until(function () { return Card(Other).textContent.includes("Incoming Call"); }, "second ring", Other.BodyRef);
+  Click(Other.BodyRef, "Decline");
+  await Until(function () { return Card(Run).textContent.includes("Declined"); }, "declined", Run.BodyRef);
+});
+
+Test("Voice calls in a GC: everyone rings, the chat shows the call with Join, and Sup General has no call button", async function () {
+  const Alice = await Person("alice", "Alice");
+  await Person("bob", "Bob");
+  await Person("carol", "Carol");
+  const Chat = await Alice.Group("Trio", ["bob", "carol"]);
+  const Call = await Alice.Ring(Chat);
+  const Cara = Phone();
+  const Run = await Launch("carol", { Home: "Chats", Phone: Cara });
+  const Card = function () { return Named(Run.BodyRef, "Call4")[0]; };
+  await Until(function () { return Card().textContent.includes("Incoming GC Call") && Card().textContent.includes("Trio"); }, "gc ring", Run.BodyRef);
+  Click(Run.BodyRef, "Decline");
+  await Until(function () { return !Card().className.includes("Open"); }, "dismissed", Run.BodyRef);
+  await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "rows", Run.Root);
+  Run.Go("Chat", Chat);
+  await Until(function () { return All(Run.Root, function (Item) { return Item.className === "Fold Banner4" && Item.textContent.includes("Call Ringing"); }).length === 1; }, "banner", Run.Root);
+  Click(Run.Root, "Join");
+  await Until(function () { return Cara.Mics.length === 1; }, "joined", Run.BodyRef);
+  Assert.ok(Card().className.includes("Open"));
+  Run.Go("Chat", "General");
+  await Shows(Run.Root, "Everyone");
+  Assert.equal(All(Run.Root, function (Item) { return Item.ariaLabel === "Call"; }).length, 0);
+  Assert.ok(Call);
 });

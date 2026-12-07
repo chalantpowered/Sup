@@ -218,14 +218,6 @@ const Cloud = (function () {
       return Driver.Watch(Place.Messages, { Order: [["At", "desc"]], Limit: Math.min(Count || 50, 500) }, Callback, Failed);
     };
 
-    const Read = function (Chat) {
-      return Do("Read", "Chats/" + Chat + "/Reads/" + Me, [Put("Chats/" + Chat + "/Reads/" + Me, { At: Shape.Now })]);
-    };
-
-    const Reads = function (Chat, Callback, Failed) {
-      return Driver.Watch("Chats/" + Chat + "/Reads", { Limit: 30 }, Callback, Failed);
-    };
-
     const Register = function (Handle, Name, Bio) {
       return Do("Profile", "Users/" + Me, [Put("Users/" + Me, Shape.Profile(Handle, Name, Bio, null)), Put("Handles/" + Handle, { Uid: Me })]);
     };
@@ -395,6 +387,36 @@ const Cloud = (function () {
       const Again = await Driver.Get("Chats/" + Chat);
       if (Again && Shape.Photo(Again.Data.Live)) return Again.Data.Live;
       throw Failure || Shape.Fault("No live room for this chat");
+    };
+
+    const Ring = async function (Chat) {
+      if (Chat === "General") throw Shape.Fault("Sup General has no calls");
+      const Room2 = await Driver.Get("Chats/" + Chat);
+      if (!Room2) throw Shape.Fault("No such chat");
+      const Id = Driver.NewId();
+      const Path = "Chats/" + Chat + "/Calls/" + Id;
+      await Do("Call", Path, [Put(Path, Shape.Call(Me, Room2.Data.Members))]);
+      return Id;
+    };
+
+    const Answer = function (Chat, Call) {
+      const Path = "Chats/" + Chat + "/Calls/" + Call;
+      return Do("Touch", Path, [Change(Path, [[["State"], "On"]])]);
+    };
+
+    const Hang = function (Chat, Call) {
+      const Path = "Chats/" + Chat + "/Calls/" + Call;
+      return Do("Touch", Path, [Change(Path, [[["State"], "Over"], [["Ended"], Shape.Now]])]);
+    };
+
+    const Rings = function (Callback, Failed) {
+      return Driver.Watch("Calls", { Group: true, Where: [["Members", "array-contains", Me], ["State", "==", "Ring"]], Limit: 10 }, function (Rows) {
+        Callback(Rows.map(function (Row) { return { Id: Row.Id, Chat: String(Row.Path || "").split("/")[1], Data: Row.Data }; }));
+      }, Failed);
+    };
+
+    const Calls = function (Chat, Callback, Failed) {
+      return Driver.Watch("Chats/" + Chat + "/Calls", { Where: [["State", "in", ["Ring", "On"]]], Limit: 3 }, Callback, Failed);
     };
 
     const Found = async function (Name, Public, About) {
@@ -750,8 +772,6 @@ const Cloud = (function () {
       Peek: Peek,
       Unsend: Unsend,
       Listen: Listen,
-      Read: Read,
-      Reads: Reads,
       Register: Register,
       Rehandle: Rehandle,
       Reprofile: Reprofile,
@@ -777,6 +797,11 @@ const Cloud = (function () {
       Inbox: Inbox,
       General: General,
       Room: Room,
+      Ring: Ring,
+      Answer: Answer,
+      Hang: Hang,
+      Rings: Rings,
+      Calls: Calls,
       Rename: Rename,
       Restyle: Restyle,
       Repicture: Repicture,

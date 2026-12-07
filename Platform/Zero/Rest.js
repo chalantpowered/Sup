@@ -19,12 +19,17 @@ const Rest = (function () {
     return Field.map(Quote).join(".");
   };
 
+  const Raw = function (Value) {
+    return Object.prototype.toString.call(Value) === "[object Uint8Array]";
+  };
+
   const Encode = function (Value) {
     if (Value === null || Value === undefined) return { nullValue: null };
     if (typeof Value === "boolean") return { booleanValue: Value };
     if (typeof Value === "number") return Number.isInteger(Value) ? { integerValue: String(Value) } : { doubleValue: Value };
     if (typeof Value === "string") return { stringValue: Value };
     if (Value instanceof Date) return { timestampValue: Value.toISOString() };
+    if (Raw(Value)) return { bytesValue: Buffer.from(Value.buffer, Value.byteOffset, Value.byteLength).toString("base64") };
     if (Array.isArray(Value)) return { arrayValue: { values: Value.map(Encode) } };
     const Fields = {};
     Object.keys(Value).forEach(function (Key) { Fields[Key] = Encode(Value[Key]); });
@@ -38,6 +43,7 @@ const Rest = (function () {
     if ("doubleValue" in Value) return Value.doubleValue;
     if ("stringValue" in Value) return Value.stringValue;
     if ("timestampValue" in Value) return Date.parse(Value.timestampValue);
+    if ("bytesValue" in Value) return new Uint8Array(Buffer.from(Value.bytesValue, "base64"));
     if ("arrayValue" in Value) return (Value.arrayValue.values || []).map(Decode);
     if ("mapValue" in Value) return Unpack(Value.mapValue.fields || {});
     if ("referenceValue" in Value) return Value.referenceValue;
@@ -137,8 +143,8 @@ const Rest = (function () {
 
     const Query = async function (Collection, Shape) {
       const Parts = Collection.split("/");
-      const Parent = Parts.slice(0, -1).join("/");
-      const Shaped = { from: [{ collectionId: Parts[Parts.length - 1] }] };
+      const Parent = Shape && Shape.Group ? "" : Parts.slice(0, -1).join("/");
+      const Shaped = { from: [{ collectionId: Parts[Parts.length - 1], allDescendants: Boolean(Shape && Shape.Group) }] };
       const Filters = ((Shape && Shape.Where) || []).map(function (Rule) {
         return { fieldFilter: { field: { fieldPath: Dotted([Rule[0]]) }, op: Operators[Rule[1]], value: Encode(Rule[2]) } };
       });
@@ -148,7 +154,7 @@ const Rest = (function () {
       if (Shape && Shape.Limit) Shaped.limit = Shape.Limit;
       const Rows = await Call("POST", Root + (Parent ? "/" + Parent : "") + ":runQuery", { structuredQuery: Shaped });
       return Rows.filter(function (Row) { return Row.document; }).map(function (Row) {
-        return { Id: Row.document.name.split("/").pop(), Data: Unpack(Row.document.fields || {}) };
+        return { Id: Row.document.name.split("/").pop(), Path: Row.document.name.slice(Root.length + 1), Data: Unpack(Row.document.fields || {}) };
       });
     };
 

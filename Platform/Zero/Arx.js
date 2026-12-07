@@ -1,7 +1,10 @@
 const Arx = (function () {
   const Kinds = {
     Typing: { Code: "T", Check: function (Value) { return Value === true } },
-    Keys: { Code: "K", Check: function (Value) { return typeof Value === "string" && Value.length <= 1000 } }
+    Keys: { Code: "K", Check: function (Value) { return typeof Value === "string" && Value.length <= 1000 } },
+    Seen: { Code: "S", Keep: true, Check: function (Value) { return Number.isInteger(Value) && Value > 0 && Value < 1e14 } },
+    Call: { Code: "C", Check: function (Value) { return Number.isInteger(Value) && Value > 0 && Value < 1e14 } },
+    Voice: { Code: "V", Check: function (Value) { return typeof Value === "string" && Value.length > 0 && Value.length <= 4000 && !/[^ -~]/.test(Value) } }
   };
   const Pattern = /^([A-Za-z0-9]{20}|General)$/;
   const Letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -153,6 +156,13 @@ const Arx = (function () {
         if (!Clearing && !Found.Check(Value)) throw Fail("Value", "Bad value for " + Name);
         if (!Clearing && Vet && !Vet(Name, Value, Room)) throw Fail("Blocked", "That can't be sent");
         Wake();
+        if (Found.Keep) {
+          if (Clearing) {
+            Drop(Path);
+            return Lines.Remove(Path);
+          }
+          return Pace(Lines, Path, Value);
+        }
         if (!Leaving.has(Path)) Leaving.set(Path, Lines.Leave(Path).catch(function (Error) {
           Leaving.delete(Path);
           throw Error;

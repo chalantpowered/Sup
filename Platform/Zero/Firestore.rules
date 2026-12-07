@@ -171,7 +171,7 @@ service cloud.firestore {
     }
 
     function Rates() {
-      return { 'Send': [200, 40, 3000], 'Hall': [1500, 10, 400], 'Touch': [200, 60, 3000], 'Read': [1000, 30, 3000], 'Chat': [1000, 10, 100], 'Manage': [500, 20, 300], 'Sup': [300, 30, 300], 'Beat': [20000, 3, 1500], 'Profile': [1000, 10, 100], 'Social': [300, 30, 500], 'File': [1000, 10, 100], 'Chunk': [0, 40, 160], 'Post': [300, 40, 600] };
+      return { 'Send': [200, 40, 3000], 'Hall': [1500, 10, 400], 'Touch': [200, 60, 3000], 'Chat': [1000, 10, 100], 'Manage': [500, 20, 300], 'Sup': [300, 30, 300], 'Beat': [20000, 3, 1500], 'Profile': [1000, 10, 100], 'Social': [300, 30, 500], 'File': [1000, 10, 100], 'Chunk': [0, 40, 160], 'Post': [300, 40, 600], 'Call': [3000, 6, 100] };
     }
 
     function Paced(Kind, Path) {
@@ -452,15 +452,26 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      match /Reads/{User} {
+      match /Calls/{Call} {
         allow get: if Signed() && Inside();
-        allow list: if Signed() && Inside() && Capped(100);
-        allow create, update: if Signed()
-          && Me() == User
+        allow list: if Signed() && Inside() && Capped(10);
+        allow create: if Signed()
+          && Chat != 'General'
           && Inside()
-          && Exactly(request.resource.data, ['At'])
+          && Reachable()
+          && Exactly(request.resource.data, ['Caller', 'Members', 'At', 'State', 'Ended'])
+          && request.resource.data.Caller == Me()
+          && request.resource.data.Members == Room().Members
           && request.resource.data.At == request.time
-          && Paced('Read', 'Chats/' + Chat + '/Reads/' + User);
+          && request.resource.data.State == 'Ring'
+          && request.resource.data.Ended == null
+          && Paced('Call', 'Chats/' + Chat + '/Calls/' + Call);
+        allow update: if Signed()
+          && Inside()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['State', 'Ended'])
+          && ((resource.data.State == 'Ring' && request.resource.data.State == 'On' && request.resource.data.Ended == null)
+              || (resource.data.State != 'Over' && request.resource.data.State == 'Over' && request.resource.data.Ended == request.time))
+          && Paced('Touch', 'Chats/' + Chat + '/Calls/' + Call);
         allow delete: if false;
       }
 
@@ -990,6 +1001,10 @@ service cloud.firestore {
         && Data.Scope is string;
     }
 
+    match /{Path=**}/Calls/{Call} {
+      allow list: if Signed() && Me() in resource.data.Members && Capped(10);
+    }
+
     match /Files/{File} {
       function Sheet() {
         return /databases/$(database)/documents/Files/$(File);
@@ -1014,8 +1029,8 @@ service cloud.firestore {
           && Index.matches('[0-9]{1,2}')
           && int(Index) < getAfter(Sheet()).data.Chunks
           && Exactly(request.resource.data, ['Data'])
-          && request.resource.data.Data is string
-          && request.resource.data.Data.size() <= 699052
+          && request.resource.data.Data is bytes
+          && request.resource.data.Data.size() <= 524288
           && Paced('Chunk', 'Files/' + File + '/Chunks/' + Index);
         allow update: if false;
         allow delete: if Signed() && get(Sheet()).data.Owner == Me();

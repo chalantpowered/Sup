@@ -492,7 +492,7 @@ const Screens = (function () {
       const Title = Field("Title");
       const Text = Field("Text", { Tag: "textarea", MaxLength: Shape.Limits.Board });
       const File = Parts.Attach(Ctx, "Public");
-      Root.appendChild(Section("Post News (admins only)", Title.Element, Text.Element, File.Element,
+      Root.appendChild(Section("Post News (admins only)", Title.Element, Text.Element, File.Element, File.Strip,
         Button("Post", function () {
           Try(Ctx, async function () { return Ctx.Cloud.Post(Title.Input.value, Text.Input.value, await File.Take()); }, function () { Title.Input.value = ""; Text.Input.value = ""; File.Clear(); return Load(); });
         })));

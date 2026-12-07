@@ -383,6 +383,23 @@ Test("files: chunked uploads and scoped access", async function () {
   await Refused(P.Eve.Download(Public));
 });
 
+Test("files: chunks are stored as raw bytes, never as text, and the last chunk holds only the remainder", async function () {
+  const P = await Cast();
+  const Bytes = new Uint8Array(524288 + 7).fill(9);
+  const Id = await P.Alice.Upload("big.bin", "application/octet-stream", Bytes, "Public");
+  const First = await P.Bob.Raw.Get("Files/" + Id + "/Chunks/0");
+  Assert.equal(Object.prototype.toString.call(First.Data.Data), "[object Uint8Array]");
+  Assert.equal(First.Data.Data.length, 524288);
+  Assert.equal((await P.Bob.Raw.Get("Files/" + Id + "/Chunks/1")).Data.Data.length, 7);
+  Assert.equal((await P.Bob.Download(Id)).Bytes.length, Bytes.length);
+  const Sheet = "Files/" + "Manual" + Date.now().toString(36).padStart(14, "x").slice(0, 14);
+  await P.Alice.Do("File", Sheet, [Put(Sheet, Model.File("alice", "t.txt", "text/plain", 4, "Public"))]);
+  await Refused(P.Alice.Do("Chunk", Sheet + "/Chunks/0", [Put(Sheet + "/Chunks/0", { Data: "AAAA" })]));
+  await Refused(P.Alice.Do("Chunk", Sheet + "/Chunks/0", [Put(Sheet + "/Chunks/0", { Data: new Uint8Array(524289) })]));
+  await P.Alice.Do("Chunk", Sheet + "/Chunks/0", [Put(Sheet + "/Chunks/0", { Data: new Uint8Array([1, 2, 3, 4]) })]);
+  Assert.deepEqual(Array.from((await P.Bob.Download(Sheet.split("/")[1])).Bytes), [1, 2, 3, 4]);
+});
+
 Test("membership index, forum list, blocked list, invites, bans and file meta", async function () {
   const P = await Cast();
   await Crown("alice");
@@ -671,17 +688,12 @@ Test("banned pictures: only admins ban a print, and a near copy of a banned pict
   await Refused(P.Alice.Raw.Commit([Put("Banned/nothex", { At: Model.Now, By: "alice" })]));
 });
 
-Test("read receipts: each member writes only their own, with the server time, and only members can see them", async function () {
+Test("read receipts left Firestore: there is no Reads collection to write or read", async function () {
   const P = await Cast();
   const Chat = await P.Alice.Direct("bob");
-  await P.Bob.Read(Chat);
-  const Seen = await P.Alice.Raw.Query("Chats/" + Chat + "/Reads", { Limit: 50 });
-  Assert.deepEqual(Seen.map(function (Row) { return Row.Id; }), ["bob"]);
-  Assert.ok(Math.abs(Date.now() - Seen[0].Data.At) < 60000);
-  await Refused(P.Alice.Raw.Commit([Put("Chats/" + Chat + "/Reads/bob", { At: Model.Now })]));
-  await Refused(P.Alice.Raw.Commit([Put("Chats/" + Chat + "/Reads/alice", { At: 0 })]));
-  await Refused(P.Carol.Read(Chat));
-  await Refused(P.Carol.Raw.Query("Chats/" + Chat + "/Reads", {}));
+  Assert.equal(P.Bob.Read, undefined);
+  await Refused(P.Bob.Raw.Commit([Put("Chats/" + Chat + "/Reads/bob", { At: Model.Now })]));
+  await Refused(P.Bob.Raw.Query("Chats/" + Chat + "/Reads", { Limit: 50 }));
 });
 
 Test("live room keys: every chat has one, only members read it, older chats arm once, and leaving or removal retires it", async function () {
@@ -848,4 +860,41 @@ Test("gaps closed: list queries are capped, agreeing to the terms is paced, and 
   const Server = await P.Alice.Found("Hall", true, "");
   await Refused(P.Alice.Raw.Commit([Put("Users/alice/Joined/" + Server, { At: Model.Now })]));
   await Refused(P.Alice.Raw.Commit([Drop("Users/alice/Joined/" + Server), Put("Users/alice/Joined/" + Server, { At: Model.Now })]));
+});
+
+Test("calls: members ring, everyone in the chat sees their own rings, only valid state changes, and never in Sup General", async function () {
+  const P = await Cast();
+  const Chat = await P.Alice.Direct("bob");
+  const Call = await P.Alice.Ring(Chat);
+  const Path = "Chats/" + Chat + "/Calls/" + Call;
+  const Rings = function (Who) { return new Promise(function (Done, Fail) { const Stop = Who.Rings(function (Rows) { Stop(); Done(Rows); }, Fail); }); };
+  const Bob = await Rings(P.Bob);
+  Assert.equal(Bob.length, 1);
+  Assert.equal(Bob[0].Chat, Chat);
+  Assert.equal(Bob[0].Id, Call);
+  Assert.equal(Bob[0].Data.Caller, "alice");
+  Assert.equal((await Rings(P.Carol)).length, 0);
+  await Refused(P.Carol.Raw.Query("Calls", { Group: true, Where: [["Members", "array-contains", "bob"]], Limit: 10 }));
+  await Refused(P.Bob.Raw.Query("Calls", { Group: true, Where: [["Members", "array-contains", "bob"]] }));
+  await Refused(P.Carol.Ring(Chat));
+  await Assert.rejects(P.Alice.Ring("General"));
+  await Refused(P.Alice.Do("Call", "Chats/General/Calls/x", [Put("Chats/General/Calls/x", Model.Call("alice", ["alice", "bob"]))]));
+  const Fake = "Chats/" + Chat + "/Calls/fake";
+  await Refused(P.Alice.Do("Call", Fake, [Put(Fake, Model.Call("alice", ["alice", "bob", "carol"]))]));
+  await Refused(P.Alice.Do("Call", Fake, [Put(Fake, Object.assign(Model.Call("alice", ["alice", "bob"]), { Caller: "bob" }))]));
+  await Refused(P.Alice.Do("Call", Fake, [Put(Fake, Object.assign(Model.Call("alice", ["alice", "bob"]), { State: "On" }))]));
+  await Refused(P.Carol.Hang(Chat, Call));
+  await Refused(P.Bob.Do("Touch", Path, [Change(Path, [[["Caller"], "bob"]])]));
+  await P.Bob.Answer(Chat, Call);
+  Assert.equal((await Rings(P.Bob)).length, 0);
+  const Live = await new Promise(function (Done) { const Stop = P.Bob.Calls(Chat, function (Rows) { Stop(); Done(Rows); }); });
+  Assert.equal(Live.length, 1);
+  Assert.equal(Live[0].Data.State, "On");
+  await Refused(P.Bob.Answer(Chat, Call));
+  await P.Alice.Hang(Chat, Call);
+  Assert.equal((await P.Bob.Raw.Get(Path)).Data.State, "Over");
+  await Refused(P.Bob.Hang(Chat, Call));
+  await Refused(P.Alice.Raw.Commit([{ Kind: "Delete", Path: Path }]));
+  await P.Bob.Block("alice");
+  await Refused(P.Alice.Ring(Chat));
 });
