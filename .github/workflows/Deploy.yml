@@ -1,0 +1,37 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      Project:
+        description: "Firebase project id to deploy the rules and indexes to."
+        required: true
+        default: "unifiswitcheri"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ inputs.Project }}
+  cancel-in-progress: false
+
+jobs:
+  Deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Key
+        env:
+          FIREBASE: ${{ secrets.FIREBASE }}
+        run: |
+          if [ -z "$FIREBASE" ]; then echo "The FIREBASE secret is not set" >&2; exit 1; fi
+          printf '%s' "$FIREBASE" > "$RUNNER_TEMP/Firebase.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/Firebase.json" >> "$GITHUB_ENV"
+      - name: Deploy
+        run: npx -y firebase-tools@14 deploy --only firestore,database --project "${{ inputs.Project }}" --config Firebase.json --non-interactive
+      - name: Clean
+        if: always()
+        run: rm -f "$RUNNER_TEMP/Firebase.json"

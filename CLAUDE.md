@@ -35,7 +35,8 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
     - `Parts.js` shared pieces: message feed with edit, delete, reply, reactions, files and comments; reactions; file attach and download
     - `Screens.js` every screen: Account (sign in and sign up), Profile, Sups, Chats and Chat (both `Messages.js`), Contacts (`Contacts.js`), Servers, Server, Channel, Board, Stacks, Article, Write, Forums, Forum, Thread, Me
     - `App.js` boot, routing, sign in state, and the temporary R hotkey
-- `Firebase.json` Firebase CLI config (always pass `--config Firebase.json`)
+- `Firebase.json` Firebase CLI config (always pass `--config Firebase.json`). It deploys Firestore (`Firestore.rules`, `Indexes.json`) and the Realtime Database (`Live.json`)
+- `Platform/Zero/Live.json` a copy of ARX's Realtime Database rules, so Sup deploys everything from one place. Change it in ARX and copy it over
 - `Platform/Releases/YY/MM/N/` shipped builds, `Sup.html` lives here
 - `Platform/SDK/` tests
 - `Platform/Dist/` bundled `Launcher.html`, ignored by git
@@ -80,6 +81,10 @@ Phone layout (not yet released; it ships in the next build): two breakpoints in 
 - Touch: message actions are always visible (`@media (hover: none)`), and Enter in the composer makes a new line on touch screens (`Parts.Touch`), so Send is the button.
 - The viewport meta has `viewport-fit=cover` and `interactive-widget=resizes-content`, so the page shrinks above the keyboard.
 - Tests: the phones case in `Platform/SDK/Shell.js` and `Platform/SDK/App.js`.
+
+## Deploying the rules
+
+The `Deploy` workflow (`.github/workflows/Deploy.yml`, run by hand from the Actions tab: Deploy, Run workflow, project id, default `unifiswitcheri`) runs `firebase deploy --only firestore,database` with a service account from the repo secret `FIREBASE` (the JSON from Firebase console, Project settings, Service accounts, Generate new private key). The key file exists only for the job. It never deletes indexes that are missing from `Indexes.json`. Every client from 26.12.3 on needs these rules: the older rules refuse its rate documents, so every write fails with You Can't Do That. Older clients stop writing once they are deployed.
 
 ## Web build (Vercel)
 
