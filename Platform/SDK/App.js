@@ -853,7 +853,7 @@ Test("the sidebar holds the S mark, Friends, a bigger Camera in the middle, Prof
   const Side = Run.SideRef;
   const Buttons = All(Side, function (Item) { return Item.tagName === "BUTTON"; });
   Assert.deepEqual(Buttons.map(function (Item) { return Item.ariaLabel; }), ["Friends", "Camera", "Profile", "Back"]);
-  Assert.equal(Buttons[0].innerHTML, Glyphs.Contacts);
+  Assert.equal(Buttons[0].innerHTML, Glyphs.Article);
   Assert.equal(Buttons[1].innerHTML, Glyphs.Camera);
   Assert.equal(Buttons[2].innerHTML, Glyphs.Me);
   Buttons.forEach(function (Item) { Assert.ok(String(Item.innerHTML).startsWith("<svg")); });
