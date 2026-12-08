@@ -5,6 +5,7 @@ const Path = require("node:path");
 const Vm = require("node:vm");
 const Rest = require("../Zero/Rest.js");
 const Model = require("../Zero/Model.js");
+const Glyphs = require("../Zero/Icons.js");
 
 const Host = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8181";
 const Project = "demo-sup";
@@ -690,11 +691,12 @@ Test("Account: spacing is one even gap, because the folds are the only things th
   Assert.ok(/\.Inner \{[^}]*gap: 12px/.test(Sheet));
 });
 
-Test("Account: the I'm Not A Furry & Agree To TOS box sits on the sign up form, folds away for sign in, and sign up needs it ticked", async function () {
+Test("Account: the I Agree To The TOS box sits on the sign up form, folds away for sign in, and sign up needs it ticked", async function () {
   const Run = await Launch(null);
   const Box = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; })[0];
   Assert.ok(Box);
-  Assert.ok(Run.Root.textContent.includes("I'm Not A Furry"));
+  Assert.ok(Run.Root.textContent.includes("I Agree To The TOS."));
+  Assert.ok(!Run.Root.textContent.includes("Furry"));
   const Form = All(Run.Root, function (Item) { return String(Item.className).split(" ")[1] === "Form"; })[0];
   Assert.ok(All(Form, function (Item) { return Item === Box; }).length === 1);
   Fill(Run.Root, "Username", "fox");
@@ -756,7 +758,7 @@ Test("with a fade set, a screen change fades the page out, swaps, then fades bac
 Test("Account: TOS is an underlined button in the checkbox line, and it opens, and every way of closing it closes the modal", async function () {
   const Run = await Launch(null);
   const Say = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Say"; })[0];
-  Assert.equal(Say.textContent, "I'm Not A Furry & Agree To TOS.");
+  Assert.equal(Say.textContent, "I Agree To The TOS.");
   const Law = All(Say, function (Item) { return Item.tagName === "BUTTON"; })[0];
   Assert.equal(Law.textContent, "TOS");
   Assert.equal(Law.className, "Terms");
@@ -788,7 +790,8 @@ Test("Account: the TOS modal shows the real limits and this version", async func
   const Text = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Modal"; })[0].textContent;
   Assert.ok(Text.includes("Terms Of Service"));
   Assert.ok(Text.includes("Version 26.12.3"));
-  Assert.ok(Text.includes("group chats of up to " + Model.Limits.Members + " people"));
+  Assert.ok(Text.includes("GCs of up to " + Model.Limits.Members + " people"));
+  Assert.ok(!/Furry|Firebase|Firestore|Google|ARX|backend|host/i.test(Text));
   Assert.ok(Text.includes("files up to 4 MB each"));
   Assert.ok(Text.includes("at most " + Model.Limits.Files + " files"));
   Assert.ok(Text.includes("3 to 20 letters, numbers or underscores"));
@@ -843,21 +846,26 @@ Test("Account: a successful sign in swaps straight away once the page is already
   Assert.ok(Date.now() - Before < 300);
 });
 
-Test("the sidebar holds the S mark, one icon per tab and Back, the open tab is marked, and the home look is on only for tab screens", async function () {
+Test("the sidebar holds the S mark, Friends, a bigger Camera in the middle, Profile and Back, the open tab is marked (chats count as Friends), and the home look is on only for tab screens", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice");
   await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "first screen", Run.Root);
   const Side = Run.SideRef;
   const Buttons = All(Side, function (Item) { return Item.tagName === "BUTTON"; });
-  Assert.deepEqual(Buttons.map(function (Item) { return Item.ariaLabel; }), ["Messages", "Camera", "Contacts", "Profile", "Back"]);
+  Assert.deepEqual(Buttons.map(function (Item) { return Item.ariaLabel; }), ["Friends", "Camera", "Profile", "Back"]);
+  Assert.equal(Buttons[0].innerHTML, Glyphs.Article);
+  Assert.equal(Buttons[1].innerHTML, Glyphs.Camera);
+  Assert.equal(Buttons[2].innerHTML, Glyphs.Me);
   Buttons.forEach(function (Item) { Assert.ok(String(Item.innerHTML).startsWith("<svg")); });
   Assert.ok(All(Side, function (Item) { return Item.className === "Mark" && String(Item.innerHTML).includes("#25D366"); }).length === 1);
   Assert.equal(Run.BodyRef.className, "Home Flush");
-  Assert.deepEqual(Buttons.slice(0, 4).map(function (Item) { return Item.className; }), ["On", "", "", ""]);
-  Click(Run.Root, "Contacts");
-  await Until(function () { return Buttons[2].className === "On"; }, "contacts marked", Run.Root);
-  await Shows(Run.Root, "No Contacts Yet");
-  Assert.equal(Buttons[0].className, "");
+  Assert.deepEqual(Buttons.slice(0, 3).map(function (Item) { return Item.className; }), ["On", "Hub", ""]);
+  Click(Run.Root, "Profile");
+  await Until(function () { return Buttons[2].className === "On"; }, "profile marked", Run.Root);
+  Assert.deepEqual(Buttons.slice(0, 3).map(function (Item) { return Item.className; }), ["", "Hub", "On"]);
+  Click(Run.Root, "Friends");
+  await Until(function () { return Buttons[0].className === "On"; }, "friends marked", Run.Root);
+  await Shows(Run.Root, "No Friends Yet");
   Assert.ok(!Run.Root.textContent.includes("Sup 26.12.3"));
 });
 
@@ -1103,7 +1111,7 @@ Test("Camera fills the frame like Today, so the portrait frame gets a definite h
   await Until(function () { return Named(Run.Root, "Booth").length === 1; }, "booth", Run.Root);
   Assert.equal(All(Run.Root, function (Item) { return Item.tagName === "MAIN"; })[0].className, "Rise Full");
   Run.Go("Contacts");
-  await Until(function () { return Run.Root.textContent.includes("No Contacts Yet"); }, "contacts", Run.Root);
+  await Until(function () { return Run.Root.textContent.includes("No Friends Yet"); }, "contacts", Run.Root);
   Assert.equal(All(Run.Root, function (Item) { return Item.tagName === "MAIN"; })[0].className, "Rise Full");
   Assert.equal(Run.BodyRef.className, "Home Flush");
 });
@@ -1244,8 +1252,8 @@ Test("Contacts: add by handle, online shows green and offline shows the handle, 
   await Person("carol", "Carol");
   await Bob.Beat();
   const Run = await Launch("alice", { Home: "Contacts" });
-  await Shows(Run.Root, "No Contacts Yet");
-  Click(Run.Root, "Add Contact");
+  await Shows(Run.Root, "No Friends Yet");
+  Click(Run.Root, "Add Friend");
   Fill(Run.Root, "Handle", "@bob");
   Click(Run.Root, "Add");
   await Until(function () { return Named(Run.Root, "Convo").length === 1 && Run.Root.textContent.includes("likes trains"); }, "bob added and open", Run.Root);
@@ -1277,7 +1285,7 @@ Test("Contacts: add by handle, online shows green and offline shows the handle, 
   Click(Run.Root, "All");
   await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "back in list", Run.Root);
   Click(Run.Root, "Remove");
-  await Until(function () { return Named(Run.Root, "Convo").length === 1 && Run.Root.textContent.includes("Pick a Contact"); }, "removed", Run.Root);
+  await Until(function () { return Named(Run.Root, "Convo").length === 1 && Run.Root.textContent.includes("Pick a Friend"); }, "removed", Run.Root);
 });
 
 Test("Contacts: Message opens the DM with that person", async function () {
@@ -1299,14 +1307,14 @@ Test("Contacts: Online lists everyone online, not just contacts, with the ring, 
   await Person("erin", "Erin");
   await Dana.Beat();
   const Run = await Launch("alice", { Home: "Contacts" });
-  await Shows(Run.Root, "No Contacts Yet");
+  await Shows(Run.Root, "No Friends Yet");
   Click(Run.Root, "Online");
   await Until(function () { return Named(Run.Root, "Convo").length === 1 && Named(Run.Root, "Convo")[0].textContent.includes("Dana"); }, "dana online", Run.Root);
   await Until(function () { return Named(Run.Root, "Face").some(function (Item) { return Item.className.includes("Live2"); }); }, "ring", Run.Root);
   Assert.ok(!Run.Root.textContent.includes("Erin"));
   Named(Run.Root, "Convo")[0].click();
-  await Shows(Run.Root, "Add Contact");
-  Click(Run.Root, "Add Contact", 1);
+  await Shows(Run.Root, "Add Friend");
+  Click(Run.Root, "Add Friend", 1);
   for (let Tries = 0; Tries < 100 && !(await Alice.Contacts()).length; Tries++) await new Promise(function (Done) { setTimeout(Done, 20); });
   Assert.equal((await Alice.Contacts())[0].Id, "dana");
 });
@@ -1314,7 +1322,7 @@ Test("Contacts: Online lists everyone online, not just contacts, with the ring, 
 Test("D on Contacts fills it with demo people, some online, one blocked", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Home: "Contacts" });
-  await Shows(Run.Root, "No Contacts Yet");
+  await Shows(Run.Root, "No Friends Yet");
   Run.Press("d");
   await Until(function () { return Named(Run.Root, "Convo").length === 5; }, "demo contacts", Run.Root);
   await Until(function () { return Named(Run.Root, "Big").some(function (Item) { return Item.textContent === "Jonny"; }); }, "nickname", Run.Root);
@@ -1324,7 +1332,7 @@ Test("D on Contacts fills it with demo people, some online, one blocked", async 
   Click(Run.Root, "Blocked");
   await Until(function () { return Named(Run.Root, "Convo").length === 1; }, "demo blocked", Run.Root);
   Run.Press("d");
-  await Shows(Run.Root, "No Contacts Yet");
+  await Shows(Run.Root, "No Friends Yet");
 });
 
 Test("every face is an emoji: yours changes from Profile and shows everywhere, a GC's changes from its details panel by the owner", async function () {
@@ -1516,13 +1524,13 @@ Test("the empty right column on Messages is one plain line: Pick a Chat", async 
   Assert.ok(!Run.Root.textContent.includes("Your DMs and GCs open here"));
 });
 
-Test("the empty right column on Contacts is one plain line too: Pick a Contact", async function () {
+Test("the empty right column on Contacts is one plain line too: Pick a Friend", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Home: "Contacts" });
-  await Shows(Run.Root, "Pick a Contact");
+  await Shows(Run.Root, "Pick a Friend");
   const Empty = Named(Run.Root, "Hollow2");
   Assert.equal(Empty.length, 1);
-  Assert.equal(Empty[0].textContent, "Pick a Contact");
+  Assert.equal(Empty[0].textContent, "Pick a Friend");
   Assert.ok(!Run.Root.textContent.includes("Your people show up here"));
 });
 
@@ -1536,7 +1544,7 @@ Test("signing up with a username whose handle an older account holds says so and
   Submit(Run.Root);
   await Shows(Run.Root, "@olduid Is Already Taken.");
   Click(Run.Root, "Pick Another Username");
-  await Shows(Run.Root, "I'm Not A Furry");
+  await Shows(Run.Root, "I Agree To The TOS.");
   Assert.ok(!Run.Root.textContent.includes("Is Already Taken"));
   Assert.equal(Run.State.Dropped, 1);
 });

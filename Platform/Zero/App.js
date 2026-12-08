@@ -1,7 +1,7 @@
 const App = (function () {
   const H = Dom.Make;
-  const Tabs = [{ Route: "Chats", Label: "Messages", Icon: "Chats" }, { Route: "Sups", Label: "Camera", Icon: "Camera" }, { Route: "Contacts", Label: "Contacts", Icon: "Contacts" }, { Route: "Me", Label: "Profile", Icon: "Me" }];
-  const Group = { Chat: "Chats", Server: "Servers", Channel: "Servers", Board: "Chats" };
+  const Tabs = [{ Route: "Contacts", Label: "Friends", Icon: "Article" }, { Route: "Sups", Label: "Camera", Icon: "Camera", Big: true }, { Route: "Me", Label: "Profile", Icon: "Me" }];
+  const Group = { Chats: "Contacts", Chat: "Contacts", Server: "Servers", Channel: "Servers", Board: "Contacts" };
 
   const Start = function (Services) {
     const Root = Services.Root;
@@ -35,7 +35,7 @@ const App = (function () {
     Dom.Fill(Side,
       H("div", { Class: "Mark", Html: Icons.Mark }),
       H("div", { Class: "Nav" }, Tabs.map(function (Tab) {
-        Buttons[Tab.Route] = H("button", { AriaLabel: Tab.Label, Html: Icons[Tab.Icon], Click: function () { Ctx.Go(Tab.Route); } });
+        Buttons[Tab.Route] = H("button", { Class: Tab.Big ? "Hub" : "", AriaLabel: Tab.Label, Html: Icons[Tab.Icon], Click: function () { Ctx.Go(Tab.Route); } });
         return Buttons[Tab.Route];
       })),
       H("div", { Class: "Foot" }, H("button", { AriaLabel: "Back", Html: Icons.Back, Click: Back })));
@@ -51,7 +51,7 @@ const App = (function () {
       const Main = H("main", { Class: ["Booth", "Mail"].some(function (Kind) { return Kinds.indexOf(Kind) !== -1; }) ? "Rise Full" : "Rise" });
       Dom.Fill(Root, Status, Main);
       const Route = Ctx && Ctx.Route ? Ctx.Route[0] : "";
-      Tabs.forEach(function (Tab) { Buttons[Tab.Route].className = Tab.Route === (Group[Route] || Route) ? "On" : ""; });
+      Tabs.forEach(function (Tab) { Buttons[Tab.Route].className = [Tab.Big ? "Hub" : "", Tab.Route === (Group[Route] || Route) ? "On" : ""].filter(Boolean).join(" "); });
       Dom.Fill(Main, Content);
     };
 

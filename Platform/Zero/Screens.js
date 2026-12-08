@@ -92,39 +92,16 @@ const Screens = (function () {
     const Again = Field("Confirm Password", { Type: "password", Bare: true });
     const Tick = H("input", { Type: "checkbox" });
     const Law = H("button", { Class: "Terms", Type: "button", Text: "TOS" });
-    const Joke = H("label", { Class: "Check" }, Tick, H("span", { Class: "Tick" }), H("span", { Class: "Say" }, "I'm Not A Furry & Agree To ", Law, "."));
+    const Joke = H("label", { Class: "Check" }, Tick, H("span", { Class: "Tick" }), H("span", { Class: "Say" }, "I Agree To The ", Law, "."));
     const Close = H("button", { Class: "Done", Type: "button", Text: "Close" });
     const Body = H("div", { Class: "Body" },
-        H("div", { Class: "Sub", Text: "Version " + (Ctx.Version || "") }),
+        H("div", { Class: "Head4" }, H("h2", { Text: "Terms Of Service" }), H("div", { Class: "Sub", Text: "Version " + (Ctx.Version || "") })),
         Terms.Sections(Shape.Limits, Ctx.Version || "").map(function (Part) {
           return H("div", { Class: "Part" }, H("h3", { Text: Part.Title }), Part.Body.map(function (Line) { return H("p", { Text: Line }); }));
         }),
         Close);
-    const Sheet = H("div", { Class: "Sheet" },
-      H("div", { Class: "Title", Text: "Terms Of Service" }),
-      Body);
-    const Aim = { To: 0, On: false, Speed: 0.45 };
-    const Glide = function () {
-      const Gap = Aim.To - Body.scrollTop;
-      if (Math.abs(Gap) < 0.5) {
-        Body.scrollTop = Aim.To;
-        Aim.On = false;
-        return;
-      }
-      Body.scrollTop = Body.scrollTop + Gap * 0.14;
-      requestAnimationFrame(Glide);
-    };
-    Body.addEventListener("wheel", function (Event) {
-      if (typeof requestAnimationFrame === "undefined") return;
-      if (Event.preventDefault) Event.preventDefault();
-      const Most = Math.max(0, Body.scrollHeight - Body.clientHeight);
-      const Base = Aim.On ? Aim.To : Body.scrollTop;
-      Aim.To = Math.min(Most, Math.max(0, Base + (Event.deltaY || 0) * Aim.Speed));
-      if (!Aim.On) {
-        Aim.On = true;
-        requestAnimationFrame(Glide);
-      }
-    });
+    const Sheet = H("div", { Class: "Sheet" }, Body);
+    Parts.Glide(Body);
     const Modal = H("div", { Class: "Modal" }, Sheet);
     const Show = function (On) {
       Modal.className = On ? "Modal Open" : "Modal";
