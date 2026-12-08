@@ -83,6 +83,24 @@ const Messages = (function () {
     } catch (Problem) {}
   };
 
+  const Stamp = function (Row) {
+    return Number(new Date(Row.Data.Updated)) || 0;
+  };
+
+  const Order = function (Row) {
+    return Row.Id === "General" && !Row.Data.Last ? 0 : Stamp(Row);
+  };
+
+  const When = function (Row) {
+    if (!Row.Data.Last) return "";
+    const At = Stamp(Row);
+    const Said = Day(At);
+    if (Said === "Today") return Clock(At);
+    if (Said === "Yesterday") return Said;
+    const Then = new Date(At);
+    return Date.now() - At < 6 * 86400000 ? Then.toLocaleDateString([], { weekday: "short" }) : Then.toLocaleDateString([], { month: "short", day: "numeric" });
+  };
+
   const Brief = function (Row) {
     if (!Row) return "No Messages Yet";
     if (Row.Data.Deleted) return "This Message Was Deleted";
@@ -92,7 +110,7 @@ const Messages = (function () {
   const Make = function (Ctx, Start) {
     const Seen = Ctx.Seen || { Get: function () { return 0; }, Mark: function () {} };
     const State = { Rows: [], Filter: "All", Id: null, Stop: null, Group: false, Last: {} };
-    const Root = H("div", { Class: "Mail" });
+    const Root = H("div", { Class: "Chats3 Mail" });
 
     const Tabs = [["All", "All"], ["DM", "DMs"], ["GC", "GCs"]].map(function (Pair) {
       return H("button", { Class: "Tab" + (Pair[0] === "All" ? " On" : ""), Type: "button", Text: Pair[1] });
@@ -104,9 +122,12 @@ const Messages = (function () {
         Draw();
       });
     });
-    const Plus = H("button", { Class: "Square", Type: "button", AriaLabel: "New Chat", Html: Icons.Pencil });
-    const Pals = H("button", { Class: "Square", Type: "button", AriaLabel: "Friends", Html: Icons.Contacts, Click: function () { Ctx.Go("Contacts"); } });
-    const Strip = H("div", { Class: "Row" }, H("div", { Class: "Tabs Grow" }, Tabs), Pals, Plus);
+    const Plus = H("button", { Class: "Icon6", Type: "button", AriaLabel: "New Chat", Html: Icons.Pencil });
+    const Pals = H("button", { Class: "Icon6", Type: "button", AriaLabel: "Friends", Html: Icons.Contacts, Click: function () { Ctx.Go("Contacts"); } });
+    const Top = H("div", { Class: "Top6" }, H("h1", { Class: "Title6", Text: "Chats" }), Pals, Plus);
+    const Search = H("input", { Class: "Search6", Type: "search", Placeholder: "Search", AriaLabel: "Search" });
+    const Seek = H("label", { Class: "Seek6" }, H("span", { Class: "Lens6", Html: Icons.Search }), Search);
+    const Strip = H("div", { Class: "Tabs Chips6" }, Tabs);
 
     const DM = H("button", { Class: "Tab On", Type: "button", Text: "DM" });
     const GC = H("button", { Class: "Tab", Type: "button", Text: "GC" });
@@ -135,12 +156,12 @@ const Messages = (function () {
     Plus.addEventListener("click", function () {
       const Shut = Form.className === "Fold Shut";
       Form.className = Shut ? "Fold" : "Fold Shut";
-      Plus.className = Shut ? "Square On" : "Square";
+      Plus.className = Shut ? "Icon6 On" : "Icon6";
     });
 
     const Rows = H("div", { Class: "Convos" });
     Parts.Glide(Rows);
-    const Inbox = H("section", { Class: "Pane Inbox" }, Strip, Form, Rows);
+    const Inbox = H("section", { Class: "Pane Inbox" }, Top, Seek, Strip, Form, Rows);
     const Holder = H("section", { Class: "Pane Thread" });
     const Card = H("section", { Class: "Pane Side2" });
     const Drawer = H("div", { Class: "Drawer" }, Card);
@@ -157,6 +178,15 @@ const Messages = (function () {
     };
     Dom.Fill(Holder, Empty("Pick a Chat"));
 
+    const Sift = function () {
+      const Wanted = Search.value.trim().toLowerCase();
+      Array.prototype.forEach.call(Rows.children, function (Item) {
+        if (String(Item.className).indexOf("Convo") === -1) return;
+        Item.className = Item.className.replace(/ Gone6/g, "") + (Wanted && String(Item.textContent).toLowerCase().indexOf(Wanted) === -1 ? " Gone6" : "");
+      });
+    };
+    Search.addEventListener("input", Sift);
+
     const Draw = function () {
       const Kept = State.Rows.filter(function (Row) { return State.Filter === "All" || (State.Filter === "DM") === (Row.Data.Kind === "Direct"); });
       Dom.Fill(Rows, Kept.map(function (Row) {
@@ -167,17 +197,43 @@ const Messages = (function () {
             Line.textContent = Brief(State.Last[Row.Id]);
           }).catch(function () {});
         }
-        return H("button", { Class: "Convo" + (Row.Id === State.Id ? " On" : ""), Type: "button", Click: function () { Open(Row.Id); } },
+        const Unread = Row.Id !== State.Id && Boolean(Row.Data.Last) && Stamp(Row) > Seen.Get(Row.Id);
+        return H("button", { Class: "Convo" + (Row.Id === State.Id ? " On" : "") + (Unread ? " New6" : ""), Type: "button", Click: function () { Open(Row.Id); } },
           Look(Ctx, Row.Id, Row.Data),
-          H("span", { Class: "Whose" }, H("span", { Class: "Big" }, Name(Ctx, Row.Data)), Line));
+          H("span", { Class: "Whose" },
+            H("span", { Class: "Line6" }, H("span", { Class: "Big" }, Name(Ctx, Row.Data)), H("span", { Class: "When6", Text: When(Row) })),
+            H("span", { Class: "Line6" }, Line, Unread ? H("span", { Class: "Dot6", AriaLabel: "Unread" }) : null)));
       }));
       if (!Kept.length) Rows.appendChild(H("div", { Class: "Hollow", Text: State.Rows.length ? "Nothing Here" : "No Chats Yet" }));
+      Sift();
+    };
+
+    const Merge = function (Found) {
+      let Changed = false;
+      Found.forEach(function (Row) {
+        const Have = State.Rows.find(function (Each) { return Each.Id === Row.Id; });
+        if (!Have) {
+          State.Rows.push(Row);
+          Changed = true;
+        } else if (Stamp(Have) !== Stamp(Row) || Have.Data.Last !== Row.Data.Last) {
+          Have.Data = Row.Data;
+          if (Row.Id !== State.Id) delete State.Last[Row.Id];
+          Changed = true;
+        }
+      });
+      if (!Changed) return;
+      State.Rows.sort(function (A, B) { return Order(B) - Order(A); });
+      Draw();
     };
 
     const Reload = function () {
       return Ctx.Cloud.Inbox().then(function (Found) {
         State.Rows = Found;
         Draw();
+        if (Ctx.Follow && !State.Following) {
+          State.Following = true;
+          Ctx.Stops.push(Ctx.Follow(Merge));
+        }
         if (!Found.length && !State.Id) Dom.Clear(Holder);
       }).catch(function (Problem) { Parts.Say(Ctx, Problem); });
     };
@@ -647,8 +703,8 @@ const Messages = (function () {
         Parts.Back(Leave2),
         Avatar,
         H("div", { Class: "Whose Grow" }, Toggle, Status),
-        Everyone || !Ctx.Calls || !Ctx.Cloud.Ring ? null : H("button", { Class: "Square", Type: "button", AriaLabel: "Call", Html: Icons.Calls, Click: function () { Ctx.Calls.Start(Id, Data); } }),
-        Everyone ? null : H("button", { Class: "Square", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Ctx.Go("Sups", Id); } }));
+        Everyone || !Ctx.Calls || !Ctx.Cloud.Ring ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Call", Html: Icons.Calls, Click: function () { Ctx.Calls.Start(Id, Data); } }),
+        Everyone ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Ctx.Go("Sups", Id); } }));
       const Banner = H("div", { Class: "Fold Shut Banner4" }, H("div", { Class: "Inner" }));
       const Ongoing = function (Rows) {
         const Live2 = Rows.find(function (Row) { return !(Ctx.Calls && Ctx.Calls.In(Row.Id)) && !(Row.Data.Caller === Ctx.Me && Row.Data.State === "Ring"); });
@@ -672,7 +728,7 @@ const Messages = (function () {
       Slide(false);
       State.Id = null;
       Ctx.Route = ["Chats"];
-      Root.className = "Mail";
+      Root.className = "Chats3 Mail";
       Dom.Fill(Holder, Empty("Pick a Chat"));
       Draw();
     };
@@ -681,7 +737,7 @@ const Messages = (function () {
       Halt();
       if (Drawn !== Id) Slide(false);
       State.Id = Id;
-      Root.className = "Mail Picked";
+      Root.className = "Chats3 Mail Picked";
       Ctx.Route = ["Chat", Id];
       Draw();
       Ctx.Cloud.Conversation(Id).then(function (Found) {
@@ -710,7 +766,7 @@ const Messages = (function () {
         Title.Input.value = "";
         Crowd.Input.value = "";
         Form.className = "Fold Shut";
-        Plus.className = "Square";
+        Plus.className = "Icon6";
         return Reload().then(function () { Open(Id); });
       });
     });

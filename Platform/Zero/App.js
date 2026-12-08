@@ -125,10 +125,21 @@ const App = (function () {
         }
       };
       Made.Unread = Count;
+      const Hooks = [];
       if (Made.Cloud.Inboxes) Made.Quiet = Made.Cloud.Inboxes(function (Rows) {
         Watch.Rows = Rows;
+        Watch.Ready = true;
         Glow(Count() > 0);
+        Hooks.slice().forEach(function (Hook) { Hook(Rows); });
       }, function () {});
+      Made.Follow = function (Hook) {
+        Hooks.push(Hook);
+        if (Watch.Ready) Hook(Watch.Rows);
+        return function () {
+          const Spot = Hooks.indexOf(Hook);
+          if (Spot !== -1) Hooks.splice(Spot, 1);
+        };
+      };
       let Beaten = 0;
       Made.Go = function (Name) {
         Leave();

@@ -887,6 +887,30 @@ Test("the Chats tab gets a green dot while a DM or GC has messages you have not 
   await Until(function () { return Tab().innerHTML === Glyphs.Chats; }, "still gone after leaving", Run.Root);
 });
 
+Test("the Chats list is live: a new message moves its row up with the time, a green dot and the preview, and search narrows the rows", async function () {
+  await Person("alice", "Alice");
+  const Bob = await Person("bob", "Bob");
+  const Run = await Launch("alice", { Home: "Chats" });
+  await Shows(Run.Root, "Pick a Chat");
+  Assert.ok(Run.Root.textContent.includes("Chats"));
+  const DM = await Bob.Direct("alice");
+  await Bob.Send(Bob.Places.Chat(DM), "sup alice");
+  await Until(function () { return Named(Run.Root, "Convo").some(function (Row) { return Row.className.includes("New6") && Row.textContent.includes("sup alice"); }); }, "live row with the preview", Run.Root);
+  const Row = Named(Run.Root, "Convo").find(function (Each) { return Each.className.includes("New6"); });
+  Assert.equal(Named(Row, "Dot6").length, 1);
+  Assert.ok(Named(Row, "When6")[0].textContent.length > 0);
+  Assert.ok(Named(Run.Root, "Convo")[0].className.includes("New6"));
+  const Box = All(Run.Root, function (Item) { return Item.ariaLabel === "Search"; })[0];
+  Box.value = "zzz";
+  Fire(Box, "input");
+  Assert.ok(Named(Run.Root, "Convo").every(function (Each) { return Each.className.includes("Gone6"); }));
+  Box.value = "sup alice";
+  Fire(Box, "input");
+  Assert.ok(!Row.className.includes("Gone6"));
+  Row.click();
+  await Until(function () { return Named(Run.Root, "Convo").every(function (Each) { return !Each.className.includes("New6"); }); }, "dot gone once opened", Run.Root);
+});
+
 Test("signed out has no sidebar look", async function () {
   const Run = await Launch(null);
   Assert.equal(Run.BodyRef.className, "");
@@ -1232,7 +1256,7 @@ Test("D on Messages fills the inbox with demo chats you can open, react in and s
 Test("Messages, Camera, Contacts and Profile drop the frame so their panels sit on the page, and Board keeps it", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Home: "Chats", Gear: Camera() });
-  await Until(function () { return Named(Run.Root, "Mail").length === 1; }, "mail", Run.Root);
+  await Until(function () { return Named(Run.Root, "Chats3").length === 1; }, "mail", Run.Root);
   Assert.equal(Run.BodyRef.className, "Home Flush");
   Run.Go("Me");
   await Until(function () { return Named(Run.Root, "Settings").length === 1; }, "profile", Run.Root);
@@ -1673,12 +1697,12 @@ Test("phones: opening a chat or a Profile section marks the layout Picked, and B
   await Person("alice", "Alice");
   const Run = await Launch("alice");
   await Shows(Run.Root, "Pick a Chat");
-  const Layout = function () { return Named(Run.Root, "Mail")[0] || Named(Run.Root, "Settings")[0]; };
+  const Layout = function () { return Named(Run.Root, "Chats3")[0]; };
   await Until(function () { return Named(Run.Root, "Convo").length > 0; }, "inbox", Run.Root);
   Named(Run.Root, "Convo")[0].click();
-  await Until(function () { return Layout().className === "Mail Picked" && All(Run.Root, function (Item) { return Item.className === "Square Back5"; }).length === 1; }, "picked", Run.Root);
+  await Until(function () { return Layout().className === "Chats3 Mail Picked" && All(Run.Root, function (Item) { return Item.className === "Square Back5"; }).length === 1; }, "picked", Run.Root);
   Click(Run.Root, "Back");
-  await Until(function () { return Layout().className === "Mail" && Run.Root.textContent.includes("Pick a Chat"); }, "back to the list", Run.Root);
+  await Until(function () { return Layout().className === "Chats3 Mail" && Run.Root.textContent.includes("Pick a Chat"); }, "back to the list", Run.Root);
   const Me = await Launch("alice", { Home: "Me" });
   await Until(function () { return All(Me.Root, function (Item) { return Item.ariaLabel === "Privacy"; }).length === 1; }, "sections", Me.Root);
   Assert.equal(Named(Me.Root, "Settings")[0].className, "Settings Mail");

@@ -572,6 +572,59 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 #Small { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; color: #fff; font: 500 16px/24px var(--Font); letter-spacing: -.01em; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 5; }
 @media (max-width: 319px), (max-height: 419px) { #Root { opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; } #Small { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .Rise, .Tile, .Fresh { animation: none; } .Fold, .Inner, .Tab, .Tab::before, .Wave { transition: none; } }
+.Square.Back5 { display: none; }
+.Chats3 { gap: 0; background: var(--Panel); border-radius: 22px; overflow: hidden; animation: Bloom .6s var(--Ease) both; }
+.Chats3 .Pane { background: none; border-radius: 0; animation: none; }
+.Chats3 .Inbox { padding: 22px 12px 12px; gap: 14px; box-shadow: inset -1px 0 0 var(--Line); }
+.Chats3 .Side2 { box-shadow: inset 1px 0 0 var(--Line); }
+.Top6 { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 12px; }
+.Title6 { flex: 1; margin: 0; color: #fff; font: 600 22px/28px var(--Font); letter-spacing: -.02em; }
+.Icon6 { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 10px; background: none; color: #949494; }
+.Icon6:hover { background: #202020; color: #fff; }
+.Icon6.On, .Icon6.On:hover { background: #262626; color: #fff; }
+.Icon6:active { transform: scale(.92); transition: background var(--Soft), color var(--Soft), transform var(--Press); }
+.Icon6 svg { display: block; width: 18px; height: 18px; }
+.Seek6 { display: flex; align-items: center; gap: 10px; height: 40px; margin: 0 6px; padding: 0 12px; border-radius: 12px; background: #1f1f1f; color: var(--Mute); cursor: text; transition: color var(--Soft); }
+.Seek6:focus-within { color: #d4d4d4; }
+.Lens6 svg { display: block; width: 15px; height: 15px; }
+.Search6 { flex: 1; min-width: 0; height: 100%; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font-size: 14px; -webkit-appearance: none; appearance: none; }
+.Search6:focus { box-shadow: none; }
+.Search6::-webkit-search-cancel-button { display: none; }
+.Chips6 { margin: 0 6px; padding: 0; gap: 6px; background: none; justify-content: flex-start; }
+.Chips6 .Tab { flex: none; padding: 6px 14px; border-radius: 10px; background: #1f1f1f; color: #a3a3a3; font-size: 13px; line-height: 18px; }
+.Chips6 .Tab:hover { background: #262626; color: #fff; }
+.Chips6 .Tab.On, .Chips6 .Tab.On:hover { background: #1f1f1f; color: var(--Accent); }
+.Chips6 .Tab::before { background: #173723; border-radius: 10px; }
+.Chats3 .Convos { gap: 2px; }
+.Chats3 .Convo { padding: 10px; gap: 12px; }
+.Chats3 .Convo:hover { background: #1c1c1c; }
+.Chats3 .Convo.On { background: #222; }
+.Chats3 .Convo .Face { width: 48px; height: 48px; font-size: 26px; border-radius: 12px; }
+.Line6 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.Line6 .Big { flex: 1; min-width: 0; font-weight: 500; }
+.Line6 .Prev { flex: 1; min-width: 0; }
+.When6 { flex: none; color: var(--Mute); font-size: 12px; line-height: 20px; }
+.New6 .When6 { color: var(--Accent); }
+.New6 .Prev { color: #d4d4d4; }
+.Dot6 { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 7px; background: var(--Accent); }
+.Gone6 { display: none; }
+.Chats3 .Cap3 { padding: 14px 18px; box-shadow: 0 1px 0 var(--Line); }
+.Chats3 .Back5 { width: 36px; height: 36px; border-radius: 10px; background: none; }
+.Chats3 .Reply { background: #1f1f1f; box-shadow: none; }
+.Chats3 .Reply:focus-within { box-shadow: inset 0 0 0 1px #2e2e2e; }
+.Chats3 .Send { background: var(--Accent); color: #04140a; }
+.Chats3 .Send:hover { background: #3ae07a; }
+@media (max-width: 980px) {
+  .Square.Back5 { display: grid; }
+  .Chats3 .Inbox { box-shadow: none; }
+}
+@media (max-width: 760px) {
+  body.Home.Flush #Root:has(.Chats3) { padding: 0; }
+  .Chats3 { border-radius: 0; background: var(--Bg); }
+  .Chats3 .Inbox { padding: 16px 8px 8px; }
+  .Chats3 .Cap3 { padding: 10px 12px 10px 6px; }
+  .Chats3 .Bar2 { margin: 8px 10px 10px; }
+}
 </style>
 </head>
 <body>

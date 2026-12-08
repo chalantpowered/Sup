@@ -174,6 +174,7 @@ const Demo = (function () {
     return Object.assign({}, Ctx, {
       Cloud: Kept,
       Me: "me",
+      Follow: null,
       People: {},
       Seen: { Get: function () { return 0; }, Mark: function () {} },
       Go: function (Name) { if (Name === "Sups") Ctx.Go.apply(null, arguments); else Ctx.Say("Demo Data. Press D To Go Back"); }

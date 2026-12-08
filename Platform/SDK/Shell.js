@@ -124,9 +124,15 @@ Test("the app has no gradients anywhere: not in the styles and not in the screen
   }
 });
 
-Test("the New Chat button is a square secondary like the TOS Close button, with the pencil icon", function () {
+Test("Chats is one flat surface: a title header with bare New Chat and Friends icons, search, chips, and a hairline between list and thread", function () {
   const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
-  Assert.ok(/Class: "Square"[^}]*AriaLabel: "New Chat"[^}]*Icons\.Pencil/.test(Source));
+  Assert.ok(/Class: "Icon6"[^}]*AriaLabel: "New Chat"[^}]*Icons\.Pencil/.test(Source));
+  Assert.ok(/H\("h1", \{ Class: "Title6", Text: "Chats" \}\)/.test(Source));
+  Assert.ok(/\.Chats3 \{[^}]*background: var\(--Panel\)[^}]*border-radius: 22px/.test(Page));
+  Assert.ok(/\.Chats3 \.Pane \{[^}]*background: none/.test(Page));
+  Assert.ok(/\.Chats3 \.Inbox \{[^}]*box-shadow: inset -1px 0 0 var\(--Line\)/.test(Page));
+  Assert.ok(/\.Icon6 \{[^}]*background: none/.test(Page));
+  Assert.ok(/\.Square\.Back5 \{ display: none; \}/.test(Page));
   Assert.ok(/\.Square \{[^}]*width: 44px; height: 44px[^}]*background: var\(--Well\)/.test(Page));
   Assert.ok(!/\.Square \{[^}]*border-radius: 50%/.test(Page));
   Assert.ok(/\.Done \{[^}]*height: 44px; background: var\(--Well\)/.test(Page));
