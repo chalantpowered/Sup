@@ -2,7 +2,7 @@ const Setup = {
   Product: "Sup",
   Version: "26.12.3",
   Marker: "SupOpening",
-  Home: "Chats",
+  Home: "Sups",
   Wait: 3000,
   Minimum: { Wide: 320, High: 420 },
   Saved: "SupProject",

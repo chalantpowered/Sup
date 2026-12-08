@@ -29,6 +29,8 @@ body.Home #Side { opacity: 1; visibility: visible; transition: opacity .3s ease,
 #Side button:active { transform: none; }
 #Side button.On { color: #fff; pointer-events: none; cursor: default; }
 #Side button svg { display: block; width: 21px; height: 21px; transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
+#Side button.Hub { width: 56px; height: 56px; border-radius: 14px; }
+#Side button.Hub svg { width: 27px; height: 27px; }
 #Side button:active svg { transform: scale(.9); transition: transform .22s cubic-bezier(.4, 0, .2, 1); }
 button, input, textarea, select { font: 500 14px/20px var(--Font); letter-spacing: -.01em; color: var(--Text); border: 0; outline: none; border-radius: 12px; }
 button { background: var(--Panel); padding: 8px 14px; cursor: pointer; transition: background var(--Soft), color var(--Soft), box-shadow var(--Soft), transform var(--Release); }

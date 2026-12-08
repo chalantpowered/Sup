@@ -22,7 +22,7 @@ const Contacts = (function () {
     const Handle = Parts.Field("Handle", { Bare: true });
     const Go = H("button", { Class: "Go", Type: "button", AriaLabel: "Add" }, H("span", { Class: "Word On", Text: "Add" }));
     const Form = H("div", { Class: "Fold Shut" }, H("div", { Class: "Inner" }, Handle.Element, Go));
-    const Plus = H("button", { Class: "Square", Type: "button", AriaLabel: "Add Contact", Html: Icons.Befriend });
+    const Plus = H("button", { Class: "Square", Type: "button", AriaLabel: "Add Friend", Html: Icons.Befriend });
     Plus.addEventListener("click", function () {
       const Shut = Form.className === "Fold Shut";
       Form.className = Shut ? "Fold" : "Fold Shut";
@@ -81,7 +81,7 @@ const Contacts = (function () {
     const Draw = function () {
       const Ids = State.Tab === "Blocked" ? State.Banned.slice() : (State.Tab === "Online" ? State.Around : State.Rows.map(function (Row) { return Row.Id; })).filter(function (Uid) { return !Blocked(Uid); });
       Dom.Fill(Rows, Ids.map(Line));
-      if (!Ids.length) Rows.appendChild(H("div", { Class: "Hollow", Text: { Blocked: "Nobody Blocked", Online: "Nobody Online" }[State.Tab] || "No Contacts Yet" }));
+      if (!Ids.length) Rows.appendChild(H("div", { Class: "Hollow", Text: { Blocked: "Nobody Blocked", Online: "Nobody Online" }[State.Tab] || "No Friends Yet" }));
     };
 
     const Reload = function () {
@@ -133,7 +133,7 @@ const Contacts = (function () {
       }
       const Moves = H("div", { Class: "Row Ends Moves" });
       if (Kept) Moves.appendChild(Pill("Remove", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Unfriend(Uid); }, function () { Leave2(); return Reload(); }); }));
-      else Moves.appendChild(Pill("Add Contact", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Befriend(Uid); }, Reload); }));
+      else Moves.appendChild(Pill("Add Friend", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Befriend(Uid); }, Reload); }));
       Moves.appendChild(Barred
         ? Pill("Unblock", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Unblock(Uid); }, Reload); })
         : Pill("Block", "Soft", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Block(Uid); }, Reload); }));
@@ -144,7 +144,7 @@ const Contacts = (function () {
     const Leave2 = function () {
       State.Picked = null;
       Root.className = "Mail";
-      Dom.Fill(Holder, Empty("Pick a Contact"));
+      Dom.Fill(Holder, Empty("Pick a Friend"));
       Draw();
     };
 
@@ -174,7 +174,7 @@ const Contacts = (function () {
       });
     });
 
-    Dom.Fill(Holder, Empty("Pick a Contact"));
+    Dom.Fill(Holder, Empty("Pick a Friend"));
     Root.appendChild(Roster);
     Root.appendChild(Holder);
     Reload();
