@@ -328,6 +328,10 @@ const Cloud = (function () {
       return Rows.sort(function (A, B) { return Stamp(B) - Stamp(A); });
     };
 
+    const Inboxes = function (Callback, Failed) {
+      return Driver.Watch("Chats", { Where: [["Members", "array-contains", Me]], Order: [["Updated", "desc"]], Limit: 50 }, Callback, Failed);
+    };
+
     const Rename = function (Chat, Name) {
       Shape.Group(Me, Name, []);
       return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Name"], Name]])]);
@@ -794,7 +798,7 @@ const Cloud = (function () {
       Admin: Admin,
       Direct: Direct,
       Group: Group,
-      Inbox: Inbox,
+      Inbox: Inbox, Inboxes: Inboxes,
       General: General,
       Room: Room,
       Ring: Ring,

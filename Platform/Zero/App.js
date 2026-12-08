@@ -1,7 +1,7 @@
 const App = (function () {
   const H = Dom.Make;
-  const Tabs = [{ Route: "Contacts", Label: "Friends", Icon: "Article" }, { Route: "Sups", Label: "Camera", Icon: "Camera", Big: true }, { Route: "Me", Label: "Profile", Icon: "Me" }];
-  const Group = { Chats: "Contacts", Chat: "Contacts", Server: "Servers", Channel: "Servers", Board: "Contacts" };
+  const Tabs = [{ Route: "Chats", Label: "Chats", Icon: "Chats" }, { Route: "Sups", Label: "Camera", Icon: "Camera", Big: true }, { Route: "Me", Label: "Profile", Icon: "Circles" }];
+  const Group = { Chat: "Chats", Contacts: "Chats", Server: "Servers", Channel: "Servers", Board: "Chats" };
 
   const Start = function (Services) {
     const Root = Services.Root;
@@ -83,8 +83,18 @@ const App = (function () {
       Ctx.Stops.splice(0).forEach(function (Work) { try { Work(); } catch (Problem) {} });
     };
 
+    const Glow = function (On) {
+      const Button = Buttons.Chats;
+      if (!Button) return;
+      const Wanted = On ? Icons.Fresh : Icons.Chats;
+      if (Button.innerHTML !== Wanted) Button.innerHTML = Wanted;
+      Button.ariaLabel = On ? "Chats, Unread" : "Chats";
+    };
+
     const Retire = function () {
       Leave();
+      if (Ctx && Ctx.Quiet) Ctx.Quiet();
+      Glow(false);
       if (Ctx && Ctx.Calls) Ctx.Calls.Close();
       if (Ctx && Ctx.Arx) Ctx.Arx.Close();
     };
@@ -97,6 +107,13 @@ const App = (function () {
       try {
         Object.assign(Marks, JSON.parse(Win.localStorage.getItem(Key) || "{}"));
       } catch (Problem) {}
+      const Watch = { Rows: [] };
+      const Count = function () {
+        const Open = Made.Route && Made.Route[0] === "Chat" ? Made.Route[1] : null;
+        return Watch.Rows.filter(function (Row) {
+          return Row.Id !== "General" && Row.Id !== Open && Row.Data.Last && (Number(new Date(Row.Data.Updated)) || 0) > (Marks[Row.Id] || 0);
+        }).length;
+      };
       Made.Seen = {
         Get: function (Id) { return Marks[Id] || 0; },
         Mark: function (Id) {
@@ -104,8 +121,14 @@ const App = (function () {
           try {
             Win.localStorage.setItem(Key, JSON.stringify(Marks));
           } catch (Problem) {}
+          Glow(Count() > 0);
         }
       };
+      Made.Unread = Count;
+      if (Made.Cloud.Inboxes) Made.Quiet = Made.Cloud.Inboxes(function (Rows) {
+        Watch.Rows = Rows;
+        Glow(Count() > 0);
+      }, function () {});
       let Beaten = 0;
       Made.Go = function (Name) {
         Leave();
@@ -125,6 +148,7 @@ const App = (function () {
           Content = H("div", { Text: "Screen Failed: " + Parts.Plain(Problem.message) });
         }
         Frame(Content, true);
+        Glow(Count() > 0);
       };
       Made.Redo = function () {
         Made.Go.apply(null, Made.Route);

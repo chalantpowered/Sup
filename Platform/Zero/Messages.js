@@ -105,7 +105,8 @@ const Messages = (function () {
       });
     });
     const Plus = H("button", { Class: "Square", Type: "button", AriaLabel: "New Chat", Html: Icons.Pencil });
-    const Strip = H("div", { Class: "Row" }, H("div", { Class: "Tabs Grow" }, Tabs), Plus);
+    const Pals = H("button", { Class: "Square", Type: "button", AriaLabel: "Friends", Html: Icons.Contacts, Click: function () { Ctx.Go("Contacts"); } });
+    const Strip = H("div", { Class: "Row" }, H("div", { Class: "Tabs Grow" }, Tabs), Pals, Plus);
 
     const DM = H("button", { Class: "Tab On", Type: "button", Text: "DM" });
     const GC = H("button", { Class: "Tab", Type: "button", Text: "GC" });

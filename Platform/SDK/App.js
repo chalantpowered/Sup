@@ -846,16 +846,16 @@ Test("Account: a successful sign in swaps straight away once the page is already
   Assert.ok(Date.now() - Before < 300);
 });
 
-Test("the sidebar holds the S mark, Friends, a bigger Camera in the middle, Profile and Back, the open tab is marked (chats count as Friends), and the home look is on only for tab screens", async function () {
+Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Profile and Back, the open tab is marked (Friends counts as Chats), and the home look is on only for tab screens", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice");
   await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "first screen", Run.Root);
   const Side = Run.SideRef;
   const Buttons = All(Side, function (Item) { return Item.tagName === "BUTTON"; });
-  Assert.deepEqual(Buttons.map(function (Item) { return Item.ariaLabel; }), ["Friends", "Camera", "Profile", "Back"]);
-  Assert.equal(Buttons[0].innerHTML, Glyphs.Article);
+  Assert.deepEqual(Buttons.map(function (Item) { return Item.ariaLabel; }), ["Chats", "Camera", "Profile", "Back"]);
+  Assert.equal(Buttons[0].innerHTML, Glyphs.Chats);
   Assert.equal(Buttons[1].innerHTML, Glyphs.Camera);
-  Assert.equal(Buttons[2].innerHTML, Glyphs.Me);
+  Assert.equal(Buttons[2].innerHTML, Glyphs.Circles);
   Buttons.forEach(function (Item) { Assert.ok(String(Item.innerHTML).startsWith("<svg")); });
   Assert.ok(All(Side, function (Item) { return Item.className === "Mark" && String(Item.innerHTML).includes("#25D366"); }).length === 1);
   Assert.equal(Run.BodyRef.className, "Home Flush");
@@ -863,10 +863,28 @@ Test("the sidebar holds the S mark, Friends, a bigger Camera in the middle, Prof
   Click(Run.Root, "Profile");
   await Until(function () { return Buttons[2].className === "On"; }, "profile marked", Run.Root);
   Assert.deepEqual(Buttons.slice(0, 3).map(function (Item) { return Item.className; }), ["", "Hub", "On"]);
+  Click(Run.Root, "Chats");
+  await Until(function () { return Buttons[0].className === "On" && Run.Root.textContent.includes("Sup General"); }, "chats marked", Run.Root);
   Click(Run.Root, "Friends");
-  await Until(function () { return Buttons[0].className === "On"; }, "friends marked", Run.Root);
   await Shows(Run.Root, "No Friends Yet");
+  Assert.equal(Buttons[0].className, "On");
   Assert.ok(!Run.Root.textContent.includes("Sup 26.12.3"));
+});
+
+Test("the Chats tab gets a green dot while a DM or GC has messages you have not opened, and loses it once you open them", async function () {
+  await Person("alice", "Alice");
+  const Bob = await Person("bob", "Bob");
+  const DM = await Bob.Direct("alice");
+  const Run = await Launch("alice", { Home: "Me" });
+  const Tab = function () { return All(Run.SideRef, function (Item) { return Item.tagName === "BUTTON"; })[0]; };
+  await Until(function () { return Tab().innerHTML === Glyphs.Chats; }, "quiet at first", Run.Root);
+  await Bob.Send(Bob.Places.Chat(DM), "sup");
+  await Until(function () { return Tab().innerHTML === Glyphs.Fresh && Tab().ariaLabel === "Chats, Unread"; }, "green dot", Run.Root);
+  Assert.ok(Glyphs.Fresh.includes("#25D366"));
+  Run.Go("Chat", DM);
+  await Until(function () { return Tab().innerHTML === Glyphs.Chats; }, "dot gone while the chat is open", Run.Root);
+  Run.Go("Me");
+  await Until(function () { return Tab().innerHTML === Glyphs.Chats; }, "still gone after leaving", Run.Root);
 });
 
 Test("signed out has no sidebar look", async function () {
