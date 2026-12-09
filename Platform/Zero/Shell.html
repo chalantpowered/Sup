@@ -584,6 +584,11 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Account .Note { padding: 0 20px; }
 .Account .Sheet { border-radius: 40px; background: var(--Panel5); }
 .Account .Body { padding: 28px 26px 18px; }
+.Stack5 { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 460px; max-width: 100%; padding-bottom: 0; transition: padding-bottom .26s var(--Curve); }
+.Stack5.In5 { padding-bottom: 56px; }
+.Stack5 .Card { width: 100%; }
+.Hello5 { margin: 0; font: 600 34px/40px var(--Font); letter-spacing: -.035em; color: #fff; text-align: center; }
+@media (max-height: 600px) { .Hello5 { display: none; } .Stack5.In5 { padding-bottom: 0; } }
 .Account.Profile5 { overflow-y: auto; overscroll-behavior: none; }
 .Profile5 .Middle { height: auto; min-height: 100%; }
 .Title5 { margin: 6px 8px 2px; font: 500 20px/26px var(--Font); letter-spacing: -.02em; color: #fff; }

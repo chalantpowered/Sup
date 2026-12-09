@@ -152,8 +152,10 @@ const Screens = (function () {
     const In = H("button", { Class: "Tab", Text: "Sign In" });
     const Word = H("span", { Class: "Word", Text: "Sign In" });
     const Other = H("span", { Class: "Word On", Text: "Sign Up" });
+    const Stack = H("div", { Class: "Stack5" });
     const Mode = function (Up_) {
       State.Up = Up_;
+      Stack.className = Up_ ? "Stack5" : "Stack5 In5";
       In.className = Up_ ? "Tab" : "Tab On";
       Up.className = Up_ ? "Tab On" : "Tab";
       Form.className = Up_ ? "Fold Form" : "Fold Form Shut";
@@ -193,13 +195,15 @@ const Screens = (function () {
     return H("div", { Class: "Account" },
       Waves(Ctx),
       H("div", { Class: "Middle" },
-        H("div", { Class: "Card Rise" },
-          H("div", { Class: "Tabs" }, Up, In),
-          Mail.Element,
-          Pass.Element,
-          Form,
-          Said.Element,
-          Go)));
+        Dom.Fill(Stack,
+          H("h1", { Class: "Hello5 Rise", Text: "Welcome to Sup" }),
+          H("div", { Class: "Card Rise" },
+            H("div", { Class: "Tabs" }, Up, In),
+            Mail.Element,
+            Pass.Element,
+            Form,
+            Said.Element,
+            Go))));
   };
 
   const Profile = function (Ctx) {
