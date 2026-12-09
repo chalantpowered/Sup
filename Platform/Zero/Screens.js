@@ -196,7 +196,7 @@ const Screens = (function () {
       Waves(Ctx),
       H("div", { Class: "Middle" },
         Dom.Fill(Stack,
-          H("h1", { Class: "Hello5 Rise", Text: "Welcome to Sup" }),
+          H("h1", { Class: "Hello5 Rise" }, "Welcome to ", H("span", { Class: "Brand5", Text: "Sup" })),
           H("div", { Class: "Card Rise" },
             H("div", { Class: "Tabs" }, Up, In),
             Mail.Element,
