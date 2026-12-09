@@ -17,7 +17,6 @@ const App = (function () {
     let Quit = null;
     let Chosen = null;
     let Pending = null;
-    let Agreeing = false;
     let Waiting = 0;
     let Held = false;
     let Turn = 0;
@@ -53,6 +52,12 @@ const App = (function () {
       const Route = Ctx && Ctx.Route ? Ctx.Route[0] : "";
       Tabs.forEach(function (Tab) { Buttons[Tab.Route].className = [Tab.Big ? "Hub" : "", Tab.Route === (Group[Route] || Route) ? "On" : ""].filter(Boolean).join(" "); });
       Dom.Fill(Main, Content);
+    };
+
+    const Fader = function (On) {
+      if (!Services.Fade || Waiting) return;
+      Held = On;
+      Root.className = On ? "Out" : "";
     };
 
     const Frame = function (Content, Tabbed, Bare) {
@@ -174,21 +179,13 @@ const App = (function () {
       const Mine = ++Turn;
       try {
         Retire();
-        const Lite = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Me: User.Uid, User: User, Say: Say, Stops: [], People: {} };
-        if (Agreeing) {
-          Agreeing = false;
-          try {
-            await Lite.Cloud.Agree(Setup.Version);
-          } catch (Problem) {
-            Say("Could Not Record The Agreement.");
-          }
-        }
+        const Lite = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Me: User.Uid, User: User, Say: Say, Stops: [], People: {}, Version: Setup.Version, Fade: Fader, Gear: Services.Gear };
         const Profile = await Lite.Cloud.Person(User.Uid);
         if (Mine !== Turn) return;
         if (!Profile) {
           Ctx = Lite;
           Lite.Restart = function () { return Enter(User); };
-          Frame(Screens.Profile(Lite), false);
+          Frame(Screens.Profile(Lite), false, true);
           return;
         }
         const Admin = await Lite.Cloud.Admin();
@@ -225,11 +222,7 @@ const App = (function () {
         if (!User) {
           Turn++;
           Retire();
-          const Lite = { Link: Service, Say: Say, Stops: [], People: {}, Version: Setup.Version, Accept: function (On) { Agreeing = On; }, Fade: function (On) {
-            if (!Services.Fade || Waiting) return;
-            Held = On;
-            Root.className = On ? "Out" : "";
-          } };
+          const Lite = { Link: Service, Say: Say, Stops: [], People: {}, Version: Setup.Version, Fade: Fader };
           Ctx = Lite;
           Frame(Screens.Account(Lite), false, true);
           return;

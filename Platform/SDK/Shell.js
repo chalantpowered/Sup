@@ -21,7 +21,8 @@ Test("below the minimum the page fades to the message, and fades back, with no c
 });
 
 Test("the Account page never scrolls and folded parts can not be scrolled by focus or autofill", function () {
-  Assert.ok(/\.Account \{ position: fixed; inset: 0; overflow: hidden; overflow: clip; \}/.test(Page));
+  Assert.ok(/\.Account \{ position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var\(--Night\); \}/.test(Page));
+  Assert.ok(/\.Account\.Profile5 \{ overflow-y: auto; overscroll-behavior: none; \}/.test(Page));
   Assert.ok(/\.Middle \{[^}]*height: 100%/.test(Page));
   Assert.ok(!/\.Middle \{[^}]*min-height: 100vh/.test(Page));
   Assert.ok(/\.Inner \{[^}]*overflow: hidden; overflow: clip/.test(Page));
@@ -150,7 +151,7 @@ Test("inbox rows: the name is white, the latest message is gray and cut with an 
   Assert.ok(!/\.Pip\b/.test(Page));
 });
 
-Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls, 10 nested, 7 small, and circles only where round is the point (the clock, the shutter, presence lamps), never a face", function () {
+Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls, 10 nested, 7 small, and circles only where round is the point (the clock, the shutter, presence lamps), never a face; the auth pages are pills (40 cards, 22 pills, 18 inner, a round tick and photo)", function () {
   const Found = [];
   Page.replace(/([^{}]*)\{([^}]*)\}/g, function (Whole, Selector, Body) {
     const Hit = /border-radius:\s*([^;]+);/.exec(Body);
@@ -159,8 +160,9 @@ Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls
   });
   Assert.ok(Found.length > 30);
   for (const Each of Found) {
-    Assert.ok(["0", "22px", "14px", "12px", "10px", "7px", "50%"].includes(Each.Value), Each.Selector + " " + Each.Value);
-    if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring/.test(Each.Selector), Each.Selector);
+    const Pill = /^\.Account /.test(Each.Selector);
+    Assert.ok(["0", "22px", "14px", "12px", "10px", "7px", "50%"].concat(Pill ? ["40px", "18px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
+    if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring|^\.Account \.(Tick|Face5)$/.test(Each.Selector), Each.Selector);
   }
   Assert.ok(/\.Face \{[^}]*border-radius: 7px/.test(Page));
   Assert.ok(!/Circle/.test(Page));

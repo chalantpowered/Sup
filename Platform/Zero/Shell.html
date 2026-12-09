@@ -8,7 +8,7 @@
 <style>
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; }
-:root { --Font: Geist, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --Bg: #0c0c0c; --Panel: #161616; --Deep: #0f0f0f; --Well: #0a0a0a; --Text: #fff; --Mute: #737373; --Line: #222; --Accent: #25D366; --Ease: cubic-bezier(.2, .8, .2, 1); --Press: .12s cubic-bezier(.4, 0, .2, 1); --Release: .3s cubic-bezier(.22, 1, .36, 1); --Soft: .2s ease; --Swap: .22s ease; --Curve: cubic-bezier(.65, 0, .35, 1); }
+:root { --Font: Geist, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --Bg: #0c0c0c; --Panel: #161616; --Deep: #0f0f0f; --Well: #0a0a0a; --Text: #fff; --Mute: #737373; --Line: #222; --Accent: #25D366; --Night: #040a06; --Panel5: #0b130d; --Pill5: #18241b; --Edge5: #1c2a20; --Ease: cubic-bezier(.2, .8, .2, 1); --Press: .12s cubic-bezier(.4, 0, .2, 1); --Release: .3s cubic-bezier(.22, 1, .36, 1); --Soft: .2s ease; --Swap: .22s ease; --Curve: cubic-bezier(.65, 0, .35, 1); }
 html, body { margin: 0; background: var(--Bg); color: var(--Text); font: 400 14px/20px var(--Font); -webkit-font-smoothing: antialiased; }
 #Root { max-width: 880px; margin: 0 auto; padding: 12px; transition: opacity .18s ease; }
 #Root.Out { opacity: 0; pointer-events: none; }
@@ -519,7 +519,8 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Fresh { animation: Appear .3s ease both; }
 *, *::before, *::after { transform-origin: center; }
 .Rise { animation: Rise .4s var(--Ease) .04s both, Appear .3s ease .04s both; }
-.Account { position: fixed; inset: 0; overflow: hidden; overflow: clip; }
+html:has(.Account), body:has(.Account) { background: var(--Night); }
+.Account { position: fixed; inset: 0; overflow: hidden; overflow: clip; background: var(--Night); }
 .Wave { --W: clamp(1000px, 100vw, 1700px); --E: min(490px, calc(50vw - 262px)); position: fixed; width: var(--W); aspect-ratio: 3 / 2; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .9s ease; }
 .Wave.In { opacity: 1; }
 .Wave.Low { right: calc(var(--E) + 24px - var(--W) * .95); bottom: calc(var(--W) * -.2); }
@@ -569,6 +570,36 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Go:active { transition: background var(--Soft), transform var(--Press); }
 .Word { grid-area: 1 / 1; align-self: center; opacity: 0; transition: opacity .2s var(--Curve); }
 .Word.On { opacity: 1; }
+.Account .Card { border-radius: 40px; background: var(--Panel5); }
+.Account input, .Account textarea { display: block; width: 100%; box-sizing: border-box; border-radius: 22px; padding: 12px 20px; background: var(--Night); }
+.Account textarea { resize: none; min-height: 92px; }
+.Account .Hidden2 { display: none; }
+.Account .Tabs { border-radius: 22px; background: var(--Night); }
+.Account .Tab::before { border-radius: 18px; background: var(--Pill5); }
+.Account .Go, .Account .Done { border-radius: 22px; }
+.Account .Done { background: var(--Night); }
+.Account .Check { padding-left: 8px; }
+.Account .Check input { left: 8px; }
+.Account .Tick { border-radius: 50%; background: var(--Night); box-shadow: inset 0 0 0 2px var(--Edge5); }
+.Account .Note { padding: 0 20px; }
+.Account .Sheet { border-radius: 40px; background: var(--Panel5); }
+.Account .Body { padding: 28px 26px 18px; }
+.Account.Profile5 { overflow-y: auto; overscroll-behavior: none; }
+.Profile5 .Middle { height: auto; min-height: 100%; }
+.Title5 { margin: 6px 8px 2px; font: 500 20px/26px var(--Font); letter-spacing: -.02em; color: #fff; }
+.Me5 { display: flex; align-items: center; gap: 14px; padding: 0 4px; }
+.Account .Face5 { flex: none; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 34px; line-height: 1; cursor: pointer; transition: transform var(--Release); }
+.Face5:active { transform: scale(.96); transition: transform var(--Press); }
+.Face5 img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.Who5 { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.Handle5 { color: #fff; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.Row5 { display: flex; gap: 6px; }
+.Account .Pick5, .Account .Drop5 { height: 36px; padding: 0 16px; border-radius: 22px; font-weight: 500; white-space: nowrap; }
+.Pick5 { background: var(--Pill5); color: #fff; }
+.Pick5:hover { background: #203024; }
+.Drop5 { background: transparent; color: var(--Mute); opacity: 1; transition: color var(--Soft), opacity var(--Swap), transform var(--Release); }
+.Drop5:hover { background: transparent; color: #fff; }
+.Drop5.Gone5 { opacity: 0; pointer-events: none; }
 #Small { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; color: #fff; font: 500 16px/24px var(--Font); letter-spacing: -.01em; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 5; }
 @media (max-width: 319px), (max-height: 419px) { #Root { opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; } #Small { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .Rise, .Tile, .Fresh { animation: none; } .Fold, .Inner, .Tab, .Tab::before, .Wave { transition: none; } }

@@ -83,43 +83,20 @@ const Screens = (function () {
     return Text.slice(-Domain.length) === Domain ? Text.slice(0, -Domain.length) : null;
   };
 
-  const Account = function (Ctx) {
-    const State = { Up: true };
+  const Waves = function (Ctx) {
+    const Top = H("canvas", { Class: "Wave Top" });
+    const Low = H("canvas", { Class: "Wave Low" });
+    if (Ctx.Stops && typeof Mark !== "undefined") {
+      const Win = typeof window !== "undefined" ? window : null;
+      Ctx.Stops.push(Mark.Mount(Top, Win, "Top"));
+      Ctx.Stops.push(Mark.Mount(Low, Win, "Low"));
+    }
+    return [Top, Low];
+  };
+
+  const Teller = function () {
     const Note = H("div", { Class: "Note" });
     const Said = H("div", { Class: "Fold Said Shut" }, H("div", { Class: "Inner" }, Note));
-    const Mail = Field("Username", { Type: "text", Bare: true });
-    const Pass = Field("Password", { Type: "password", Bare: true });
-    const Again = Field("Confirm Password", { Type: "password", Bare: true });
-    const Tick = H("input", { Type: "checkbox" });
-    const Law = H("button", { Class: "Terms", Type: "button", Text: "TOS" });
-    const Joke = H("label", { Class: "Check" }, Tick, H("span", { Class: "Tick" }), H("span", { Class: "Say" }, "I Agree To The ", Law, "."));
-    const Close = H("button", { Class: "Done", Type: "button", Text: "Close" });
-    const Body = H("div", { Class: "Body" },
-        H("div", { Class: "Head4" }, H("h2", { Text: "Terms Of Service" }), H("div", { Class: "Sub", Text: "Version " + (Ctx.Version || "") })),
-        Terms.Sections(Shape.Limits, Ctx.Version || "").map(function (Part) {
-          return H("div", { Class: "Part" }, H("h3", { Text: Part.Title }), Part.Body.map(function (Line) { return H("p", { Text: Line }); }));
-        }),
-        Close);
-    const Sheet = H("div", { Class: "Sheet" }, Body);
-    Parts.Glide(Body);
-    const Modal = H("div", { Class: "Modal" }, Sheet);
-    const Show = function (On) {
-      Modal.className = On ? "Modal Open" : "Modal";
-      if (On && Close.focus) Close.focus();
-    };
-    Law.addEventListener("click", function (Event) {
-      if (Event && Event.preventDefault) Event.preventDefault();
-      if (Event && Event.stopPropagation) Event.stopPropagation();
-      Show(true);
-    });
-    Close.addEventListener("click", function () { Show(false); });
-    Modal.addEventListener("click", function (Event) { if (Event.target === Modal) Show(false); });
-    Modal.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Show(false); });
-    const Form = H("div", { Class: "Fold Form" }, H("div", { Class: "Inner" }, Again.Element, Joke));
-    const Up = H("button", { Class: "Tab On", Text: "Sign Up" });
-    const In = H("button", { Class: "Tab", Text: "Sign In" });
-    const Word = H("span", { Class: "Word", Text: "Sign In" });
-    const Other = H("span", { Class: "Word On", Text: "Sign Up" });
     const Tell = function (Text) {
       if (Text) {
         Note.textContent = Text;
@@ -128,6 +105,53 @@ const Screens = (function () {
         Said.className = "Fold Said Shut";
       }
     };
+    return { Element: Said, Tell: Tell };
+  };
+
+  const Law = function (Ctx) {
+    const Tick = H("input", { Type: "checkbox" });
+    const Open = H("button", { Class: "Terms", Type: "button", Text: "TOS" });
+    const Line = H("label", { Class: "Check" }, Tick, H("span", { Class: "Tick" }), H("span", { Class: "Say" }, "I Agree To The ", Open, "."));
+    const Close = H("button", { Class: "Done", Type: "button", Text: "Close" });
+    const Body = H("div", { Class: "Body" },
+        H("div", { Class: "Head4" }, H("h2", { Text: "Terms Of Service" }), H("div", { Class: "Sub", Text: "Version " + (Ctx.Version || "") })),
+        Terms.Sections(Shape.Limits, Ctx.Version || "").map(function (Part) {
+          return H("div", { Class: "Part" }, H("h3", { Text: Part.Title }), Part.Body.map(function (Line_) { return H("p", { Text: Line_ }); }));
+        }),
+        Close);
+    Body.tabIndex = -1;
+    const Sheet = H("div", { Class: "Sheet" }, Body);
+    Parts.Glide(Body);
+    const Modal = H("div", { Class: "Modal" }, Sheet);
+    const Show = function (On) {
+      Modal.className = On ? "Modal Open" : "Modal";
+      if (!On) return;
+      Body.scrollTop = 0;
+      if (Body.focus) Body.focus({ preventScroll: true });
+    };
+    Open.addEventListener("click", function (Event) {
+      if (Event && Event.preventDefault) Event.preventDefault();
+      if (Event && Event.stopPropagation) Event.stopPropagation();
+      Show(true);
+    });
+    Close.addEventListener("click", function () { Show(false); });
+    Modal.addEventListener("click", function (Event) { if (Event.target === Modal) Show(false); });
+    Modal.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Show(false); });
+    return { Tick: Tick, Line: Line, Modal: Modal };
+  };
+
+  const Account = function (Ctx) {
+    const State = { Up: true };
+    const Said = Teller();
+    const Tell = Said.Tell;
+    const Mail = Field("Username", { Type: "text", Bare: true });
+    const Pass = Field("Password", { Type: "password", Bare: true });
+    const Again = Field("Confirm Password", { Type: "password", Bare: true });
+    const Form = H("div", { Class: "Fold Form" }, H("div", { Class: "Inner" }, Again.Element));
+    const Up = H("button", { Class: "Tab On", Text: "Sign Up" });
+    const In = H("button", { Class: "Tab", Text: "Sign In" });
+    const Word = H("span", { Class: "Word", Text: "Sign In" });
+    const Other = H("span", { Class: "Word On", Text: "Sign Up" });
     const Mode = function (Up_) {
       State.Up = Up_;
       In.className = Up_ ? "Tab" : "Tab On";
@@ -143,28 +167,19 @@ const Screens = (function () {
         Tell("The Passwords Do Not Match.");
         return;
       }
-      if (State.Up && !Tick.checked) {
-        Tell("Agree To The TOS To Create An Account.");
-        return;
-      }
       const Who = Mail.Input.value.trim().replace(/^@/, "").toLowerCase();
       if (!Shape.Limits.Handle.test(Who)) {
         Tell("Usernames Are 3 To 20 Of a-z, 0-9 And _.");
         return;
       }
-      if (State.Up) {
-        const Verdict = Guard.Check(Who, "Name");
-        if (!Verdict.Ok) {
-          Tell("Pick A Different Username.");
-          return;
-        }
+      if (State.Up && !Guard.Check(Who, "Name").Ok) {
+        Tell("Pick A Different Username.");
+        return;
       }
-      if (State.Up && Ctx.Accept) Ctx.Accept(true);
       if (Ctx.Fade) Ctx.Fade(true);
       try {
         await (State.Up ? Ctx.Link.SignUp(Login(Who), Pass.Input.value) : Ctx.Link.SignIn(Login(Who), Pass.Input.value));
       } catch (Problem) {
-        if (Ctx.Accept) Ctx.Accept(false);
         if (Ctx.Fade) Ctx.Fade(false);
         Tell(Friendly(Problem));
       }
@@ -175,51 +190,140 @@ const Screens = (function () {
     [Mail.Input, Pass.Input, Again.Input].forEach(function (Box) {
       Box.addEventListener("keydown", function (Event) { if (Event.key === "Enter") Run(); });
     });
-    const Top = H("canvas", { Class: "Wave Top" });
-    const Low = H("canvas", { Class: "Wave Low" });
-    if (Ctx.Stops && typeof Mark !== "undefined") {
-      const Win = typeof window !== "undefined" ? window : null;
-      Ctx.Stops.push(Mark.Mount(Top, Win, "Top"));
-      Ctx.Stops.push(Mark.Mount(Low, Win, "Low"));
-    }
     return H("div", { Class: "Account" },
-      Top,
-      Low,
+      Waves(Ctx),
       H("div", { Class: "Middle" },
         H("div", { Class: "Card Rise" },
           H("div", { Class: "Tabs" }, Up, In),
           Mail.Element,
           Pass.Element,
           Form,
-          Said,
-          Go)),
-      Modal);
+          Said.Element,
+          Go)));
   };
 
   const Profile = function (Ctx) {
     const Known = Named(Ctx.User && Ctx.User.Email);
-    const Handle = Known ? { Element: H("div", { Class: "Small", Text: "@" + Known }), Input: { value: Known } } : Field("Handle", { Placeholder: "a-z, 0-9, _" });
-    const Name = Field("Name");
-    const Bio = Field("Bio", { Tag: "textarea" });
-    const Root = Section("Create your profile",
-      Handle.Element,
+    const Tools = Ctx.Gear || {};
+    const State = { Bytes: null, Hash: null, Agreed: false, Busy: false };
+    const Said = Teller();
+    const Tell = Said.Tell;
+    const Handle = Known ? null : Field("Username", { Type: "text", Bare: true });
+    const Name = Field("Name", { Type: "text", Bare: true });
+    const Bio = Field("Bio", { Tag: "textarea", Bare: true, Rows: 3 });
+    const Terms_ = Law(Ctx);
+    const Seed = Ctx.Me || Known || "";
+    const Face = H("span", { Class: "Face5 Hue" + Parts.Hue(Seed), Text: Parts.Glyph(Seed) });
+    const Picker = H("input", { Type: "file", Accept: "image/*", Class: "Hidden2" });
+    const Upload = H("button", { Class: "Pick5", Type: "button", Text: "Upload Photo" });
+    const Remove = H("button", { Class: "Drop5 Gone5", Type: "button", Text: "Remove" });
+    const Show = function (Bytes) {
+      if (!Bytes) {
+        Dom.Fill(Face, Parts.Glyph(Seed));
+        Upload.textContent = "Upload Photo";
+        Remove.className = "Drop5 Gone5";
+        return;
+      }
+      const Url = typeof URL !== "undefined" && URL.createObjectURL && typeof Blob !== "undefined" ? URL.createObjectURL(new Blob([Bytes], { type: "image/jpeg" })) : "";
+      Dom.Fill(Face, H("img", { Src: Url, Alt: "" }));
+      Upload.textContent = "Replace Photo";
+      Remove.className = "Drop5";
+    };
+    Upload.addEventListener("click", function () { Picker.click(); });
+    Face.addEventListener("click", function () { Picker.click(); });
+    Remove.addEventListener("click", function () {
+      State.Bytes = null;
+      State.Hash = null;
+      Picker.value = "";
+      Show(null);
+    });
+    Picker.addEventListener("change", async function () {
+      const File = Picker.files && Picker.files[0];
+      if (!File) return;
+      Tell("");
+      try {
+        const Bytes = Tools.Square ? await Tools.Square(File) : await Settings.Square(File);
+        State.Hash = typeof createImageBitmap === "function" ? await Guard.Fingerprint(new Blob([Bytes])).catch(function () { return null; }) : null;
+        State.Bytes = Bytes;
+        Show(Bytes);
+      } catch (Problem) {
+        Tell(Parts.Plain(Problem && Problem.message));
+      }
+    });
+    const Run = async function () {
+      if (State.Busy) return;
+      Tell("");
+      const Who = Known || Handle.Input.value.trim().replace(/^@/, "").toLowerCase();
+      if (!Known && !Shape.Limits.Handle.test(Who)) {
+        Tell("Usernames Are 3 To 20 Of a-z, 0-9 And _.");
+        return;
+      }
+      if (!Name.Input.value.trim()) {
+        Tell("Enter Your Name.");
+        return;
+      }
+      if (!Terms_.Tick.checked) {
+        Tell("Agree To The TOS To Continue.");
+        return;
+      }
+      State.Busy = true;
+      if (Ctx.Fade) Ctx.Fade(true);
+      if (!State.Agreed) {
+        try {
+          await Ctx.Cloud.Agree(Ctx.Version);
+        } catch (Problem) {
+          Ctx.Say("Could Not Record The Agreement.");
+        }
+        State.Agreed = true;
+      }
+      try {
+        await Ctx.Cloud.Register(Who, Name.Input.value.trim(), Bio.Input.value.trim());
+      } catch (Problem) {
+        State.Busy = false;
+        if (Ctx.Fade) Ctx.Fade(false);
+        Tell(Parts.Plain(Problem && Problem.message));
+        return;
+      }
+      if (State.Bytes) {
+        try {
+          await Ctx.Cloud.Picture(State.Bytes, "image/jpeg", State.Hash);
+        } catch (Problem) {
+          Ctx.Say("Could Not Save The Photo.");
+        }
+      }
+      return Ctx.Restart();
+    };
+    const Go = H("button", { Class: "Go", Click: Run }, H("span", { Class: "Word On", Text: "Continue" }));
+    [Name.Input].concat(Handle ? [Handle.Input] : []).forEach(function (Box) {
+      Box.addEventListener("keydown", function (Event) { if (Event.key === "Enter") Run(); });
+    });
+    const Card = H("div", { Class: "Card Rise" },
+      H("h1", { Class: "Title5", Text: "Create Your Profile" }),
+      H("div", { Class: "Me5" },
+        Face,
+        H("div", { Class: "Who5" },
+          H("div", { Class: "Handle5", Text: Known ? "@" + Known : "Your Photo" }),
+          H("div", { Class: "Row5" }, Upload, Remove))),
+      Picker,
+      Handle ? Handle.Element : null,
       Name.Element,
       Bio.Element,
-      Button("Save", function () { Try(Ctx, function () { return Ctx.Cloud.Register(Handle.Input.value, Name.Input.value, Bio.Input.value); }, function () { return Ctx.Restart(); }); })
-    );
+      Terms_.Line,
+      Said.Element,
+      Go);
     if (Known) {
       Ctx.Cloud.Find(Known).then(function (Owner) {
         if (!Owner || Owner === Ctx.Me) return;
-        Dom.Fill(Root, H("h2", { Text: "Create your profile" }), H("div", { Class: "Small", Text: "@" + Known + " Is Already Taken." }),
-          Button("Pick Another Username", function () {
-            Try(Ctx, function () {
-              const Gone = Ctx.Link.Drop ? Ctx.Link.Drop() : Ctx.Link.SignOut();
-              return Promise.resolve(Gone).catch(function () { return Ctx.Link.SignOut(); });
-            });
-          }));
+        Dom.Fill(Card,
+          H("h1", { Class: "Title5", Text: "Create Your Profile" }),
+          H("div", { Class: "Note", Text: "@" + Known + " Is Already Taken." }),
+          H("button", { Class: "Go", Click: function () {
+            const Gone = Ctx.Link.Drop ? Ctx.Link.Drop() : Ctx.Link.SignOut();
+            return Promise.resolve(Gone).catch(function () { return Ctx.Link.SignOut(); });
+          } }, H("span", { Class: "Word On", Text: "Pick Another Username" })));
       }).catch(function () {});
     }
-    return Root;
+    return H("div", { Class: "Account Profile5" }, Waves(Ctx), H("div", { Class: "Middle" }, Card), Terms_.Modal);
   };
 
   const Chats = function (Ctx) {
