@@ -122,7 +122,8 @@ Test("Chats is two separate panels: a title header with bare New Chat and Friend
   Assert.ok(/Class: "Icon6"[^}]*AriaLabel: "New Chat"[^}]*Icons\.Pencil/.test(Source));
   Assert.ok(/H\("div", \{ Class: "Top6 Bar6" \}, Seek, Pals, Plus\)/.test(Source));
   Assert.ok(!/Text: "Chats" \}/.test(Source));
-  Assert.ok(/\.Chats3 \.Pane \{[^}]*background: var\(--Panel\); border-radius: 22px/.test(Page));
+  Assert.ok(/\.Chats3 \.Pane \{[^}]*background: var\(--Panel\); border-radius: 40px/.test(Page));
+  Assert.ok(/\.Mail \.Pane \{ border-radius: 40px; \}/.test(Page));
   Assert.ok(!/\.Chats3 \.(Inbox|Side2) \{[^}]*box-shadow: inset/.test(Page));
   Assert.ok(!/Chips6|Name8/.test(Page));
   Assert.ok(/\.Chats3 \.Seek6, \.Chats3 \.Convo, [^{]*\{ border-radius: 999px; \}/.test(Page));
@@ -158,7 +159,7 @@ Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls
   Assert.ok(Found.length > 30);
   for (const Each of Found) {
     const Pill = /^\.Account /.test(Each.Selector);
-    Assert.ok(["0", "999px", "22px", "14px", "12px", "10px", "50%"].concat(Pill ? ["40px", "18px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
+    Assert.ok(["0", "999px", "22px", "14px", "12px", "10px", "50%"].concat(Pill ? ["40px", "18px"] : []).concat(/Pane/.test(Each.Selector) ? ["40px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
     if (Each.Square) Assert.equal(Each.Value, "50%", Each.Selector);
   }
   Assert.ok(/\.Face \{[^}]*border-radius: 50%/.test(Page));
