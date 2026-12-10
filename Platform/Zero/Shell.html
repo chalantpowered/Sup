@@ -512,7 +512,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Line4 .Pill { margin-left: 0; background: var(--Accent); color: #0c0c0c; }
 .Chips3 { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
 .Chip3 { display: flex; align-items: center; gap: 6px; max-width: 240px; height: 28px; padding: 0 2px 0 8px; box-sizing: border-box; border-radius: 999px; background: #1d1d1d; font-size: 12px; }
-.Chip3 .Words { margin: 0; min-width: 0; }
+.Chip3 .Words { margin: 0; min-width: 0; font-size: inherit; line-height: 18px; -webkit-line-clamp: 1; word-break: break-all; }
 .Chip3 .Small { flex: none; }
 .Chip3 .Tiny { width: 24px; height: 24px; background: none; }
 .Glyph3 { flex: none; color: var(--Accent); }
@@ -694,6 +694,61 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Switch8.On::after { opacity: 1; transform: scale(1); }
 .Switch8:active { transform: scale(.94); transition: background .24s var(--Curve), transform var(--Press); }
 .Chats3 .Side2 .Line.Toggle8 { padding: 0 8px 0 18px; }
+.Chats3 .Chips2 { gap: 4px; margin: -8px 0 2px; padding: 0 12px; }
+.Chats3 .Chip2 { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; background: #16241a; color: #d4d4d4; box-shadow: 0 0 0 2px var(--Panel); font-size: 12px; line-height: 16px; font-weight: 500; }
+.Chats3 .Chip2:hover { background: #1d2f22; color: #fff; }
+.Chats3 .Chip2.On { background: #133a24; color: var(--Accent); box-shadow: 0 0 0 2px var(--Panel), inset 0 0 0 1px rgba(37, 211, 102, .45); }
+.Chats3 .Chip2:disabled { cursor: default; }
+.Chats3 .Acts { gap: 6px; padding: 0 4px; }
+.Chats3 .Acts .Tiny { width: 30px; height: 30px; background: #16241a; color: var(--Mute); transition: background var(--Soft), color var(--Soft), transform var(--Release); }
+.Chats3 .Acts .Tiny:hover { background: #1d2f22; color: #fff; }
+.Chats3 .Acts .Tiny svg { width: 15px; height: 15px; }
+.Chats3 .Msg > .Fold { margin-top: 6px; }
+.Chats3 .Msg.Own > .Fold > .Inner { justify-self: end; }
+.Chats3 .Msg:has(.Slot) > .Fold { padding-left: 34px; }
+.Chats3 .Msg:not(.Own):not(:has(.Slot)) > .Fold { padding-left: 0; }
+.Chats3 .Pop .Inner.Emojis { flex-wrap: nowrap; gap: 2px; width: max-content; padding: 4px; border-radius: 999px; background: #16241a; }
+.Chats3 .Pop .Emoji { width: 36px; height: 36px; padding: 0; display: grid; place-items: center; background: none; font-size: 20px; line-height: 1; transition: background var(--Soft), transform var(--Release); }
+.Chats3 .Pop .Emoji:hover { background: #1d2f22; }
+.Chats3 .Pop .Emoji.On { background: #133a24; }
+.Chats3 .Menu3 .Inner { width: max-content; min-width: 200px; padding: 6px; background: #16241a; }
+.Chats3 .Item2 { min-width: 0; padding: 9px 14px; color: #fff; }
+.Chats3 .Item2:hover { background: #1d2f22; }
+.Chats3 .Item2.Hot2 { color: #ff7a7a; }
+.Chats3 .Item2.Hot2:hover { background: rgba(255, 92, 92, .14); }
+.Chats3 .Bub .Quote2 { position: relative; width: calc(100% + 16px); min-width: 180px; margin: 0 -8px 2px; padding: 6px 14px 6px 20px; border-radius: 14px; background: rgba(0, 0, 0, .22); box-shadow: none; }
+.Chats3 .Bub .Quote2::before { content: ""; position: absolute; left: 9px; top: 9px; bottom: 9px; width: 3px; border-radius: 999px; background: var(--Accent); }
+.Chats3 .Bub .Quote2:hover { background: rgba(0, 0, 0, .32); }
+.Chats3 .Own .Bub .Quote2 { background: rgba(0, 0, 0, .2); }
+.Chats3 .Bub .Quote2 .Who3 { font-size: 12px; line-height: 16px; }
+.Chats3 .Bub .Quote2 .Cite2 { color: #b9c4bc; font-size: 13px; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+.Chats3 .Bub .Files { width: calc(100% + 16px); margin: 0 -8px; gap: 6px; }
+.Chats3 .Bub:has(.Files) { padding-top: 8px; }
+.Chats3 .Files .Doc { min-width: 220px; padding: 8px 14px 8px 8px; border-radius: 14px; background: rgba(0, 0, 0, .22); }
+.Chats3 .Files .Doc:hover { background: rgba(0, 0, 0, .32); }
+.Chats3 .Files .Pic { border-radius: 14px; background: #0b130d; }
+.Chats3 .Up3 { color: var(--Mute); font-size: 12px; line-height: 16px; }
+.Chats3 .Day2 span { background: #111b14; color: #9fb0a4; }
+.Chats3 .New2 span { background: #123020; color: var(--Accent); }
+.Chats3 .Down { background: #16241a; color: #d4d4d4; box-shadow: 0 0 0 4px var(--Panel); }
+.Chats3 .Down:hover { background: #1d2f22; color: #fff; }
+.Chats3 .Cite { padding: 0 18px; }
+.Chats3 .Cite .Inner { padding-top: 10px; gap: 8px; }
+.Chats3 .Cite .Quote2 { position: relative; flex: 1; min-width: 0; padding: 8px 16px 8px 24px; border-radius: 999px; background: #111b14; box-shadow: none; }
+.Chats3 .Cite .Quote2::before { content: ""; position: absolute; left: 12px; top: 10px; bottom: 10px; width: 3px; border-radius: 999px; background: var(--Accent); }
+.Chats3 .Cite .Quote2 .Gist { color: #b9c4bc; font-size: 13px; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; }
+.Chats3 .Cite .Square { width: 36px; height: 36px; background: #111b14; }
+.Chats3 .Tray2 { padding: 0 18px; }
+.Chats3 .Tray2 .Inner { padding-top: 10px; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.Chats3 .Chip3 { height: 32px; padding: 0 4px 0 12px; background: #111b14; color: #fff; font-size: 13px; }
+.Chats3 .Chip3 .Tiny { width: 26px; height: 26px; color: var(--Mute); }
+.Chats3 .Chip3 .Tiny:hover { background: #1d2f22; color: #fff; }
+.Chats3 .Tray .Inner { padding: 10px 8px 0; }
+.Chats3 .Tray .Glyph { width: 40px; height: 40px; border-radius: 50%; }
+.Chats3 .Tray .Glyph:hover { background: #16241a; }
+.Chats3 .Bar2 .Pick2 { width: 32px; height: 32px; margin-bottom: 2px; border-radius: 50%; }
+.Chats3 .Bar2 .Pick2:hover { background: #1d2f22; }
+.Chats3 .Reply, .Chats3 .Seek6 { background: #111b14; }
 @media (max-width: 980px) {
   .Square.Back5 { display: grid; }
 }

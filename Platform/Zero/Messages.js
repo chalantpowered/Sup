@@ -429,7 +429,8 @@ const Messages = (function () {
       const Tray = H("div", { Class: "Fold Shut Tray" }, H("div", { Class: "Inner Glyphs" }, Parts.Glyphs.concat(Emojis).filter(function (Each, Index, All) { return All.indexOf(Each) === Index; }).map(function (Each) {
         return H("button", { Class: "Glyph", Type: "button", Text: Each, AriaLabel: "Insert " + Each, Click: function () { Box.value += Each; Grow(); if (Box.focus) Box.focus(); } });
       })));
-      const Bar = H("div", { Class: "Reply Bar2" }, Smiley, May("Files") ? Clip : null, Box, Send);
+      const Shoot = Everyone || !May("Sups") ? null : H("button", { Class: "Pick2", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Ctx.Go("Sups", Id); } });
+      const Bar = H("div", { Class: "Reply Bar2" }, Smiley, May("Files") ? Clip : null, Shoot, Box, Send);
       const Mine = function (Row) { return Row.Data.Author === Ctx.Me; };
       const Rows = function () { return State2.Rows.slice().reverse().concat(State2.Pending); };
       const Find = function (Key) { return State2.Rows.find(function (Row) { return Row.Id === Key; }); };
@@ -788,8 +789,7 @@ const Messages = (function () {
         Parts.Back(Leave2),
         Avatar,
         H("div", { Class: "Whose Grow" }, Toggle, Status),
-        Everyone || !May("Calls") || !Ctx.Calls || !Ctx.Cloud.Ring ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Call", Html: Icons.Calls, Click: function () { Ctx.Calls.Start(Id, Data); } }),
-        Everyone || !May("Sups") ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Ctx.Go("Sups", Id); } }));
+        Everyone || !May("Calls") || !Ctx.Calls || !Ctx.Cloud.Ring ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Call", Html: Icons.Calls, Click: function () { Ctx.Calls.Start(Id, Data); } }));
       const Banner = H("div", { Class: "Fold Shut Banner4" }, H("div", { Class: "Inner" }));
       const Ongoing = function (Rows) {
         const Live2 = Rows.find(function (Row) { return !(Ctx.Calls && Ctx.Calls.In(Row.Id)) && !(Row.Data.Caller === Ctx.Me && Row.Data.State === "Ring"); });

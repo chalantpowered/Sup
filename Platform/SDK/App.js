@@ -1371,6 +1371,7 @@ Test("every face is an emoji: yours changes from Profile and shows everywhere, a
   const Run = await Launch("alice", { Home: "Me" });
   await Until(function () { return Named(Run.Root, "Settings").length === 1; }, "profile", Run.Root);
   const Mine = function () { return All(Run.Root, function (Item) { return Item.ariaLabel === "Change Picture"; })[0]; };
+  global.Dom = global.Dom || require("../Zero/Dom.js");
   Assert.ok(require("../Zero/Parts.js").Glyphs.includes(Mine().textContent));
   Click(Run.Root, "Change Picture");
   await Shows(Run.Root, "Upload Photo");
@@ -1410,6 +1411,7 @@ Test("GC photos: the owner gets Upload Photo in the details panel, a photo shows
   Assert.ok(Run.Root.textContent.includes("Replace Photo"));
   Click(Run.Root, "Remove Photo");
   for (let Tries = 0; Tries < 100 && (await Alice.Conversation(Chat)).Data.Emoji === Id; Tries++) await new Promise(function (Done) { setTimeout(Done, 20); });
+  global.Dom = global.Dom || require("../Zero/Dom.js");
   Assert.ok(require("../Zero/Parts.js").Glyphs.includes((await Alice.Conversation(Chat)).Data.Emoji));
   const Other = await Launch("bob");
   await Shows(Other.Root, "Team Sup");
