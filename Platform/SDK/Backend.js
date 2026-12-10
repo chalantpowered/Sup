@@ -740,6 +740,25 @@ Test("when a newer release exists, the shipped build is the installed version an
 });
 
 
+Test("a saved copy older than the shipped build is replaced by it, online or offline", async function () {
+  const Old = Buffer.from("an older saved release ".repeat(40));
+  const OldSha = Crypto.createHash("sha256").update(Old).digest("hex");
+  const Older = function () { return { Version: "26.10.1", Sha256: OldSha, Bytes: new Uint8Array(Old).buffer }; };
+  const Store = Memory(Older());
+  const Local = await Engine({ Store: Store, Baseline: Packed(), Fetch: Serve({}, []) }).Local();
+  Assert.equal(Local.Version, "26.11.1");
+  Assert.equal(Store.Box.Value.Version, "26.11.1");
+  const Offline = await Engine({ Store: Memory(Older()), Baseline: Packed(), Fetch: Serve({}, []) }).Run();
+  Assert.equal(Offline.Version, "26.11.1");
+  const Text = Wrap(MakeManifest());
+  const Online = await Engine({ Store: Memory(Older()), Baseline: Packed(), Fetch: Serve({ "raw.githubusercontent.com": Manifests(Text) }, []) }).Run();
+  Assert.equal(Online.Origin, "Cache");
+  Assert.equal(Online.Version, "26.11.1");
+  const Newer = Packed(null, { Version: "26.9.1" });
+  const Kept = await Engine({ Store: Memory(Older()), Baseline: Newer, Fetch: Serve({}, []) }).Local();
+  Assert.equal(Kept.Version, "26.10.1");
+});
+
 Test("a list of public keys: a manifest signed by any of them opens, one signed by a key not on the list does not", async function () {
   const Second = Crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
   const Stranger = Crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });

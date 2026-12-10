@@ -176,6 +176,7 @@ JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PA
 - Progress is real. The bar moves only on actual phase or byte progress and never goes backwards.
 - Nothing is saved to the offline store until it passes verification.
 - A verified saved copy always beats an error: offline, forged manifest, or a failed new release all open it.
+- The shipped build beats an older saved copy: when the build embedded in the Launcher is newer than the one saved on the device, it replaces it (`Upgrade` in `Backend.js`), online or offline, so a new `Launcher.html` always opens at least its own version.
 
 ## Config map
 

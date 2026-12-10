@@ -463,6 +463,20 @@ const Backend = (function () {
       }
     };
 
+    const Upgrade = async function (Saved) {
+      if (!Saved) return Seed();
+      const Held = Packed();
+      if (!Held) return Saved;
+      try {
+        const Manifest = await Read(Held.Envelope);
+        if (Compare(Manifest.Version, Saved.Version) <= 0) return Saved;
+      } catch (Failure) {
+        return Saved;
+      }
+      Log("shipped build is newer than the saved copy", Saved.Version);
+      return (await Seed()) || Saved;
+    };
+
     const Local = async function () {
       let Saved = null;
       try {
@@ -471,6 +485,10 @@ const Backend = (function () {
         Log("saved copy unreadable", Failure && Failure.message);
       }
       if (Saved && !(Saved.Bytes && Parse(Saved.Version) && /^[0-9a-f]{64}$/.test(Saved.Sha256 || ""))) Saved = null;
+      if (Saved) {
+        const Up = await Upgrade(Saved);
+        if (Up !== Saved) return { Bytes: new Uint8Array(Up.Bytes), Version: Up.Version, Origin: "Baseline" };
+      }
       if (Saved && (await Intact(Saved))) return { Bytes: new Uint8Array(Saved.Bytes), Version: Saved.Version, Origin: "Local" };
       const Fresh = await Seed();
       if (Fresh) return { Bytes: new Uint8Array(Fresh.Bytes), Version: Fresh.Version, Origin: "Baseline" };
@@ -495,7 +513,7 @@ const Backend = (function () {
         Log("saved copy unreadable", Failure && Failure.message);
       }
       if (Saved && !(Saved.Bytes && Parse(Saved.Version) && /^[0-9a-f]{64}$/.test(Saved.Sha256 || ""))) Saved = null;
-      if (!Saved) Saved = await Seed();
+      Saved = await Upgrade(Saved);
       Log("saved", Saved ? Saved.Version : "none");
       if (Saved) Target = Saved.Version;
       Phase("Check", 0, "Checking for updates");
