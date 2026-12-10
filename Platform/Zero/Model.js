@@ -144,6 +144,26 @@ const Model = (function () {
     return Number(new Date(Row.Data.Updated)) || 0;
   };
 
+  const Acts = ["Send", "React", "Files", "Sups", "Calls", "Add", "Remove", "Edit", "Delete", "Promote"];
+  const Levels = ["Everyone", "Admins", "Owner"];
+  const Standard = { Send: "Everyone", React: "Everyone", Files: "Everyone", Sups: "Everyone", Calls: "Everyone", Add: "Admins", Remove: "Admins", Edit: "Admins", Delete: "Admins", Promote: "Owner" };
+
+  const Allowed = function (Data, Act) {
+    const Kept = (Data && Data.Perms) || {};
+    return Levels.indexOf(Kept[Act]) !== -1 ? Kept[Act] : Standard[Act];
+  };
+
+  const Staff = function (Data, Uid) {
+    return Boolean(Data) && (Data.Owner === Uid || (Data.Admins || []).indexOf(Uid) !== -1);
+  };
+
+  const Can = function (Data, Uid, Act) {
+    if (!Data || Data.Kind !== "Group") return true;
+    if (Data.Owner === Uid) return true;
+    const Need = Allowed(Data, Act);
+    return Need === "Everyone" || (Need === "Admins" && (Data.Admins || []).indexOf(Uid) !== -1);
+  };
+
   const Team = function () {
     return { Kind: "Team", Members: [], Owner: null, Name: "Team Sup", Emoji: null, Live: null, Created: Now, Updated: Now, Last: null };
   };
@@ -303,6 +323,12 @@ const Model = (function () {
     Vet: Vet,
     Watch: Watch,
     Team: Team,
+    Acts: Acts,
+    Levels: Levels,
+    Standard: Standard,
+    Allowed: Allowed,
+    Staff: Staff,
+    Can: Can,
     Order: Order,
     Union: Union,
     Remove: Remove,

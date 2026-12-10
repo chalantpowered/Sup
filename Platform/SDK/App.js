@@ -1183,6 +1183,42 @@ Test("Messages: the name chevron slides in the details panel with handles and bi
   Assert.ok(Chat);
 });
 
+Test("GC Info: the owner flips who can send and makes an admin from the panel, and members see the result", async function () {
+  const Alice = await Person("alice", "Alice");
+  await Person("bob", "Bob");
+  await Person("carol", "Carol");
+  const Chat = await Alice.Group("Crew", ["bob", "carol"]);
+  const Stored = async function (Check, What) {
+    const Stop = Date.now() + 8000;
+    while (!Check((await Alice.Conversation(Chat)).Data)) {
+      if (Date.now() > Stop) throw new Error("Timed out waiting for " + What);
+      await new Promise(function (Done) { setTimeout(Done, 100); });
+    }
+  };
+  const Run = await Launch("alice", { Home: "Chats" });
+  Run.Go("Chat", Chat);
+  await Until(function () { return Named(Run.Root, "Flow").length === 1; }, "open", Run.Root);
+  Click(Run.Root, "Details");
+  await Until(function () { return Run.Root.textContent.includes("Members Can") && Run.Root.textContent.includes("Admins Can"); }, "toggles", Run.Root);
+  Assert.equal(All(Run.Root, function (Item) { return Item.className === "Switch8 On" || Item.className === "Switch8"; }).length, 20);
+  Click(Run.Root, "Members Can Send Messages");
+  await Stored(function (Data) { return (Data.Perms || {}).Send === "Admins"; }, "send for admins");
+  const Bob = await Launch("bob", { Home: "Chats" });
+  Bob.Go("Chat", Chat);
+  await Until(function () { return Named(Bob.Root, "Only8").length === 1 && Bob.Root.textContent.includes("Only Admins Can Send Here"); }, "muted", Bob.Root);
+  Assert.equal(All(Bob.Root, function (Item) { return Item.tagName === "TEXTAREA"; }).length, 0);
+  Click(Bob.Root, "Details");
+  await Until(function () { return Bob.Root.textContent.includes("Permissions") && !Bob.Root.textContent.includes("Members Can"); }, "read only", Bob.Root);
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).includes("Opens") && Item.textContent.includes("Bob"); }).length === 1; }, "bob row", Run.Root);
+  All(Run.Root, function (Item) { return String(Item.className).includes("Opens") && Item.textContent.includes("Bob"); })[0].click();
+  Click(Run.Root, "Make Admin");
+  await Stored(function (Data) { return (Data.Admins || []).indexOf("bob") !== -1; }, "bob admin");
+  await Until(function () { return All(Run.Root, function (Item) { return Item.className === "Tag2 Mint8" && Item.textContent === "Admin"; }).length === 1; }, "admin tag", Run.Root);
+  const Again = await Launch("bob", { Home: "Chats" });
+  Again.Go("Chat", Chat);
+  await Until(function () { return Named(Again.Root, "Flow").length === 1 && All(Again.Root, function (Item) { return Item.tagName === "TEXTAREA"; }).length === 1; }, "admin composer", Again.Root);
+});
+
 Test("D on Messages fills the inbox with demo chats you can open, react in and send to, and a second D brings the real data back", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Home: "Chats" });

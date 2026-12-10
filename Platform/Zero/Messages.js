@@ -109,7 +109,7 @@ const Messages = (function () {
 
   const Make = function (Ctx, Start) {
     const Seen = Ctx.Seen || { Get: function () { return 0; }, Mark: function () {} };
-    const State = { Rows: [], Id: null, Stop: null, Group: false, Last: {} };
+    const State = { Rows: [], Id: null, Stop: null, Group: false, Last: {}, Member: null };
     const Root = H("div", { Class: "Chats3 Mail" });
 
     const Plus = H("button", { Class: "Icon6", Type: "button", AriaLabel: "New Chat", Html: Icons.Pencil });
@@ -275,30 +275,72 @@ const Messages = (function () {
     };
     Ctx.Stops.push(Halt);
 
+    const Titles = { Send: "Send Messages", React: "React", Files: "Send Files", Sups: "Send Sups", Calls: "Start Calls", Add: "Add People", Remove: "Remove People", Edit: "Edit Name And Photo", Delete: "Delete Anyone's Messages", Promote: "Make Admins" };
+
     const Info = function (Id, Data) {
       const Everyone = Data.Kind === "Team";
-      const Group = Data.Kind !== "Direct";
+      const Group = Data.Kind === "Group";
       const Owner = Group && Data.Owner === Ctx.Me;
-      const Pill = function (Text, Work) { return H("button", { Class: "Pill Soft", Type: "button", Text: Text, Click: Work }); };
+      const May = function (Act) { return Group && Model.Can(Data, Ctx.Me, Act); };
+      const Admins = Data.Admins || [];
+      const Role = function (Uid) { return Group && Data.Owner === Uid ? "Owner" : Group && Admins.indexOf(Uid) !== -1 ? "Admin" : null; };
+      const Pill = function (Text, Work, Hot) { return H("button", { Class: "Pill Soft" + (Hot ? " Hot3" : ""), Type: "button", Text: Text, Click: Work }); };
       const Redo = function () { Ctx.Redo(); };
+      const Act = function (Work) { return function () { Parts.Try(Ctx, Work, Redo); }; };
       const Close = H("button", { Class: "Square", Type: "button", AriaLabel: "Close", Html: Icons.Close, Click: function () { Slide(false); } });
       const Head = H("div", { Class: "Row Head3" }, Look(Ctx, Id, Data), H("div", { Class: "Whose Grow" }, H("div", { Class: "Words" }, Name(Ctx, Data)), H("div", { Class: "Small", Text: Count(Data) })), Close);
-      const People = H("div", { Class: "Blocks" }, Data.Members.map(function (Uid) {
+      const Block = function (Title, Body, Hint) { return H("div", { Class: "Group2" }, H("div", { Class: "Cap", Text: Title }), Body, Hint ? H("div", { Class: "Hint8", Text: Hint }) : null); };
+
+      const People = H("div", { Class: "Blocks" }, Data.Members.slice().sort(function (A, B) {
+        const Rank = function (Uid) { return Role(Uid) === "Owner" ? 0 : Role(Uid) === "Admin" ? 1 : 2; };
+        return Rank(A) - Rank(B);
+      }).map(function (Uid) {
         const About = H("span", { Class: "Small Cut", Text: "" });
         Ctx.People[Uid] = Ctx.People[Uid] || Ctx.Cloud.Person(Uid).catch(function () { return null; });
         Ctx.People[Uid].then(function (Found) { if (Found) About.textContent = "@" + Found.Handle + (Found.Bio ? " · " + Found.Bio : ""); });
-        const Line = H("div", { Class: "Line Person" }, Parts.Face(Ctx, Uid), H("span", { Class: "Whose Grow" }, H("span", { Class: "Big" }, Parts.Who(Ctx, Uid, true), Data.Owner === Uid ? H("span", { Class: "Tag2", Text: "Owner" }) : null), About));
-        const Moves = H("div", { Class: "Row Ends Moves" });
-        if (Owner && Uid !== Ctx.Me) {
-          Moves.appendChild(Pill("Remove", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Exclude(Id, Uid); }, Redo); }));
-          Moves.appendChild(Pill("Make owner", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Hand(Id, Uid); }, Redo); }));
+        const Tag = Role(Uid);
+        const Moves = [];
+        if (Group && Uid !== Ctx.Me && Uid !== Data.Owner) {
+          if (May("Promote")) Moves.push(Tag === "Admin" ? Pill("Remove Admin", Act(function () { return Ctx.Cloud.Demote(Id, Uid); })) : Pill("Make Admin", Act(function () { return Ctx.Cloud.Promote(Id, Uid); })));
+          if (Owner) Moves.push(Pill("Make Owner", Act(function () { return Ctx.Cloud.Hand(Id, Uid); })));
+          if (May("Remove") && (Owner || Tag !== "Admin")) Moves.push(Pill("Remove", Act(function () { return Ctx.Cloud.Exclude(Id, Uid); }), true));
         }
-        if (!Group && Uid !== Ctx.Me) Moves.appendChild(Pill("Block", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Block(Uid); }, function () { Ctx.Say("Blocked"); }); }));
-        return H("div", { Class: "Member" }, Line, Moves.children.length ? Moves : null);
+        if (!Group && !Everyone && Uid !== Ctx.Me) Moves.push(Pill("Block", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Block(Uid); }, function () { Ctx.Say("Blocked"); }); }, true));
+        const Words = H("span", { Class: "Whose Grow" }, H("span", { Class: "Big" }, Uid === Ctx.Me ? H("span", { Text: "You" }) : Parts.Who(Ctx, Uid, true), Tag ? H("span", { Class: "Tag2" + (Tag === "Owner" ? " Gold8" : " Mint8"), Text: Tag }) : null), About);
+        if (!Moves.length) return H("div", { Class: "Member" }, H("div", { Class: "Line Person" }, Parts.Face(Ctx, Uid), Words));
+        const Fold = H("div", { Class: State.Member === Uid ? "Fold" : "Fold Shut" }, H("div", { Class: "Inner Moves" }, Moves));
+        const Chev = H("span", { Class: "Chev", Html: Icons.Chevron });
+        const Line = H("button", { Class: State.Member === Uid ? "Line Person Opens On" : "Line Person Opens", Type: "button", AriaLabel: "Manage", AriaExpanded: State.Member === Uid ? "true" : "false" }, Parts.Face(Ctx, Uid), Words, Chev);
+        Line.addEventListener("click", function () {
+          const Opening = State.Member !== Uid;
+          State.Member = Opening ? Uid : null;
+          All2(People).forEach(function (Each) {
+            const Kind = String(Each.className);
+            if (Kind.indexOf("Opens") !== -1) {
+              Each.className = "Line Person Opens";
+              Each.ariaExpanded = "false";
+            }
+            if (Kind === "Fold") Each.className = "Fold Shut";
+          });
+          if (Opening) {
+            Line.className = "Line Person Opens On";
+            Line.ariaExpanded = "true";
+            Fold.className = "Fold";
+          }
+        });
+        return H("div", { Class: "Member" }, Line, Fold);
       }));
-      const Block = function (Title, Body) { return H("div", { Class: "Group2" }, H("div", { Class: "Cap", Text: Title }), Body); };
-      const Parts2 = [Head, Everyone ? Block("About", H("div", { Class: "Bio2", Text: "Updates from Sup, sent to everyone. Only Team Sup can send here, and you can't leave it." })) : Block(Group ? "Members" : "People", People)];
-      if (Owner) {
+
+      const Parts2 = [Head];
+      if (Everyone) Parts2.push(Block("About", H("div", { Class: "Bio2", Text: "Updates from Sup, sent to everyone. Only Team Sup can send here, and you can't leave it." })));
+      else Parts2.push(Block(Group ? "Members · " + Data.Members.length : "People", People, Group && (May("Promote") || May("Remove") || Owner) ? "Tap Someone To Manage Them." : null));
+
+      if (Group && May("Add")) {
+        const Add = Parts.Field("Add People", { Placeholder: "Usernames, Comma Separated", Bare: true });
+        Parts2.push(Block("Add People", H("div", { Class: "Panel2" }, Add.Element, H("div", { Class: "Row Ends" }, Pill("Add", Act(async function () { return Ctx.Cloud.Invite(Id, await Handles(Ctx, Add.Input.value)); }))))));
+      }
+
+      if (Group && May("Edit")) {
         const Shot = Parts.Photo(Data.Emoji);
         const Pick = Parts.Chooser(Shot ? null : Parts.Glyph(Id, Data.Emoji), function (Glyph) { Parts.Try(Ctx, function () { return Ctx.Cloud.Restyle(Id, Glyph); }, Redo); });
         const Swap = H("button", { Class: "Line Change", Type: "button", AriaLabel: "Change Emoji" }, Parts.Room(Ctx, Id, Data), H("span", { Class: "Grow", Text: "GC Emoji" }), H("span", { Class: "Small", Text: "Change" }));
@@ -319,33 +361,41 @@ const Messages = (function () {
         });
         const Snap2 = H("div", { Class: "Row Ends" },
           Pill(Shot ? "Replace Photo" : "Upload Photo", function () { Chosen.click(); }),
-          Shot ? Pill("Remove Photo", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Restyle(Id, Parts.Glyph(Id, null)); }, Redo); }) : null,
+          Shot ? Pill("Remove Photo", Act(function () { return Ctx.Cloud.Restyle(Id, Parts.Glyph(Id, null)); })) : null,
           Chosen);
-        const Rename = Parts.Field("Rename");
-        const Add = Parts.Field("Add handles");
-        Parts2.push(Block("Settings", H("div", { Class: "Panel2" },
+        const Rename = Parts.Field("Rename", { Placeholder: Data.Name || "GC Name", Bare: true });
+        Parts2.push(Block("GC Info", H("div", { Class: "Panel2" },
           Swap, Pick.Element, Snap2,
-          Rename.Element, H("div", { Class: "Row Ends" }, Pill("Rename", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Rename(Id, Rename.Input.value); }, Redo); })),
-          Add.Element, H("div", { Class: "Row Ends" }, Pill("Add", function () { Parts.Try(Ctx, async function () { return Ctx.Cloud.Invite(Id, await Handles(Ctx, Add.Input.value)); }, Redo); })))));
+          Rename.Element, H("div", { Class: "Row Ends" }, Pill("Rename", Act(function () { return Ctx.Cloud.Rename(Id, Rename.Input.value); }))))));
       }
-      const Rule = function (Text, Who) { return H("div", { Class: "Line Rule2" }, H("span", { Class: "Grow", Text: Text }), H("span", { Class: "Small", Text: Who })); };
-      Parts2.push(Block("Permissions", H("div", { Class: "Blocks" }, Everyone ? [
-        Rule("Read", "Everyone"),
-        Rule("Send, Edit, Delete", "Team Sup"),
-        Rule("Leave", "Nobody")
-      ] : Group ? [
-        Rule("Send, React, Reply", "Everyone"),
-        Rule("Edit Or Delete Own Messages", "Everyone"),
-        Rule("Delete Anyone's Messages", "Owner"),
-        Rule("Rename, Change Photo Or Emoji, Add, Remove People", "Owner"),
-        Rule("Hand Over Ownership", "Owner"),
-        Rule("Leave", "Everyone But The Owner")
-      ] : [
-        Rule("Send, React, Reply", "Both"),
-        Rule("Edit Or Delete Own Messages", "Both"),
-        Rule("Block", "Either")
-      ])));
-      if (Group && !Everyone && !Owner) Parts2.push(H("div", { Class: "Row Ends" }, Pill("Leave", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Leave(Id); }, function () { Slide(false); Ctx.Go("Chats"); }); })));
+
+      const Rule = function (Text, Who) { return H("div", { Class: "Line Rule2" }, H("span", { Class: "Grow", Text: Text }), H("span", { Class: "Tag2", Text: Who })); };
+      if (Everyone) Parts2.push(Block("Permissions", H("div", { Class: "Blocks" }, Rule("Read", "Everyone"), Rule("Send, Edit, Delete", "Team Sup"), Rule("Leave", "Nobody"))));
+      else if (!Group) Parts2.push(Block("Permissions", H("div", { Class: "Blocks" }, Rule("Send, React, Reply", "Both"), Rule("Edit Or Delete Own Messages", "Both"), Rule("Block", "Either"))));
+      else if (Owner) {
+        const Switch = function (Who, Name2) {
+          const Level = Model.Allowed(Data, Name2);
+          const On = Who === "Members" ? Level === "Everyone" : Level !== "Owner";
+          const Next = Who === "Members" ? (On ? "Admins" : "Everyone") : (On ? "Owner" : "Admins");
+          const Knob = H("button", { Class: On ? "Switch8 On" : "Switch8", Type: "button", Role: "switch", AriaChecked: On ? "true" : "false", AriaLabel: Who + " Can " + Titles[Name2] });
+          Knob.addEventListener("click", function () {
+            Knob.className = On ? "Switch8" : "Switch8 On";
+            Parts.Try(Ctx, function () {
+              return Ctx.Cloud.Permit(Id, Name2, Next).catch(function (Problem) {
+                Knob.className = On ? "Switch8 On" : "Switch8";
+                throw Problem;
+              });
+            }, Redo);
+          });
+          return H("div", { Class: "Line Rule2 Toggle8" }, H("span", { Class: "Grow", Text: Titles[Name2] }), Knob);
+        };
+        Parts2.push(Block("Members Can", H("div", { Class: "Blocks" }, Model.Acts.map(function (Name2) { return Switch("Members", Name2); })), "Turning One On Here Turns It On For Admins Too."));
+        Parts2.push(Block("Admins Can", H("div", { Class: "Blocks" }, Model.Acts.map(function (Name2) { return Switch("Admins", Name2); })), "You Can Always Do Everything. Only You Change Permissions."));
+      } else {
+        const Word = { Everyone: "Everyone", Admins: "Admins", Owner: "Owner" };
+        Parts2.push(Block("Permissions", H("div", { Class: "Blocks" }, Model.Acts.map(function (Name2) { return Rule(Titles[Name2], Word[Model.Allowed(Data, Name2)]); }).concat([Rule("Change Permissions", "Owner"), Rule("Leave", "Everyone But The Owner")])), Role(Ctx.Me) === "Admin" ? "You're An Admin Here." : null));
+      }
+      if (Group && !Owner) Parts2.push(H("div", { Class: "Row Ends" }, Pill("Leave GC", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Leave(Id); }, function () { Slide(false); Ctx.Go("Chats"); }); }, true)));
       Dom.Fill(Card, H("div", { Class: "Body2" }, Parts2));
     };
 
@@ -355,7 +405,9 @@ const Messages = (function () {
       const Everyone = Data.Kind === "Team";
       const Quiet = Data.Kind === "Team" && !Ctx.Admin;
       const Group = Data.Kind !== "Direct";
-      const Boss = (Group && Data.Owner === Ctx.Me) || (Everyone && Boolean(Ctx.Admin));
+      const May = function (Act) { return Model.Can(Data, Ctx.Me, Act); };
+      const Boss = (Data.Kind === "Group" && May("Delete")) || (Everyone && Boolean(Ctx.Admin));
+      const Muted = Data.Kind === "Group" && !May("Send");
       const Others = Data.Members.filter(function (Uid) { return Uid !== Ctx.Me; });
       const Lane2 = Ctx.Cloud.Reads || Everyone ? null : Parts.Lane(Ctx, Id, Data).catch(function () { return null; });
       const State2 = { Rows: [], Pending: [], Reads: {}, Reply: null, Edit: null, Open: null, Menu: null, Count: 50, Fresh: 0, Marked: 0, Hidden: Hidden(Ctx) };
@@ -375,7 +427,7 @@ const Messages = (function () {
       const Tray = H("div", { Class: "Fold Shut Tray" }, H("div", { Class: "Inner Glyphs" }, Parts.Glyphs.concat(Emojis).filter(function (Each, Index, All) { return All.indexOf(Each) === Index; }).map(function (Each) {
         return H("button", { Class: "Glyph", Type: "button", Text: Each, AriaLabel: "Insert " + Each, Click: function () { Box.value += Each; Grow(); if (Box.focus) Box.focus(); } });
       })));
-      const Bar = H("div", { Class: "Reply Bar2" }, Smiley, Clip, Box, Send);
+      const Bar = H("div", { Class: "Reply Bar2" }, Smiley, May("Files") ? Clip : null, Box, Send);
       const Mine = function (Row) { return Row.Data.Author === Ctx.Me; };
       const Rows = function () { return State2.Rows.slice().reverse().concat(State2.Pending); };
       const Find = function (Key) { return State2.Rows.find(function (Row) { return Row.Id === Key; }); };
@@ -474,7 +526,7 @@ const Messages = (function () {
       };
 
       const Menu = function (Row, Path) {
-        const Items = Quiet ? [] : [H("button", { Class: "Item2", Type: "button", Text: "Reply", Click: function () { Shut(); Answer(Row); } })];
+        const Items = Quiet || Muted ? [] : [H("button", { Class: "Item2", Type: "button", Text: "Reply", Click: function () { Shut(); Answer(Row); } })];
         if (Row.Data.Text) Items.push(H("button", { Class: "Item2", Type: "button", Text: "Copy", Click: function () {
           Shut();
           Parts.Try(Ctx, function () { return navigator.clipboard.writeText(Row.Data.Text); }, function () { Ctx.Say("Copied"); });
@@ -545,7 +597,7 @@ const Messages = (function () {
           const Keys = Object.keys(Seen2).filter(function (Key) { return Seen2[Key].length; }).sort(function (A, B) { return Seen2[B].length - Seen2[A].length; });
           const Chips = Keys.length ? H("div", { Class: "Chips2" }, Keys.map(function (Key) {
             const Mine2 = Seen2[Key].indexOf(Ctx.Me) !== -1;
-            return H("button", { Class: "Chip2" + (Mine2 ? " On" : ""), Type: "button", Text: Key + " " + Seen2[Key].length, Click: function () { Parts.Try(Ctx, function () { return Ctx.Cloud.React(Path, Key); }); } });
+            return H("button", { Class: "Chip2" + (Mine2 ? " On" : ""), Type: "button", Text: Key + " " + Seen2[Key].length, Disabled: !May("React"), Click: function () { if (May("React")) Parts.Try(Ctx, function () { return Ctx.Cloud.React(Path, Key); }); } });
           })) : null;
           const Pop = H("div", { Class: State2.Open === Row.Id ? "Fold Pop" : "Fold Pop Shut" }, H("div", { Class: "Inner Emojis" }, Emojis.map(function (Emoji) {
             const On = Seen2[Emoji] && Seen2[Emoji].indexOf(Ctx.Me) !== -1;
@@ -553,7 +605,7 @@ const Messages = (function () {
           })));
           const Fold3 = H("div", { Class: State2.Menu === Row.Id ? "Fold Menu3" : "Fold Menu3 Shut" }, H("div", { Class: "Inner" }, Data2.Pending ? [] : Menu(Row, Path)));
           const Tools3 = Data2.Pending ? null : H("div", { Class: "Acts" },
-            Quiet ? null : H("button", { Class: "Tiny", Type: "button", AriaLabel: "React", Html: Icons.Smile, Click: function () {
+            Quiet || !May("React") ? null : H("button", { Class: "Tiny", Type: "button", AriaLabel: "React", Html: Icons.Smile, Click: function () {
               const Was = State2.Open === Row.Id;
               Shut();
               if (!Was) { State2.Open = Row.Id; Pop.className = "Fold Pop"; }
@@ -678,14 +730,14 @@ const Messages = (function () {
       Send.addEventListener("click", Deliver);
       Box.addEventListener("paste", function (Event) {
         const Given = Event.clipboardData && Event.clipboardData.files;
-        if (!Given || !Given.length) return;
+        if (!Given || !Given.length || !May("Files")) return;
         if (Event.preventDefault) Event.preventDefault();
         File.Add(Given);
       });
       Field2.addEventListener("dragover", function (Event) { if (Event.preventDefault) Event.preventDefault(); });
       Field2.addEventListener("drop", function (Event) {
         const Given = Event.dataTransfer && Event.dataTransfer.files;
-        if (!Given || !Given.length) return;
+        if (!Given || !Given.length || !May("Files")) return;
         if (Event.preventDefault) Event.preventDefault();
         File.Add(Given);
       });
@@ -725,8 +777,8 @@ const Messages = (function () {
         Parts.Back(Leave2),
         Avatar,
         H("div", { Class: "Whose Grow" }, Toggle, Status),
-        Everyone || !Ctx.Calls || !Ctx.Cloud.Ring ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Call", Html: Icons.Calls, Click: function () { Ctx.Calls.Start(Id, Data); } }),
-        Everyone ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Ctx.Go("Sups", Id); } }));
+        Everyone || !May("Calls") || !Ctx.Calls || !Ctx.Cloud.Ring ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Call", Html: Icons.Calls, Click: function () { Ctx.Calls.Start(Id, Data); } }),
+        Everyone || !May("Sups") ? null : H("button", { Class: "Icon6", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Ctx.Go("Sups", Id); } }));
       const Banner = H("div", { Class: "Fold Shut Banner4" }, H("div", { Class: "Inner" }));
       const Ongoing = function (Rows) {
         const Live2 = Rows.find(function (Row) { return !(Ctx.Calls && Ctx.Calls.In(Row.Id)) && !(Row.Data.Caller === Ctx.Me && Row.Data.State === "Ring"); });
@@ -743,6 +795,7 @@ const Messages = (function () {
 
       Watch();
       if (Quiet) return H("div", { Class: "Flow Rise" }, Head, Field2, H("div", { Class: "Only8", Text: "Only Team Sup Can Send Here" }));
+      if (Muted) return H("div", { Class: "Flow Rise" }, Head, Banner, Field2, H("div", { Class: "Only8", Text: Model.Allowed(Data, "Send") === "Owner" ? "Only The Owner Can Send Here" : "Only Admins Can Send Here" }));
       return H("div", { Class: "Flow Rise" }, Head, Banner, Field2, Note, Tray, File.Strip, Bar);
     };
 

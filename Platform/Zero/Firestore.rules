@@ -382,10 +382,78 @@ service cloud.firestore {
               && Decent(Data.Name)))));
     }
 
+    function Acts() {
+      return ['Send', 'React', 'Files', 'Sups', 'Calls', 'Add', 'Remove', 'Edit', 'Delete', 'Promote'];
+    }
+
+    function Standard() {
+      return { 'Send': 'Everyone', 'React': 'Everyone', 'Files': 'Everyone', 'Sups': 'Everyone', 'Calls': 'Everyone', 'Add': 'Admins', 'Remove': 'Admins', 'Edit': 'Admins', 'Delete': 'Admins', 'Promote': 'Owner' };
+    }
+
+    function Can(Data, Act) {
+      let Level = Data.get('Perms', {}).get(Act, Standard()[Act]);
+      return Data.Kind != 'Group'
+        || Data.Owner == Me()
+        || Level == 'Everyone'
+        || (Level == 'Admins' && Me() in Data.get('Admins', []));
+    }
+
+    function Crew(Data) {
+      return Bag(Data.get('Admins', []), 25)
+        && Data.get('Admins', []).hasOnly(Data.Members)
+        && Data.get('Perms', {}) is map
+        && Data.get('Perms', {}).keys().hasOnly(Acts())
+        && Data.get('Perms', {}).values().hasOnly(['Everyone', 'Admins', 'Owner']);
+    }
+
+    function Titled() {
+      return Sized(request.resource.data.Name, 1, 60)
+        && Decent(request.resource.data.Name)
+        && (Optional(request.resource.data.get('Emoji', null), 16) || request.resource.data.Emoji.matches('[A-Za-z0-9]{20}'));
+    }
+
+    function Retitle() {
+      return resource.data.Kind == 'Group'
+        && Can(resource.data, 'Edit')
+        && Changed().hasOnly(['Name', 'Emoji'])
+        && Titled();
+    }
+
+    function Enlist() {
+      return resource.data.Kind == 'Group'
+        && Can(resource.data, 'Add')
+        && Changed().hasOnly(['Members'])
+        && Bag(request.resource.data.Members, 25)
+        && request.resource.data.Members.hasAll(resource.data.Members);
+    }
+
+    function Dismiss() {
+      let Gone = resource.data.Members.removeAll(request.resource.data.Members);
+      return resource.data.Kind == 'Group'
+        && Can(resource.data, 'Remove')
+        && Changed().hasOnly(['Members', 'Live', 'Admins'])
+        && resource.data.Members.hasAll(request.resource.data.Members)
+        && Gone.size() >= 1
+        && !(resource.data.Owner in Gone)
+        && !(Me() in Gone)
+        && (resource.data.Owner == Me() || !Gone.hasAny(resource.data.get('Admins', [])))
+        && request.resource.data.get('Live', null) == null
+        && request.resource.data.get('Admins', []) == resource.data.get('Admins', []).removeAll(Gone);
+    }
+
+    function Appoint() {
+      return resource.data.Kind == 'Group'
+        && Can(resource.data, 'Promote')
+        && Changed().hasOnly(['Admins'])
+        && Bag(request.resource.data.Admins, 25)
+        && request.resource.data.Admins.hasOnly(resource.data.Members);
+    }
+
     function Manage() {
       return resource.data.Kind == 'Group'
         && resource.data.Owner == Me()
-        && Changed().hasOnly(['Name', 'Members', 'Owner', 'Emoji', 'Live'])
+        && Changed().hasOnly(['Name', 'Members', 'Owner', 'Emoji', 'Live', 'Admins', 'Perms'])
+        && Crew(request.resource.data)
         && (request.resource.data.get('Live', null) == null || Keyed(request.resource.data.Live))
         && Sized(request.resource.data.Name, 1, 60)
         && Decent(request.resource.data.Name)
@@ -398,8 +466,9 @@ service cloud.firestore {
     function Leave() {
       return resource.data.Kind == 'Group'
         && resource.data.Owner != Me()
-        && Changed().hasOnly(['Members', 'Live'])
+        && Changed().hasOnly(['Members', 'Live', 'Admins'])
         && request.resource.data.get('Live', null) == null
+        && request.resource.data.get('Admins', []) == resource.data.get('Admins', []).removeAll([request.auth.uid])
         && request.resource.data.Members == resource.data.Members.removeAll([request.auth.uid]);
     }
 
@@ -437,7 +506,7 @@ service cloud.firestore {
       allow get: if Signed() && (Common() || request.auth.uid in resource.data.Members);
       allow list: if Signed() && (Common() || request.auth.uid in resource.data.Members) && Capped(100);
       allow create: if Signed() && NewChat(Chat, request.resource.data) && (Common() || Paced('Chat', 'Chats/' + Chat));
-      allow update: if Signed() && ((Chat == 'Team' && Admin() && Bump()) || (!Common() && request.auth.uid in resource.data.Members && (Bump() || ((Manage() || Leave()) && Paced('Manage', 'Chats/' + Chat)) || Arm())));
+      allow update: if Signed() && ((Chat == 'Team' && Admin() && Bump()) || (!Common() && request.auth.uid in resource.data.Members && (Bump() || ((Manage() || Retitle() || Enlist() || Dismiss() || Appoint() || Leave()) && Paced('Manage', 'Chats/' + Chat)) || Arm())));
       allow delete: if false;
 
       match /Messages/{Message} {
@@ -445,6 +514,8 @@ service cloud.firestore {
         allow list: if Signed() && Inside() && Capped(500);
         allow create: if Signed() && Inside() && Reachable() && Fresh(request.resource.data, 4000)
           && (Chat != 'Team' || Admin())
+          && Can(Room(), 'Send')
+          && (request.resource.data.Files.size() == 0 || Can(Room(), 'Files'))
           && Paced(Common() ? 'Hall' : 'Send', 'Chats/' + Chat + '/Messages/' + Message);
         allow update: if Signed()
           && Inside()
@@ -452,9 +523,9 @@ service cloud.firestore {
           && Paced('Touch', 'Chats/' + Chat + '/Messages/' + Message)
           && ((Edit(4000) && request.time < resource.data.At + duration.value(15, 'm'))
               || (Erase() && ((resource.data.Author == Me() && request.time < resource.data.At + duration.value(60, 'h'))
-                              || (Room().Kind == 'Group' && Room().Owner == Me())
+                              || (Room().Kind == 'Group' && Can(Room(), 'Delete'))
                               || (Common() && Admin())))
-              || React());
+              || (React() && Can(Room(), 'React')));
         allow delete: if false;
       }
 
@@ -468,6 +539,7 @@ service cloud.firestore {
           && Exactly(request.resource.data, ['Caller', 'Members', 'At', 'State', 'Ended'])
           && request.resource.data.Caller == Me()
           && request.resource.data.Members == Room().Members
+          && Can(Room(), 'Calls')
           && request.resource.data.At == request.time
           && request.resource.data.State == 'Ring'
           && request.resource.data.Ended == null
@@ -507,6 +579,7 @@ service cloud.firestore {
           && Reachable()
           && Exactly(request.resource.data, ['Author', 'Caption', 'At', 'Opened', 'Size'])
           && request.resource.data.Author == Me()
+          && Can(Room(), 'Sups')
           && Sized(request.resource.data.Caption, 0, 120)
           && Decent(request.resource.data.Caption)
           && request.resource.data.At == request.time

@@ -356,7 +356,7 @@ const Cloud = (function () {
       if (!Bytes || !Bytes.length) throw new Error("Pick a picture");
       if (Bytes.length > 400000) throw new Error("Picture is too large");
       const Found = await Driver.Get("Chats/" + Chat);
-      if (!Found || Found.Data.Kind !== "Group" || Found.Data.Owner !== Me) throw Shape.Fault("Only the GC owner can change its photo");
+      if (!Found || Found.Data.Kind !== "Group" || !Shape.Can(Found.Data, Me, "Edit")) throw Shape.Fault("You can't change this GC's photo");
       Type = (await Screen(Bytes, Hash)).Type;
       const Old = Found.Data.Emoji;
       const Id = await Upload("Picture", Type || "image/jpeg", Bytes, "Chat/" + Chat);
@@ -370,7 +370,21 @@ const Cloud = (function () {
     };
 
     const Exclude = function (Chat, User) {
-      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Members"], Shape.Remove([User])], [["Live"], null]])]);
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Members"], Shape.Remove([User])], [["Live"], null], [["Admins"], Shape.Remove([User])]])]);
+    };
+
+    const Promote = function (Chat, User) {
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Admins"], Shape.Union([User])]])]);
+    };
+
+    const Demote = function (Chat, User) {
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Admins"], Shape.Remove([User])]])]);
+    };
+
+    const Permit = async function (Chat, Act, Level) {
+      if (Shape.Acts.indexOf(Act) === -1) throw Shape.Fault("No such permission");
+      if (Shape.Levels.indexOf(Level) === -1) throw Shape.Fault("Pick Everyone, Admins or Owner");
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Perms", Act], Level]])]);
     };
 
     const Hand = function (Chat, User) {
@@ -378,7 +392,7 @@ const Cloud = (function () {
     };
 
     const Leave = function (Chat) {
-      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Members"], Shape.Remove([Me])], [["Live"], null]])]);
+      return Do("Manage", "Chats/" + Chat, [Change("Chats/" + Chat, [[["Members"], Shape.Remove([Me])], [["Live"], null], [["Admins"], Shape.Remove([Me])]])]);
     };
 
     const Room = async function (Chat) {
@@ -815,6 +829,9 @@ const Cloud = (function () {
       Repicture: Repicture,
       Invite: Invite,
       Exclude: Exclude,
+      Promote: Promote,
+      Demote: Demote,
+      Permit: Permit,
       Hand: Hand,
       Leave: Leave,
       Found: Found,

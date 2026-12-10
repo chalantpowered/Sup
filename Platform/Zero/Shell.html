@@ -654,6 +654,40 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Chats3 .Send:hover { background: #3ae07a; }
 .Chats3 .Seek6, .Chats3 .Convo, .Chats3 .Icon6, .Chats3 .Back5, .Chats3 .Send, .Chats3 .Down, .Chats3 .Day2 span, .Chats3 .Only8, .Chats3 .Pill, .Chats3 .Go, .Chats3 .Chip2, .Chats3 .Emoji, .Chats3 .Item2, .Chats3 .Tabs, .Chats3 .Tab::before, .Chats3 input { border-radius: 999px; }
 .Chats3 .Reply, .Chats3 .Menu3 .Inner, .Chats3 .Quote2 { border-radius: 22px; }
+.Chats3 .Side2 .Body2 { gap: 22px; }
+.Chats3 .Side2 .Group2 > .Cap { padding: 0 14px; letter-spacing: .06em; }
+.Chats3 .Side2 .Blocks { gap: 6px; }
+.Chats3 .Side2 .Line { min-height: 48px; padding: 0 16px; border-radius: 999px; background: #111b14; box-shadow: none; }
+.Chats3 .Side2 .Line.Person { padding: 0 16px 0 6px; }
+.Chats3 .Side2 .Line.Change { padding: 0 16px 0 6px; }
+.Chats3 .Side2 .Line.Change:hover, .Chats3 .Side2 .Line.Change.On { background: #16241a; }
+.Chats3 .Side2 .Opens { width: 100%; text-align: left; color: #fff; transition: background var(--Soft), transform var(--Release); }
+.Chats3 .Side2 .Opens:hover { background: #16241a; }
+.Chats3 .Side2 .Opens.On { background: var(--Pill5); }
+.Chats3 .Side2 .Opens .Chev { flex: none; display: grid; place-items: center; color: var(--Mute); transition: transform .26s var(--Curve); }
+.Chats3 .Side2 .Opens.On .Chev { transform: rotate(90deg); }
+.Chats3 .Side2 .Opens .Chev svg { width: 14px; height: 14px; }
+.Chats3 .Side2 .Moves { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; padding: 8px 6px 2px; }
+.Chats3 .Side2 .Member .Big { display: flex; align-items: center; gap: 6px; }
+.Chats3 .Side2 .Tag2 { flex: none; padding: 2px 9px; background: #1a281e; color: #a3b8a8; font-size: 11px; line-height: 16px; font-weight: 500; }
+.Chats3 .Side2 .Tag2.Gold8 { background: rgba(37, 211, 102, .16); color: var(--Accent); }
+.Chats3 .Side2 .Tag2.Mint8 { background: #1f3326; color: #9fe3b8; }
+.Chats3 .Side2 .Rule2 { font-size: 13px; line-height: 18px; }
+.Chats3 .Side2 .Panel2 .Field input { background: #111b14; box-shadow: none; }
+.Chats3 .Side2 .Pill { padding: 8px 16px; font-size: 13px; line-height: 18px; background: #16241a; }
+.Chats3 .Side2 .Pill:hover { background: #1d2f22; }
+.Chats3 .Side2 .Pill.Hot3 { background: rgba(255, 92, 92, .12); color: #ff7a7a; }
+.Chats3 .Side2 .Pill.Hot3:hover { background: rgba(255, 92, 92, .2); }
+.Hint8 { padding: 0 14px; color: var(--Mute); font-size: 12px; line-height: 16px; }
+.Switch8 { position: relative; flex: none; width: 44px; height: 26px; padding: 0; border-radius: 999px; background: #1f3326; transition: background .24s var(--Curve), transform var(--Release); }
+.Switch8::before, .Switch8::after { content: ""; position: absolute; top: 3px; width: 20px; height: 20px; border-radius: 50%; transition: opacity .24s var(--Curve), transform .24s var(--Curve); }
+.Switch8::before { left: 3px; background: #6b7f70; }
+.Switch8::after { right: 3px; background: #04140a; opacity: 0; transform: scale(.6); }
+.Switch8.On { background: var(--Accent); }
+.Switch8.On::before { opacity: 0; transform: scale(.6); }
+.Switch8.On::after { opacity: 1; transform: scale(1); }
+.Switch8:active { transform: scale(.94); transition: background .24s var(--Curve), transform var(--Press); }
+.Chats3 .Side2 .Line.Toggle8 { padding: 0 8px 0 18px; }
 @media (max-width: 980px) {
   .Square.Back5 { display: grid; }
 }

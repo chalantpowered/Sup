@@ -22,9 +22,9 @@ const Demo = (function () {
     };
     const Rooms = [
       { Id: "Team", Data: { Kind: "Team", Name: "Team Sup", Emoji: null, Members: [], Owner: null, Updated: Ago(2880), Last: "t1" } },
-      { Id: "crew", Data: { Kind: "Group", Name: "Weekend Crew", Emoji: "🏕️", Members: ["me", "maya", "theo"], Owner: "maya", Updated: Ago(3) } },
+      { Id: "crew", Data: { Kind: "Group", Name: "Weekend Crew", Emoji: "🏕️", Members: ["me", "maya", "theo"], Owner: "maya", Admins: ["theo"], Updated: Ago(3) } },
       { Id: "jon", Data: { Kind: "Direct", Name: null, Members: ["me", "jon"], Updated: Ago(180) } },
-      { Id: "club", Data: { Kind: "Group", Name: "Design Club", Emoji: "🎨", Members: ["me", "ravi", "lena", "theo"], Owner: "me", Updated: Ago(300) } },
+      { Id: "club", Data: { Kind: "Group", Name: "Design Club", Emoji: "🎨", Members: ["me", "ravi", "lena", "theo"], Owner: "me", Admins: ["lena"], Updated: Ago(300) } },
       { Id: "lena", Data: { Kind: "Direct", Name: null, Members: ["me", "lena"], Updated: Ago(1500) } }
     ];
     const Chats = {
@@ -129,8 +129,11 @@ const Demo = (function () {
       Restyle: async function (Id, Emoji) { Room(Id).Data.Emoji = Emoji; },
       Repicture: async function () { throw new Error("Photos Are Off In The Demo"); },
       Invite: async function (Id, Users) { Users.forEach(function (Uid) { if (Room(Id).Data.Members.indexOf(Uid) === -1) Room(Id).Data.Members.push(Uid); }); },
-      Exclude: async function (Id, Uid) { Room(Id).Data.Members = Room(Id).Data.Members.filter(function (Each) { return Each !== Uid; }); },
+      Exclude: async function (Id, Uid) { Room(Id).Data.Members = Room(Id).Data.Members.filter(function (Each) { return Each !== Uid; }); Room(Id).Data.Admins = (Room(Id).Data.Admins || []).filter(function (Each) { return Each !== Uid; }); },
       Hand: async function (Id, Uid) { Room(Id).Data.Owner = Uid; },
+      Promote: async function (Id, Uid) { const Data = Room(Id).Data; Data.Admins = (Data.Admins || []).filter(function (Each) { return Each !== Uid; }).concat([Uid]); },
+      Demote: async function (Id, Uid) { const Data = Room(Id).Data; Data.Admins = (Data.Admins || []).filter(function (Each) { return Each !== Uid; }); },
+      Permit: async function (Id, Act, Level) { const Data = Room(Id).Data; Data.Perms = Object.assign({}, Data.Perms || {}, { [Act]: Level }); },
       Leave: async function (Id) { if (Id === "Team") throw new Error("Team Sup can't be left"); Rooms.splice(Rooms.indexOf(Room(Id)), 1); },
       Reads: function (Id, Callback) {
         const Kept2 = Reads[Id] || {};
