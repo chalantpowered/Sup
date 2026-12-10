@@ -29,22 +29,15 @@ const App = (function () {
     const Fail = Alarm.Raise;
     const Notify = Alarm.Notify;
 
-    const Back = function () {
-      Trail.pop();
-      const Last = Trail.pop();
-      if (Last) Ctx.Go.apply(null, Last);
-    };
-
+    const Mine = H("button", { Class: "Me8", Type: "button", AriaLabel: "You", Click: function () { if (Ctx && Ctx.Go) Ctx.Go("Me"); } });
     Dom.Fill(Side,
       H("div", { Class: "Mark", Html: Icons.Mark }),
       H("div", { Class: "Nav" }, Tabs.map(function (Tab) {
         Buttons[Tab.Route] = H("button", { Class: Tab.Big ? "Hub" : "", AriaLabel: Tab.Label, Html: Icons[Tab.Icon], Click: function () { Ctx.Go(Tab.Route); } });
         return Buttons[Tab.Route];
       })),
-      H("div", { Class: "Foot" }, H("button", { AriaLabel: "Back", Html: Icons.Back, Click: Back })));
+      H("div", { Class: "Foot" }, Mine));
 
-    const Mine = H("button", { Class: "Me8", Type: "button", AriaLabel: "Profile", Click: function () { if (Ctx && Ctx.Go) Ctx.Go("Me"); } });
-    Page.appendChild(Mine);
     const Own = function () {
       if (!Ctx || !Ctx.Profile) {
         Mine.Drawn = "";

@@ -773,17 +773,18 @@ Test("Account: a successful sign in swaps straight away once the page is already
   Assert.ok(Date.now() - Before < 2000);
 });
 
-Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Profile and Back, the open tab is marked (Friends counts as Chats), and the home look is on only for tab screens", async function () {
+Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Profile and your avatar at the bottom, the open tab is marked (Friends counts as Chats), and the home look is on only for tab screens", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice");
   await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "first screen", Run.Root);
   const Side = Run.SideRef;
   const Buttons = All(Side, function (Item) { return Item.tagName === "BUTTON"; });
-  Assert.deepEqual(Buttons.map(function (Item) { return Item.ariaLabel; }), ["Chats", "Camera", "Profile", "Back"]);
+  Assert.deepEqual(Buttons.map(function (Item) { return Item.ariaLabel; }), ["Chats", "Camera", "Profile", "You"]);
   Assert.equal(Buttons[0].innerHTML, Glyphs.Chats);
   Assert.equal(Buttons[1].innerHTML, Glyphs.Camera);
   Assert.equal(Buttons[2].innerHTML, Glyphs.Circles);
-  Buttons.forEach(function (Item) { Assert.ok(String(Item.innerHTML).startsWith("<svg")); });
+  Buttons.slice(0, 3).forEach(function (Item) { Assert.ok(String(Item.innerHTML).startsWith("<svg")); });
+  Assert.equal(Buttons[3].className, "Me8");
   Assert.ok(All(Side, function (Item) { return Item.className === "Mark" && String(Item.innerHTML).includes("#25D366"); }).length === 1);
   Assert.equal(Run.BodyRef.className, "Home Flush");
   Assert.deepEqual(Buttons.slice(0, 3).map(function (Item) { return Item.className; }), ["On", "Hub", ""]);

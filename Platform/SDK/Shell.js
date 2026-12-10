@@ -64,12 +64,12 @@ Test("the sidebar follows REDLINE's nav: 92 px wide, centered 44 px buttons with
   Assert.ok(/body\.Home #Root \{[^}]*left: 92px; top: 22px; right: 22px; bottom: 22px[^}]*border-radius: 22px/.test(Page));
 });
 
-Test("the page carries the underlined S as its favicon, the same drawing as the sidebar mark", function () {
+Test("the page carries the S as its favicon, the same drawing as the sidebar mark", function () {
   Assert.ok(Page.includes('<link rel="icon" type="image/svg+xml" href="Letter.svg">'));
   const Letter = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Letter.svg"), "utf8");
   const Icons = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Icons.js"), "utf8");
   for (const Path of Letter.match(/d="[^"]+"/g)) Assert.ok(Icons.includes(Path.replace(/"/g, '\\"')), Path);
-  Assert.equal(Letter.match(/d="/g).length, 2);
+  Assert.equal(Letter.match(/d="/g).length, 1);
 });
 
 Test("Sups: the screen styles, the viewer fades and scales from the center, nothing translates", function () {
@@ -182,7 +182,8 @@ Test("phones: the sidebar becomes a bottom tab bar, one pane shows at a time wit
   Assert.ok(Phone);
   Assert.ok(/#Side \{[^}]*top: auto[^}]*env\(safe-area-inset-bottom\)/.test(Phone[1]));
   Assert.ok(/#Side \.Nav \{[^}]*flex-direction: row/.test(Phone[1]));
-  Assert.ok(/#Side \.Mark, #Side \.Foot \{ display: none; \}/.test(Phone[1]));
+  Assert.ok(/#Side \.Mark \{ display: none; \}/.test(Phone[1]));
+  Assert.ok(/#Side \.Foot \{ position: fixed;[^}]*top: calc\(env\(safe-area-inset-top\)/.test(Phone[1]));
   Assert.ok(/input, textarea, select \{ font-size: 16px; \}/.test(Phone[1]));
   const Narrow = /@media \(max-width: 980px\) \{([\s\S]*?)\n\}/.exec(Page);
   Assert.ok(Narrow);
