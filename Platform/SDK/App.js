@@ -640,7 +640,8 @@ Test("Account: the footer says signing in agrees to the TOS on the left and carr
   Assert.equal(All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; }).length, 0);
   const Sheet = Fs.readFileSync(Path.join(Zero, "Shell.html"), "utf8");
   Assert.ok(/body:has\(\.Alert:not\(\.Gone\)\) \.Right5 \{ opacity: 0; \}/.test(Sheet));
-  Assert.ok(/\.Foot5 \{ position: absolute; left: 26px; right: 26px; bottom: 26px;[^}]*min-height: 36px/.test(Sheet));
+  Assert.ok(/\.Foot5 \{ position: absolute; left: 26px; right: 26px; bottom: 26px;[^}]*color: var\(--Hint5\)/.test(Sheet));
+  Assert.ok(/\.Foot5 \{ left: 14px; right: 14px; bottom: calc\(env\(safe-area-inset-bottom\) \+ 14px\); \} \.Right5 \{ display: none; \}/.test(Sheet));
 });
 
 Test("Account: mismatched passwords are refused before any request, an error pill rises in, and Enter submits", async function () {
