@@ -293,7 +293,9 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
   .Scroll { padding: 12px; }
   .Booth.Mail { grid-template-rows: auto auto; }
   .Booth > .Studio { order: -1; }
-  .Stage { width: min(100%, calc((100dvh - 120px) * 9 / 16)); }
+  .Stage { width: min(100%, calc((100dvh - 168px) * 9 / 16)); }
+  .Booth.Mail .Studio { padding: 58px 14px 14px; }
+  .Booth.Mail .Roster { padding: 18px 8px 8px; }
   .Call4 { left: 10px; right: 10px; width: auto; bottom: calc(74px + env(safe-area-inset-bottom)); }
   .Viewer { left: 0; top: 0; right: 0; bottom: 0; border-radius: 0; }
   input, textarea, select { font-size: 16px; }
@@ -652,6 +654,34 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .New6 .Prev { color: #d4d4d4; }
 .Dot6 { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--Accent); }
 .Gone6 { display: none; }
+.Booth .Roster { padding: 22px 12px 12px; gap: 14px; }
+.Booth .Roster > .Cap { margin: 4px 12px 0; letter-spacing: .06em; }
+.Booth .Waiting { gap: 2px; }
+.Booth .Gift { padding: 8px 10px; gap: 12px; }
+.Booth .Gift:hover { background: #111b14; }
+.Booth .Gift .Halo8 { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--Accent); }
+.Booth .Gift .Face { width: 42px; height: 42px; font-size: 23px; }
+.Booth .Gift .Big { font-weight: 500; }
+.Booth .Gift .Age { flex: none; align-self: flex-start; margin-top: 6px; color: var(--Accent); font-size: 12px; line-height: 20px; }
+.Booth .Waiting .Hollow2 { font-size: 15px; }
+.Booth .Studio { padding: 22px; }
+.Stage .Round { background: rgba(4, 10, 6, .45); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.Stage .Round:hover { background: rgba(4, 10, 6, .65); }
+.Pick { padding: 22px 14px 14px; gap: 14px; }
+.Pick > .Row { gap: 6px; padding: 0 4px; }
+.Pick > .Row .Round { margin-left: 0; width: 36px; height: 36px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; color: #949494; }
+.Pick > .Row .Round:hover { background: #111b14; color: #fff; }
+.Pick > .Row .Words { margin: 0; color: #fff; font: 600 22px/28px var(--Font); letter-spacing: -.02em; }
+.Dests { gap: 2px; }
+.Dest { padding: 8px 10px; background: none; transition: background var(--Soft); }
+.Dest:hover { background: #111b14; }
+.Dest.On, .Dest.On:hover { background: var(--Pill5); }
+.Dest .Face { width: 44px; height: 44px; font-size: 24px; border-radius: 50%; }
+.Dest .Big { color: #fff; font-weight: 500; line-height: 20px; }
+.Dest .Small { line-height: 18px; }
+.Tick2 { width: 26px; height: 26px; background: #16241a; }
+.Pick > .Row.Ends .Big2 { width: 100%; justify-content: center; margin: 0; }
+.Pick .Big2.Dim { opacity: 1; background: #16241a; color: var(--Mute); }
 .Chats3 .Cap3 { padding: 14px 18px; box-shadow: 0 1px 0 var(--Line); }
 .Chats3 .Back5 { width: 36px; height: 36px; border-radius: 50%; background: none; }
 .Chats3 .Reply { background: #1f1f1f; box-shadow: none; }
@@ -749,6 +779,12 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Chats3 .Bar2 .Pick2 { width: 32px; height: 32px; margin-bottom: 2px; border-radius: 50%; }
 .Chats3 .Bar2 .Pick2:hover { background: #1d2f22; }
 .Chats3 .Reply, .Chats3 .Seek6 { background: #111b14; }
+.Chats3 .Inbox { padding-top: 16px; }
+.Top6.Bar6 { gap: 8px; padding: 0 6px; }
+.Bar6 .Seek6 { flex: 1; min-width: 0; margin: 0; }
+.Chats3 .Bar6 .Icon6 { width: 40px; height: 40px; background: #111b14; color: #d4d4d4; }
+.Chats3 .Bar6 .Icon6:hover { background: #16241a; color: #fff; }
+.Chats3 .Bar6 .Icon6.On, .Chats3 .Bar6 .Icon6.On:hover { background: var(--Pill5); color: #fff; }
 @media (max-width: 980px) {
   .Square.Back5 { display: grid; }
 }

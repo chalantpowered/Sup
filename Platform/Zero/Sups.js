@@ -425,11 +425,10 @@ const Sups = (function () {
             Say(Ctx, Problem);
           }
         } },
-          Parts.Face(Ctx, Row.Data.Author, true),
-          H("span", { Class: "Whose" }, H("span", { Class: "Big" }, Parts.Who(Ctx, Row.Data.Author, true)), H("span", { Class: "Prev", Text: Row.Room.Kind === "Direct" ? "DM" : Row.Room.Name })),
-          H("span", { Class: "Age", Text: Ago(Row.Data.At) }),
-          H("span", { Class: "Eye", Html: Icons.Sups }));
-      }) : H("div", { Class: "Quiet2" }, H("span", { Class: "Badge Green Huge", Html: Icons.Sups }), H("div", { Class: "Words", Text: "No Sups Waiting" }), H("div", { Class: "Small", Text: "When someone sends you one, it shows up here" })));
+          H("span", { Class: "Halo8" }, Parts.Face(Ctx, Row.Data.Author, true)),
+          H("span", { Class: "Whose" }, H("span", { Class: "Big" }, Parts.Who(Ctx, Row.Data.Author, true)), H("span", { Class: "Prev", Text: Row.Room.Kind === "Direct" ? "Sent You A Sup" : "In " + Row.Room.Name })),
+          H("span", { Class: "Age", Text: Ago(Row.Data.At) }));
+      }) : H("div", { Class: "Hollow2", Text: "No Sups Waiting" }));
     }).catch(function (Problem) { Say(Ctx, Problem); });
 
     const Above = H("canvas", { Class: "Wave Top" });
@@ -442,7 +441,7 @@ const Sups = (function () {
 
     Start();
 
-    const Head = H("div", { Class: "Top3" }, H("div", { Class: "Words", Text: "Camera" }), H("div", { Class: "Small", Text: "Sups open once, then they are gone" }));
+    const Head = H("div", { Class: "Top6" }, H("h1", { Class: "Title6", Text: "Camera" }));
     return H("div", { Class: "Booth Mail" },
       H("section", { Class: "Pane Roster" }, Head, H("div", { Class: "Cap", Text: "Waiting For You" }), Waiting),
       H("section", { Class: "Pane Studio" }, H("div", { Class: "Deck" }, H("div", { Class: "Rule" }, Above), Stage, H("div", { Class: "Rule" }, Below))),

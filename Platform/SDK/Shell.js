@@ -120,7 +120,8 @@ Test("the app has no gradients anywhere: not in the styles and not in the screen
 Test("Chats is two separate panels: a title header with bare New Chat and Friends icons, a pill search, Sups as ringed circles with no names or filter chips, and pill rows", function () {
   const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
   Assert.ok(/Class: "Icon6"[^}]*AriaLabel: "New Chat"[^}]*Icons\.Pencil/.test(Source));
-  Assert.ok(/H\("h1", \{ Class: "Title6", Text: "Chats" \}\)/.test(Source));
+  Assert.ok(/H\("div", \{ Class: "Top6 Bar6" \}, Seek, Pals, Plus\)/.test(Source));
+  Assert.ok(!/Text: "Chats" \}/.test(Source));
   Assert.ok(/\.Chats3 \.Pane \{[^}]*background: var\(--Panel\); border-radius: 22px/.test(Page));
   Assert.ok(!/\.Chats3 \.(Inbox|Side2) \{[^}]*box-shadow: inset/.test(Page));
   Assert.ok(!/Chips6|Name8/.test(Page));

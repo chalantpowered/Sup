@@ -116,9 +116,9 @@ const Messages = (function () {
 
     const Plus = H("button", { Class: "Icon6", Type: "button", AriaLabel: "New Chat", Html: Icons.Pencil });
     const Pals = H("button", { Class: "Icon6", Type: "button", AriaLabel: "Friends", Html: Icons.Contacts, Click: function () { Ctx.Go("Contacts"); } });
-    const Top = H("div", { Class: "Top6" }, H("h1", { Class: "Title6", Text: "Chats" }), Pals, Plus);
     const Search = H("input", { Class: "Search6", Type: "search", Placeholder: "Search", AriaLabel: "Search" });
     const Seek = H("label", { Class: "Seek6" }, H("span", { Class: "Lens6", Html: Icons.Search }), Search);
+    const Top = H("div", { Class: "Top6 Bar6" }, Seek, Pals, Plus);
 
     const DM = H("button", { Class: "Tab On", Type: "button", Text: "DM" });
     const GC = H("button", { Class: "Tab", Type: "button", Text: "GC" });
@@ -186,7 +186,7 @@ const Messages = (function () {
       }).catch(function () {});
     };
     Ring();
-    const Inbox = H("section", { Class: "Pane Inbox" }, Top, Form, Seek, Stories, Rows);
+    const Inbox = H("section", { Class: "Pane Inbox" }, Top, Form, Stories, Rows);
     const Holder = H("section", { Class: "Pane Thread" });
     const Card = H("section", { Class: "Pane Side2" });
     const Drawer = H("div", { Class: "Drawer" }, Card);
