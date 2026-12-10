@@ -20,9 +20,18 @@ const Mark = (function () {
     return Text;
   };
 
+  const Letters = [
+    "M872,819 C845,763 719,778 673,868 C636,942 681,979 739,1018 C815,1070 845,1135 797,1236 C751,1327 629,1376 565,1337",
+    "M952,1050 C964,1028 977,1013 986,1011 L956,1170 C939,1259 972,1284 1031,1272 C1095,1260 1158,1202 1174,1117 M1202,969 L1150,1244",
+    "M1359,938 L1226,1637",
+    "M1345,1012 C1385,954 1449,916 1508,904 C1596,887 1622,948 1598,1024 C1570,1122 1472,1192 1384,1203 C1346,1209 1323,1205 1310,1198",
+    "M535,1593 C926,1507 1346,1415 1658,1344 C1785,1315 1859,1330 1865,1411"
+  ];
+
   const Kinds = {
-    Top: { Row: Wave(6, 330, 150, 0), Look: { Fx: 990, Fy: 0, Dist: 3000, Yaw: 38, Pitch: -16, Roll: 14 } },
-    Low: { Row: Wave(6, 330, 150, 1), Look: { Fx: 990, Fy: 0, Dist: 3000, Yaw: -38, Pitch: 18, Roll: -14 } }
+    Top: { Rows: [Wave(6, 330, 150, 0)], Look: { Fx: 990, Fy: 0, Dist: 3000, Yaw: 38, Pitch: -16, Roll: 14 } },
+    Low: { Rows: [Wave(6, 330, 150, 1)], Look: { Fx: 990, Fy: 0, Dist: 3000, Yaw: -38, Pitch: 18, Roll: -14 } },
+    Logo: { Rows: Letters, Shape: 1.5, Reach: 1750, Width: 110, Layers: 44, Gap: 6, Look: { Fx: 1235, Fy: 1215, Dist: 3000, Yaw: -26, Pitch: 18, Roll: 0 } }
   };
 
   const Draw = function (Canvas, Wide, High, Ratio, Which) {
@@ -32,11 +41,14 @@ const Mark = (function () {
     if (!Ctx || !Kind) return false;
     Canvas.width = Math.round(Wide * Ratio);
     Canvas.height = Math.round(High * Ratio);
-    const Path = new Path2D(Kind.Row);
+    const Paths = Kind.Rows.map(function (Row) { return new Path2D(Row); });
+    const Thick = Kind.Width || Width;
+    const Deep = Kind.Layers || Layers;
+    const Step2 = Kind.Gap || Gap;
     const Rad = Math.PI / 180;
     const Look = Kind.Look;
     const Cam = { Fx: Look.Fx, Fy: Look.Fy, Dist: Look.Dist, Yaw: Look.Yaw * Rad, Pitch: Look.Pitch * Rad, Roll: Look.Roll * Rad };
-    const Focal = (Wide / Reach) * Far;
+    const Focal = (Wide / (Kind.Reach || Reach)) * Far;
 
     const Project = function (X, Y, Z) {
       let Vx = X - Cam.Fx;
@@ -69,24 +81,24 @@ const Mark = (function () {
 
     Ctx.setTransform(1, 0, 0, 1, 0, 0);
     Ctx.clearRect(0, 0, Canvas.width, Canvas.height);
-    Ctx.lineWidth = Width;
+    Ctx.lineWidth = Thick;
     Ctx.lineCap = "round";
     Ctx.lineJoin = "round";
-    for (let Layer = Layers; Layer >= 1; Layer--) {
-      Place(-Layer * Gap);
-      Ctx.strokeStyle = Side;
-      Ctx.stroke(Path);
+    Ctx.strokeStyle = Side;
+    for (let Layer = Deep; Layer >= 1; Layer--) {
+      Place(-Layer * Step2);
+      Paths.forEach(function (Path) { Ctx.stroke(Path); });
     }
     Place(0);
     Ctx.strokeStyle = Face;
-    Ctx.stroke(Path);
+    Paths.forEach(function (Path) { Ctx.stroke(Path); });
     return true;
   };
 
   const Mount = function (Canvas, Win, Which) {
     const Paint = function () {
       const Wide = Canvas.clientWidth || 900;
-      const Drawn = Draw(Canvas, Wide, Wide / Shape, Math.min((Win && Win.devicePixelRatio) || 1, Cap / Wide), Which);
+      const Drawn = Draw(Canvas, Wide, Wide / ((Kinds[Which] && Kinds[Which].Shape) || Shape), Math.min((Win && Win.devicePixelRatio) || 1, Cap / Wide), Which);
       if (Drawn && String(Canvas.className).indexOf(" In") === -1) Canvas.className = Canvas.className + " In";
     };
     if (Win && Win.requestAnimationFrame) Win.requestAnimationFrame(Paint);

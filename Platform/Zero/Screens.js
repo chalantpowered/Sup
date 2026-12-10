@@ -141,6 +141,8 @@ const Screens = (function () {
   };
 
   const Account = function (Ctx) {
+    const Logo = H("canvas", { Class: "Logo5" });
+    if (Ctx.Stops && typeof Mark !== "undefined") Ctx.Stops.push(Mark.Mount(Logo, typeof window !== "undefined" ? window : null, "Logo"));
     const State = { Up: true };
     const Said = Teller();
     const Tell = Said.Tell;
@@ -196,7 +198,7 @@ const Screens = (function () {
       Waves(Ctx),
       H("div", { Class: "Middle" },
         Dom.Fill(Stack,
-          H("h1", { Class: "Hello5 Rise" }, "Welcome to ", H("span", { Class: "Brand5", Text: "Sup" })),
+          H("h1", { Class: "Hello5 Rise", AriaLabel: "Welcome to Sup" }, Logo),
           H("div", { Class: "Card Rise" },
             H("div", { Class: "Tabs" }, Up, In),
             Mail.Element,

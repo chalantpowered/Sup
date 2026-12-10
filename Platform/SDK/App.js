@@ -698,7 +698,8 @@ Test("Account opens on Sign Up, on the left, and the tabs slide, fold the extras
   Assert.equal(All(Run.Root, function (Item) { return Item.textContent === "Account"; }).length, 0);
   ["Username", "Password", "Confirm Password"].forEach(function (Name) { Assert.equal(Input(Run.Root, Name).placeholder, Name); });
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Cap"; }).length, 0);
-  Assert.equal(All(Run.Root, function (Item) { return Item.tagName === "CANVAS"; }).length, 2);
+  Assert.deepEqual(All(Run.Root, function (Item) { return Item.tagName === "CANVAS"; }).map(function (Item) { return Item.className.split(" ")[0] + (Item.className.split(" ")[1] ? " " + Item.className.split(" ")[1] : ""); }).sort(), ["Logo5", "Wave Low", "Wave Top"]);
+  Assert.equal(All(Run.Root, function (Item) { return Item.ariaLabel === "Welcome to Sup"; }).length, 1);
 });
 
 Test("Account: spacing is one even gap, because the folds are the only things that come and go", async function () {
