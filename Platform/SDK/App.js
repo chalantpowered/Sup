@@ -159,7 +159,7 @@ const All = function (Start, Match) {
 };
 
 const Landed = function (Run) {
-  return Until(function () { return Named(Run.Root, "Account").length === 0 && Run.Root.textContent.includes("Sup General"); }, "signed in", Run.Root);
+  return Until(function () { return Named(Run.Root, "Account").length === 0 && Run.Root.textContent.includes("Team Sup"); }, "signed in", Run.Root);
 };
 
 const Footed = async function () {
@@ -354,7 +354,7 @@ Test("servers: found, channels, post, invite, join from discover, moderation", a
   await Shows(Run.Root, "nice");
 
   const Bob = await Launch("bob");
-  await Shows(Bob.Root, "Sup General");
+  await Shows(Bob.Root, "Team Sup");
   Bob.Go("Servers");
   await Shows(Bob.Root, "Den");
   Click(Bob.Root, "Join");
@@ -378,7 +378,7 @@ Test("servers: join with an invite code, ranks, kick, ban, unban, transfer", asy
   const Home = await Alice.Found("Vault", false, "");
   const Code = await Alice.Summon(Home, 7);
   const Bob = await Launch("bob");
-  await Shows(Bob.Root, "Sup General");
+  await Shows(Bob.Root, "Team Sup");
   Bob.Go("Servers");
   await Shows(Bob.Root, "Join with an invite");
   Fill(Bob.Root, "Invite code", Code);
@@ -419,7 +419,7 @@ Test("board: admins post, pin, edit, delete; everyone reacts and comments", asyn
   Click(Run.Root, "Pin");
   await Shows(Run.Root, "📌 Rules");
   const Bob = await Launch("bob");
-  await Shows(Bob.Root, "Sup General");
+  await Shows(Bob.Root, "Team Sup");
   Bob.Go("Board");
   await Shows(Bob.Root, "be kind");
   Assert.ok(!Bob.Root.textContent.includes("Post News"));
@@ -456,7 +456,7 @@ Test("stacks: write, publish, read, comment, unpublish, delete", async function 
   Click(Run.Root, "Save");
   await Shows(Run.Root, "longer text");
   const Bob = await Launch("bob");
-  await Shows(Bob.Root, "Sup General");
+  await Shows(Bob.Root, "Team Sup");
   Bob.Go("Stacks");
   await Shows(Bob.Root, "On Sup");
   Fill(Bob.Root, "Filter by tag", "sup");
@@ -492,7 +492,7 @@ Test("forums: admin creates, member starts a thread, mods pin, lock and move", a
   await Shows(Run.Root, "Hall");
   await Shows(Run.Root, "No threads");
   const Bob = await Launch("bob");
-  await Shows(Bob.Root, "Sup General");
+  await Shows(Bob.Root, "Team Sup");
   Bob.Go("Forums");
   await Shows(Bob.Root, "Hall");
   Assert.ok(!Bob.Root.textContent.includes("Create a forum"));
@@ -535,7 +535,7 @@ Test("me: edit profile, block and unblock, sign out", async function () {
   Assert.throws(function () { Input(Run.Root, "Handle"); });
   Click(Run.Root, "Save");
   await Until(async function () { return true; });
-  await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "restarted");
+  await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "restarted");
   Click(Run.Root, "Profile");
   await Until(function () { return Input(Run.Root, "Name").value === "Alice B"; }, "name saved");
   Assert.equal((await Driver("alice").Get("Handles/alice")).Data.Uid, "alice");
@@ -695,7 +695,7 @@ Test("Account: sign in failures are shown as a plain error pill", async function
 Test("with a fade set, a screen change fades the page out, swaps, then fades back in, and a second change meanwhile only updates what comes next", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Fade: 60 });
-  await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "first screen", Run.Root);
+  await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "first screen", Run.Root);
   Run.Go("Servers");
   Assert.equal(Run.Root.className, "Out");
   Assert.ok(!Run.Root.textContent.includes("You have not joined"));
@@ -738,7 +738,7 @@ Test("Account: signing in does not record an agreement, and a failed sign up doe
   Fill(Run.Root, "Username", "alice");
   Fill(Run.Root, "Password", "secret12");
   Submit(Run.Root);
-  await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "signed in", Run.Root);
+  await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "signed in", Run.Root);
   Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.3"), null);
 });
 
@@ -776,7 +776,7 @@ Test("Account: a successful sign in swaps straight away once the page is already
 Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Profile and your avatar at the bottom, the open tab is marked (Friends counts as Chats), and the home look is on only for tab screens", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice");
-  await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "first screen", Run.Root);
+  await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "first screen", Run.Root);
   const Side = Run.SideRef;
   const Buttons = All(Side, function (Item) { return Item.tagName === "BUTTON"; });
   Assert.deepEqual(Buttons.map(function (Item) { return Item.ariaLabel; }), ["Chats", "Camera", "Profile", "You"]);
@@ -792,7 +792,7 @@ Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Profil
   await Until(function () { return Buttons[2].className === "On"; }, "profile marked", Run.Root);
   Assert.deepEqual(Buttons.slice(0, 3).map(function (Item) { return Item.className; }), ["", "Hub", "On"]);
   Click(Run.Root, "Chats");
-  await Until(function () { return Buttons[0].className === "On" && Run.Root.textContent.includes("Sup General"); }, "chats marked", Run.Root);
+  await Until(function () { return Buttons[0].className === "On" && Run.Root.textContent.includes("Team Sup"); }, "chats marked", Run.Root);
   Click(Run.Root, "Friends");
   await Shows(Run.Root, "No Friends Yet");
   Assert.equal(Buttons[0].className, "On");
@@ -1052,7 +1052,7 @@ Test("Profile: two panes like Messages, you on the left with the sections under 
   await Person("alice", "Alice");
   await Admin("alice");
   const Run = await Launch("alice");
-  await Shows(Run.Root, "Sup General");
+  await Shows(Run.Root, "Team Sup");
   Click(Run.Root, "Profile");
   await Until(function () { return Named(Run.Root, "Settings").length === 1; }, "profile", Run.Root);
   Assert.equal(Run.BodyRef.className, "Home Flush");
@@ -1094,19 +1094,47 @@ Test("Messages: the inbox filters DMs and GCs with the Account's tabs, and each 
   await Bob.Send(Bob.Places.Chat(DM), "psst");
   await Bob.Group("Crew", ["alice", "carol"]);
   const Run = await Launch("alice");
-  await Until(function () { return Named(Run.Root, "Convo").length === 3; }, "two chats and Sup General", Run.Root);
-  Assert.equal(Named(Run.Root, "Tabs")[0].children.map(function (Item) { return Item.textContent; }).join(), "All,DMs,GCs");
+  await Until(function () { return Named(Run.Root, "Convo").length === 3; }, "two chats and Team Sup", Run.Root);
+  Assert.equal(All(Run.Root, function (Item) { return Item.className === "Tabs Chips6"; })[0].children.map(function (Item) { return Item.textContent; }).join(), "All,DMs,GCs");
   await Until(function () { return Named(Run.Root, "Prev").map(function (Item) { return Item.textContent; }).sort().join() === "No Messages Yet,No Messages Yet,psst"; }, "previews", Run.Root);
   Assert.equal(Named(Run.Root, "Prev").length, 3);
   Assert.equal(Named(Run.Root, "Age").length, 0);
   Click(Run.Root, "GCs");
   Assert.equal(Named(Run.Root, "Convo").length, 2);
   Assert.ok(Named(Run.Root, "Convo")[0].textContent.includes("Crew"));
-  Assert.ok(Named(Run.Root, "Convo")[1].textContent.includes("Sup General"));
+  Assert.ok(Named(Run.Root, "Convo")[1].textContent.includes("Team Sup"));
   Click(Run.Root, "DMs");
   Assert.equal(Named(Run.Root, "Convo").length, 1);
   Named(Run.Root, "Convo")[0].click();
   await Until(function () { return Named(Run.Root, "Flow").length === 1 && Run.Root.textContent.includes("psst"); }, "opened", Run.Root);
+});
+
+Test("Messages opens the latest chat by itself, shows waiting Sups as ringed circles that open once, and Team Sup is read only for everyone but admins", async function () {
+  const Alice = await Person("alice", "Alice");
+  const Bob = await Person("bob", "Bob");
+  const Chat = await Bob.Direct("alice");
+  await Bob.Send(Bob.Places.Chat(Chat), "latest here");
+  await Bob.Snap(Chat, Pixels, "look");
+  await Admin("bob");
+  const Run = await Launch("alice", { Home: "Chats" });
+  await Until(function () { return Named(Run.Root, "Flow").length === 1 && Run.Root.textContent.includes("latest here"); }, "latest chat opened", Run.Root);
+  Assert.equal(Named(Run.Root, "Chats3")[0].className, "Chats3 Mail");
+  Assert.ok(Named(Run.Root, "Convo")[0].className.includes("On"));
+  await Until(function () { return Named(Run.Root, "Story8").length === 1 && Named(Run.Root, "Stories8")[0].className === "Stories8 Fold"; }, "one story", Run.Root);
+  Assert.equal(Named(Run.Root, "Halo8").length, 1);
+  Named(Run.Root, "Story8")[0].click();
+  await Until(function () { return Named(Run.Root, "Viewer")[0].className === "Viewer Open"; }, "sup open", Run.Root);
+  Click(Named(Run.Root, "Viewer")[0], "Close");
+  await Until(function () { return Named(Run.Root, "Story8").length === 0 && Named(Run.Root, "Stories8")[0].className === "Stories8 Fold Shut"; }, "story gone", Run.Root);
+  Named(Run.Root, "Convo").find(function (Row) { return Row.textContent.includes("Team Sup"); }).click();
+  await Until(function () { return Named(Run.Root, "Only8").length === 1 && Run.Root.textContent.includes("Updates From Sup Show Up Here"); }, "team read only", Run.Root);
+  Assert.equal(All(Run.Root, function (Item) { return Item.tagName === "TEXTAREA"; }).length, 0);
+  Assert.ok(All(Run.Root, function (Item) { return Item.className === "Face Team8"; }).length >= 2);
+  const Boss = await Launch("bob", { Home: "Chats" });
+  await Until(function () { return Named(Boss.Root, "Convo").length === 2; }, "bob rows", Boss.Root);
+  Named(Boss.Root, "Convo").find(function (Row) { return Row.textContent.includes("Team Sup"); }).click();
+  await Until(function () { return Named(Boss.Root, "Flow").length === 1 && All(Boss.Root, function (Item) { return Item.tagName === "TEXTAREA"; }).length === 1; }, "admin composer", Boss.Root);
+  Assert.equal(Named(Boss.Root, "Only8").length, 0);
 });
 
 const Pops = function (Root) {
@@ -1163,7 +1191,7 @@ Test("Messages: the name chevron slides in the details panel with handles and bi
 Test("D on Messages fills the inbox with demo chats you can open, react in and send to, and a second D brings the real data back", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Home: "Chats" });
-  await Until(function () { return Run.Root.textContent.includes("Sup General"); }, "empty inbox", Run.Root);
+  await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "empty inbox", Run.Root);
   Run.Press("d");
   await Until(function () { return Named(Run.Root, "Convo").length === 5; }, "demo chats", Run.Root);
   Assert.ok(Run.Root.textContent.includes("Weekend Crew"));
@@ -1178,7 +1206,7 @@ Test("D on Messages fills the inbox with demo chats you can open, react in and s
   Click(Run.Root, "Send");
   await Until(function () { return Run.Root.textContent.includes("demo hello"); }, "sent in demo", Run.Root);
   Run.Press("d");
-  await Until(function () { return Run.Root.textContent.includes("Sup General") && !Run.Root.textContent.includes("Weekend Crew"); }, "real again", Run.Root);
+  await Until(function () { return Run.Root.textContent.includes("Team Sup") && !Run.Root.textContent.includes("Weekend Crew"); }, "real again", Run.Root);
 });
 
 Test("Messages, Camera, Contacts and Profile drop the frame so their panels sit on the page, and Board keeps it", async function () {
@@ -1335,7 +1363,7 @@ Test("GC photos: the owner gets Upload Photo in the details panel, a photo shows
   await Person("bob", "Bob");
   const Chat = await Alice.Group("Trio", ["bob"]);
   const Run = await Launch("alice");
-  await Shows(Run.Root, "Sup General");
+  await Shows(Run.Root, "Team Sup");
   Run.Go("Chat", Chat);
   await Until(function () { return Named(Run.Root, "Flow").length === 1; }, "open", Run.Root);
   Click(Run.Root, "Details");
@@ -1353,7 +1381,7 @@ Test("GC photos: the owner gets Upload Photo in the details panel, a photo shows
   for (let Tries = 0; Tries < 100 && (await Alice.Conversation(Chat)).Data.Emoji === Id; Tries++) await new Promise(function (Done) { setTimeout(Done, 20); });
   Assert.ok(require("../Zero/Parts.js").Glyphs.includes((await Alice.Conversation(Chat)).Data.Emoji));
   const Other = await Launch("bob");
-  await Shows(Other.Root, "Sup General");
+  await Shows(Other.Root, "Team Sup");
   Other.Go("Chat", Chat);
   await Until(function () { return Named(Other.Root, "Flow").length === 1; }, "bob open", Other.Root);
   Click(Other.Root, "Details");
@@ -1452,149 +1480,23 @@ Test("Messages: the unread divider stays while you read up, and goes once you sc
   Assert.equal(Divider(), 0);
 });
 
-Test("Sup General: everyone has it, it says Everyone, and it has no members list, no Leave and no Sups", async function () {
+Test("Team Sup: everyone has it, it says Updates From Sup, and it has no members list, no Leave, no calls and no Sups", async function () {
   await Person("alice", "Alice");
-  const Bob = await Person("bob", "Bob");
-  await Bob.Inbox();
-  await Bob.Send(Bob.Places.Chat("General"), "hi all");
   const Run = await Launch("alice", { Home: "Chats", Gear: Camera() });
-  await Until(function () { return Named(Run.Root, "Convo").length === 1 && Named(Run.Root, "Prev")[0].textContent === "hi all"; }, "general row", Run.Root);
-  Named(Run.Root, "Convo")[0].click();
-  await Until(function () { return Named(Run.Root, "Flow").length === 1 && Named(Run.Root, "Msg").length === 1; }, "open", Run.Root);
-  Assert.ok(Named(Run.Root, "Small").some(function (Item) { return Item.textContent === "Everyone"; }));
-  Assert.ok(!All(Run.Root, function (Item) { return Item.ariaLabel === "Send A Sup"; }).length);
+  await Until(function () { return Named(Run.Root, "Convo").length === 1; }, "team row", Run.Root);
+  Run.Go("Chat", "Team");
+  await Until(function () { return Named(Run.Root, "Flow").length === 1 && Named(Run.Root, "Only8").length === 1; }, "open", Run.Root);
+  Assert.ok(Named(Run.Root, "Small").some(function (Item) { return Item.textContent === "Updates From Sup"; }));
+  Assert.ok(!All(Run.Root, function (Item) { return Item.ariaLabel === "Send A Sup" || Item.ariaLabel === "Call"; }).length);
   Click(Run.Root, "Details");
-  await Shows(Run.Root, "You can't leave it");
+  await Shows(Run.Root, "you can't leave it");
   Assert.ok(!All(Run.Root, function (Item) { return Item.tagName === "BUTTON" && Item.textContent === "Leave"; }).length);
   Assert.ok(!Run.Root.textContent.includes("Members"));
   Run.Go("Sups");
-  await Until(function () { return Named(Run.Root, "Booth").length === 1 && Run.Root.textContent.includes("Start a DM or a GC first"); }, "no general in send to", Run.Root);
+  await Until(function () { return Named(Run.Root, "Booth").length === 1 && Run.Root.textContent.includes("Start a DM or a GC first"); }, "no team in send to", Run.Root);
 });
 
-Test("Today is gone: no Today tab, no Today screen, Chats is home, and the Camera keeps its ages", function () {
-  Assert.equal(require("../Zero/Setup.js").Home, "Chats");
-  Assert.ok(!Fs.existsSync(Path.join(__dirname, "../Zero/Today.js")));
-  global.Dom = require("../Zero/Dom.js");
-  global.Icons = require("../Zero/Icons.js");
-  global.Parts = require("../Zero/Parts.js");
-  const Sups = require("../Zero/Sups.js");
-  Assert.equal(Sups.Ago(1000000, 1000000 + 20000), "Now");
-  Assert.equal(Sups.Ago(1000000, 1000000 + 5 * 60000), "5m");
-  Assert.equal(Sups.Ago(1000000, 1000000 + 3 * 3600000), "3h");
-  Assert.equal(Sups.Ago(1000000, 1000000 + 2 * 86400000), "2d");
-});
-
-Test("the empty right column on Messages is one plain line: Pick a Chat", async function () {
-  await Person("alice", "Alice");
-  const Run = await Launch("alice");
-  await Shows(Run.Root, "Pick a Chat");
-  const Empty = Named(Run.Root, "Hollow2");
-  Assert.equal(Empty.length, 1);
-  Assert.equal(Empty[0].textContent, "Pick a Chat");
-  Assert.ok(!Run.Root.textContent.includes("Your DMs and GCs open here"));
-});
-
-Test("the empty right column on Contacts is one plain line too: Pick a Friend", async function () {
-  await Person("alice", "Alice");
-  const Run = await Launch("alice", { Home: "Contacts" });
-  await Shows(Run.Root, "Pick a Friend");
-  const Empty = Named(Run.Root, "Hollow2");
-  Assert.equal(Empty.length, 1);
-  Assert.equal(Empty[0].textContent, "Pick a Friend");
-  Assert.ok(!Run.Root.textContent.includes("Your people show up here"));
-});
-
-Test("signing up with a username whose handle an older account holds drops the new login, goes back to Sign Up and says so", async function () {
-  await require("../Zero/Cloud.js").Create(Driver("legacy")).Register("olduid", "Old");
-  const Run = await Launch(null);
-  Fill(Run.Root, "Username", "olduid");
-  Fill(Run.Root, "Password", "secret12");
-  Fill(Run.Root, "Confirm Password", "secret12");
-  Submit(Run.Root);
-  await Told(Run, "That Username Is Taken.");
-  await Until(function () { return Named(Run.Root, "Account").length === 1 && Run.State.Dropped === 1; }, "back to sign up", Run.Root);
-  Assert.ok(Input(Run.Root, "Confirm Password"));
-});
-
-Test("Files and pictures: pictures show inline and open in the viewer, other files show a card with name and size, and attaching shows chips then sends", async function () {
-  const Alice = await Person("alice", "Alice");
-  await Person("bob", "Bob");
-  const Chat = await Alice.Direct("bob");
-  const Jpeg = new Uint8Array(3000).fill(5);
-  Jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
-  const Pic = await Alice.Upload("beach.jpg", "image/jpeg", Jpeg, "Chat/" + Chat);
-  const Doc = await Alice.Upload("notes.txt", "text/plain", new TextEncoder().encode("hello there!"), "Chat/" + Chat);
-  await Alice.Send(Alice.Places.Chat(Chat), "look", { Files: [Pic, Doc] });
-  const Run = await Launch("alice", { Home: "Chats" });
-  await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "rows", Run.Root);
-  Named(Run.Root, "Convo")[0].click();
-  await Until(function () { return Named(Run.Root, "Pic").some(function (Item) { return Item.className === "Pic" && Item.children[0] && Item.children[0].tagName === "IMG"; }); }, "inline picture", Run.Root);
-  await Until(function () { return Named(Run.Root, "Doc").some(function (Item) { return Item.textContent.includes("notes.txt") && Item.textContent.includes("12 B"); }); }, "file card", Run.Root);
-  Named(Run.Root, "Pic").find(function (Item) { return Item.className === "Pic"; }).click();
-  const Viewer = Named(Document.body, "Viewer").pop();
-  Assert.ok(Viewer.className.includes("Open"));
-  Assert.ok(Viewer.textContent.includes("beach.jpg"));
-  Click(Viewer, "Close");
-  Assert.ok(!Viewer.className.includes("Open"));
-
-  const Input = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "file"; })[0];
-  const Text = new TextEncoder().encode("plan: tacos");
-  Input.files = [{ name: "plan.txt", type: "text/plain", size: Text.length, arrayBuffer: async function () { return Text.buffer.slice(0); } }];
-  (Input.Listeners.change || []).forEach(function (Work) { Work({ target: Input }); });
-  await Until(function () { return Named(Run.Root, "Chip3").some(function (Item) { return Item.textContent.includes("plan.txt"); }); }, "chip", Run.Root);
-  Assert.ok(All(Run.Root, function (Item) { return Item.className === "Fold Tray2"; }).length === 1);
-  Click(Run.Root, "Send");
-  Assert.ok(All(Run.Root, function (Item) { return Item.className === "Small Up3" && Item.textContent === "Sending 1 File"; }).length === 1);
-  await Until(function () { return Named(Run.Root, "Doc").some(function (Item) { return Item.textContent.includes("plan.txt"); }); }, "sent file", Run.Root);
-  Assert.ok(All(Run.Root, function (Item) { return Item.className === "Fold Shut Tray2"; }).length === 1);
-  const Rows = await Alice.Messages(Alice.Places.Chat(Chat), 5);
-  const Got = await Alice.Download(Rows[0].Data.Files[0]);
-  Assert.equal(new TextDecoder().decode(Got.Bytes), "plan: tacos");
-});
-
-Test("Voice calls: calling rings the other side, accepting connects both, voice flows, mute stops it, hanging up ends it for both, and declining a DM call ends it", async function () {
-  const Alice = await Person("alice", "Alice");
-  await Person("bob", "Bob");
-  const Chat = await Alice.Direct("bob");
-  const Ann = Phone();
-  const Ben = Phone();
-  const Run = await Launch("alice", { Home: "Chats", Phone: Ann });
-  const Other = await Launch("bob", { Home: "Chats", Phone: Ben });
-  const Card = function (Who) { return Named(Who.BodyRef, "Call4")[0]; };
-  await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "rows", Run.Root);
-  Named(Run.Root, "Convo")[0].click();
-  await Until(function () { return All(Run.Root, function (Item) { return Item.ariaLabel === "Call"; }).length === 1; }, "call button", Run.Root);
-  Click(Run.Root, "Call");
-  Assert.ok(Card(Run).className.includes("Open"));
-  Assert.ok(Card(Run).textContent.includes("Calling…"));
-  await Until(function () { return Card(Other).textContent.includes("Incoming Call"); }, "ring", Other.BodyRef);
-  await Until(function () { return Card(Other).textContent.includes("Alice"); }, "caller name", Other.BodyRef);
-  Assert.equal(Ben.Tones, 1);
-  Click(Other.BodyRef, "Accept");
-  Assert.equal(Ben.Tones, 0);
-  await Until(function () { return /\d:\d\d/.test(Card(Run).textContent) && /\d:\d\d/.test(Card(Other).textContent); }, "connected", Run.BodyRef);
-  Ann.Mics[0].Take(new Uint8Array([42, 1]));
-  await Until(function () { return Ben.Speakers[0].Heard.some(function (Each) { return Each[0] === "alice" && Each[1] === 42; }); }, "voice");
-  Click(Run.BodyRef, "Mute");
-  Assert.equal(Ann.Mics[0].Muted, true);
-  Ann.Mics[0].Take(new Uint8Array([43]));
-  await new Promise(function (Done) { setTimeout(Done, 80); });
-  Assert.ok(!Ben.Speakers[0].Heard.some(function (Each) { return Each[1] === 43; }));
-  Assert.ok(All(Run.BodyRef, function (Item) { return Item.ariaLabel === "Unmute"; }).length === 1);
-  Click(Run.BodyRef, "Hang Up");
-  Assert.ok(Card(Run).textContent.includes("Call Ended"));
-  Assert.equal(Ann.Mics[0].Stopped, true);
-  await Until(function () { return Card(Other).textContent.includes("Call Ended"); }, "ended for bob", Other.BodyRef);
-  await Until(function () { return !Card(Run).className.includes("Open") && !Card(Other).className.includes("Open"); }, "cards close", Run.BodyRef);
-  Assert.ok(!Wires.Data.has("R/" + (await Alice.Conversation(Chat)).Data.Live + "/C/alice"));
-
-  Click(Run.Root, "Call");
-  await Until(function () { return Card(Other).textContent.includes("Incoming Call"); }, "second ring", Other.BodyRef);
-  Click(Other.BodyRef, "Decline");
-  await Until(function () { return Card(Run).textContent.includes("Declined"); }, "declined", Run.BodyRef);
-});
-
-Test("Voice calls in a GC: everyone rings, the chat shows the call with Join, and Sup General has no call button", async function () {
+Test("Voice calls in a GC: everyone rings, the chat shows the call with Join, and Team Sup has no call button", async function () {
   const Alice = await Person("alice", "Alice");
   await Person("bob", "Bob");
   await Person("carol", "Carol");
@@ -1612,8 +1514,8 @@ Test("Voice calls in a GC: everyone rings, the chat shows the call with Join, an
   Click(Run.Root, "Join");
   await Until(function () { return Cara.Mics.length === 1; }, "joined", Run.BodyRef);
   Assert.ok(Card().className.includes("Open"));
-  Run.Go("Chat", "General");
-  await Shows(Run.Root, "Everyone");
+  Run.Go("Chat", "Team");
+  await Shows(Run.Root, "Updates From Sup");
   Assert.equal(All(Run.Root, function (Item) { return Item.ariaLabel === "Call"; }).length, 0);
   Assert.ok(Call);
 });

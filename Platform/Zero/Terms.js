@@ -8,7 +8,7 @@ const Terms = (function () {
       {
         Title: "What Sup Is",
         Body: [
-          "Sup is a messaging app made by Chalant: DMs, GCs of up to " + Limits.Members + " people, Sup General (one chat everyone is in), Sups (photos that open once), voice calls, files and contacts. This is version " + Version + ". It is early and changes often.",
+          "Sup is a messaging app made by Chalant: DMs, GCs of up to " + Limits.Members + " people, Team Sup (updates from us), Sups (photos that open once), voice calls, files and contacts. This is version " + Version + ". It is early and changes often.",
           "Creating an account means you agree to these Terms. If you do not, do not use Sup."
         ]
       },

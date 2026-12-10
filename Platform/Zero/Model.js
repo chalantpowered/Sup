@@ -139,8 +139,13 @@ const Model = (function () {
     return { Kind: "Group", Members: Members, Owner: Me, Name: Text(Name, 1, Limits.Group, "Group name"), Emoji: null, Live: Live || null, Created: Now, Updated: Now, Last: null };
   };
 
-  const General = function () {
-    return { Kind: "General", Members: [], Owner: null, Name: "Sup General", Emoji: "👋", Live: null, Created: Now, Updated: Now, Last: null };
+  const Order = function (Row) {
+    if (!Row.Data.Last && Row.Id === "Team") return 0;
+    return Number(new Date(Row.Data.Updated)) || 0;
+  };
+
+  const Team = function () {
+    return { Kind: "Team", Members: [], Owner: null, Name: "Team Sup", Emoji: null, Live: null, Created: Now, Updated: Now, Last: null };
   };
 
   const Message = function (Me, Value, Files, Reply, Limit) {
@@ -297,7 +302,8 @@ const Model = (function () {
     Photo: Photo,
     Vet: Vet,
     Watch: Watch,
-    General: General,
+    Team: Team,
+    Order: Order,
     Union: Union,
     Remove: Remove,
     Increment: Increment,

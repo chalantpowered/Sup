@@ -117,13 +117,15 @@ Test("the app has no gradients anywhere: not in the styles and not in the screen
   }
 });
 
-Test("Chats is one flat surface: a title header with bare New Chat and Friends icons, search, chips, and a hairline between list and thread", function () {
+Test("Chats is two separate panels: a title header with bare New Chat and Friends icons, search, uppercase chips, Sups as ringed circles, and a green selected row", function () {
   const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
   Assert.ok(/Class: "Icon6"[^}]*AriaLabel: "New Chat"[^}]*Icons\.Pencil/.test(Source));
   Assert.ok(/H\("h1", \{ Class: "Title6", Text: "Chats" \}\)/.test(Source));
-  Assert.ok(/\.Chats3 \{[^}]*background: var\(--Panel\)[^}]*border-radius: 22px/.test(Page));
-  Assert.ok(/\.Chats3 \.Pane \{[^}]*background: none/.test(Page));
-  Assert.ok(/\.Chats3 \.Inbox \{[^}]*box-shadow: inset -1px 0 0 var\(--Line\)/.test(Page));
+  Assert.ok(/\.Chats3 \.Pane \{[^}]*background: var\(--Panel\); border-radius: 22px/.test(Page));
+  Assert.ok(!/\.Chats3 \.(Inbox|Side2) \{[^}]*box-shadow: inset/.test(Page));
+  Assert.ok(/\.Chips6 \.Tab \{[^}]*text-transform: uppercase/.test(Page));
+  Assert.ok(/\.Ring8 \.Halo8 \{[^}]*border-radius: 50%[^}]*box-shadow: inset 0 0 0 2px var\(--Accent\)/.test(Page));
+  Assert.ok(/\.Chats3 \.Convo\.On \{ background: var\(--Pill5\); \}/.test(Page));
   Assert.ok(/\.Icon6 \{[^}]*background: none/.test(Page));
   Assert.ok(/\.Square\.Back5 \{ display: none; \}/.test(Page));
   Assert.ok(/\.Square \{[^}]*width: 44px; height: 44px[^}]*background: var\(--Well\)/.test(Page));
@@ -158,6 +160,16 @@ Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls
   Assert.ok(/\.Face \{[^}]*border-radius: 7px/.test(Page));
   Assert.ok(!/Circle/.test(Page));
   Assert.ok(/\.Slot \.Face \{[^}]*border-radius: 7px/.test(Page));
+});
+
+Test("messages are pills fitted to their text, and the last of a run has a rounded speech tail in its own colour", function () {
+  const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
+  Assert.ok(/\.Bub \{[^}]*min-height: 36px; padding: 8px 16px; border-radius: 22px/.test(Page));
+  Assert.ok(/\.Msg \{[^}]*align-items: flex-start/.test(Page));
+  Assert.ok(/\.Bub\.Last::after \{[^}]*z-index: -1; background: inherit; clip-path: path\(/.test(Page));
+  Assert.ok(/\.Own \.Bub\.Last::after \{[^}]*transform: scaleX\(-1\)/.test(Page));
+  Assert.ok(/\.Bub \{[^}]*isolation: isolate/.test(Page));
+  Assert.ok(/\(Last \? " Last" : ""\)/.test(Source));
 });
 
 Test("the details panel folds in from the right by growing a grid track, never by translating", function () {

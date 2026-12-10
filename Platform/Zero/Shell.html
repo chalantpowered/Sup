@@ -323,10 +323,11 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Stream { display: flex; flex-direction: column; gap: 2px; min-height: 100%; justify-content: flex-end; }
 .Msg { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; animation: Appear .3s ease both; }
 .Msg.Own { align-items: flex-end; }
-.Bub { position: relative; box-sizing: border-box; max-width: 100%; padding: 6px 10px 8px; border-radius: 12px; background: #1d1d1d; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; transition: opacity var(--Soft); }
+.Bub { position: relative; box-sizing: border-box; max-width: 100%; min-height: 36px; padding: 8px 16px; border-radius: 22px; background: #1d1d1d; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; isolation: isolate; transition: opacity var(--Soft); }
 .Own .Bub { background: #10402c; }
-.Bub.First { border-top-left-radius: 7px; }
-.Own .Bub.First { border-top-left-radius: 12px; border-top-right-radius: 7px; }
+.Bub.Last::after { content: ""; position: absolute; left: -6px; bottom: 0; width: 28px; height: 22px; z-index: -1; background: inherit; clip-path: path("M28 0 L28 22 L4 22 Q0 22 2 19.5 Q6 14 6 0 Z"); pointer-events: none; }
+.Own .Bub.Last::after { left: auto; right: -6px; transform: scaleX(-1); }
+.Big3.Last::after { display: none; }
 .Bub .Text { white-space: pre-wrap; }
 .Cite2 { padding-left: 8px; box-shadow: inset 2px 0 0 var(--Accent); color: var(--Mute); font-size: 12px; line-height: 16px; }
 .Chips2 { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px; margin: -6px 0 4px; padding: 0 8px; }
@@ -604,10 +605,9 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 @media (max-width: 319px), (max-height: 419px) { #Root { opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; } #Small { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .Rise, .Tile, .Fresh { animation: none; } .Fold, .Inner, .Tab, .Tab::before, .Wave { transition: none; } }
 .Square.Back5 { display: none; }
-.Chats3 { gap: 0; background: var(--Panel); border-radius: 22px; overflow: hidden; animation: Bloom .6s var(--Ease) both; }
-.Chats3 .Pane { background: none; border-radius: 0; animation: none; }
-.Chats3 .Inbox { padding: 22px 12px 12px; gap: 14px; box-shadow: inset -1px 0 0 var(--Line); }
-.Chats3 .Side2 { box-shadow: inset 1px 0 0 var(--Line); }
+.Chats3 { animation: Bloom .6s var(--Ease) both; }
+.Chats3 .Pane { background: var(--Panel); border-radius: 22px; animation: none; }
+.Chats3 .Inbox { padding: 22px 12px 12px; gap: 14px; }
 .Top6 { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 12px; }
 .Title6 { flex: 1; margin: 0; color: #fff; font: 600 22px/28px var(--Font); letter-spacing: -.02em; }
 .Icon6 { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 10px; background: none; color: #949494; }
@@ -622,14 +622,26 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Search6:focus { box-shadow: none; }
 .Search6::-webkit-search-cancel-button { display: none; }
 .Chips6 { margin: 0 6px; padding: 0; gap: 6px; background: none; justify-content: flex-start; }
-.Chips6 .Tab { flex: none; padding: 6px 14px; border-radius: 10px; background: #1f1f1f; color: #a3a3a3; font-size: 13px; line-height: 18px; }
+.Chips6 .Tab { flex: none; padding: 6px 14px; border-radius: 10px; background: #1f1f1f; color: #a3a3a3; font: 600 12px/18px var(--Font); letter-spacing: .06em; text-transform: uppercase; }
 .Chips6 .Tab:hover { background: #262626; color: #fff; }
 .Chips6 .Tab.On, .Chips6 .Tab.On:hover { background: #1f1f1f; color: var(--Accent); }
 .Chips6 .Tab::before { background: #173723; border-radius: 10px; }
 .Chats3 .Convos { gap: 2px; }
 .Chats3 .Convo { padding: 10px; gap: 12px; }
-.Chats3 .Convo:hover { background: #1c1c1c; }
-.Chats3 .Convo.On { background: #222; }
+.Chats3 .Convo:hover { background: #111b14; }
+.Chats3 .Convo.On { background: var(--Pill5); }
+.Stories8 { margin: 0 6px; }
+.Inner.Ring8 { flex-direction: row; gap: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 2px 0; }
+.Inner.Ring8::-webkit-scrollbar { display: none; }
+.Story8 { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; padding: 0; background: none; }
+.Story8:hover { background: none; }
+.Story8:active { transform: scale(.96); transition: transform var(--Press); }
+.Ring8 .Halo8 { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--Accent); }
+.Ring8 .Halo8 .Face { width: 48px; height: 48px; border-radius: 50%; font-size: 24px; box-shadow: none; }
+.Name8 { max-width: 64px; color: #d4d4d4; font-size: 12px; line-height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.Face.Team8 { display: grid; place-items: center; background: var(--Pill5); }
+.Face.Team8 svg { display: block; width: 62%; height: 62%; }
+.Only8 { margin: 10px 14px 14px; padding: 12px; border-radius: 14px; background: #111b14; color: var(--Mute); font-size: 13px; line-height: 18px; text-align: center; }
 .Chats3 .Convo .Face { width: 48px; height: 48px; font-size: 26px; border-radius: 12px; }
 .Line6 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .Line6 .Big { flex: 1; min-width: 0; font-weight: 500; }
@@ -647,11 +659,10 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Chats3 .Send:hover { background: #3ae07a; }
 @media (max-width: 980px) {
   .Square.Back5 { display: grid; }
-  .Chats3 .Inbox { box-shadow: none; }
 }
 @media (max-width: 760px) {
   body.Home.Flush #Root:has(.Chats3) { padding: 0; }
-  .Chats3 { border-radius: 0; background: var(--Bg); }
+  .Chats3 .Pane { background: var(--Bg); border-radius: 0; }
   .Chats3 .Inbox { padding: 16px 8px 8px; }
   .Chats3 .Cap3 { padding: 10px 12px 10px 6px; }
   .Chats3 .Bar2 { margin: 8px 10px 10px; }

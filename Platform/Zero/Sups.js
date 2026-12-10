@@ -108,6 +108,16 @@ const Sups = (function () {
     }
   };
 
+  const Show = function (Ctx, Viewer, Seen, Shut) {
+    Dom.Fill(Viewer,
+      H("img", { Class: "Shot", Src: Url(Seen.Image), Alt: "Sup" }),
+      H("div", { Class: "Veil" },
+        H("div", { Class: "Row" }, Parts.Face(Ctx, Seen.Author, true), H("div", { Class: "Whose" }, H("div", { Class: "Big" }, Parts.Who(Ctx, Seen.Author, true)), H("div", { Class: "Small", Text: "Opens Once" })), H("button", { Class: "Round", Type: "button", AriaLabel: "Close", Html: Icons.Close, Click: Shut })),
+        H("div", { Class: "Fill" }),
+        Seen.Caption ? H("div", { Class: "Cap2", Text: Seen.Caption }) : null));
+    Viewer.className = "Viewer Open";
+  };
+
   const Make = function (Ctx, Preset) {
     const Tools = Ctx.Gear || Gear;
     const Say = Parts.Say;
@@ -119,13 +129,7 @@ const Sups = (function () {
       Ctx.Redo();
     };
     const Reveal = function (Item, Seen) {
-      Dom.Fill(Viewer,
-        H("img", { Class: "Shot", Src: Url(Seen.Image), Alt: "Sup" }),
-        H("div", { Class: "Veil" },
-          H("div", { Class: "Row" }, Parts.Face(Ctx, Seen.Author, true), H("div", { Class: "Whose" }, H("div", { Class: "Big" }, Parts.Who(Ctx, Seen.Author, true)), H("div", { Class: "Small", Text: "Opens Once" })), H("button", { Class: "Round", Type: "button", AriaLabel: "Close", Html: Icons.Close, Click: Shut })),
-          H("div", { Class: "Fill" }),
-          Seen.Caption ? H("div", { Class: "Cap2", Text: Seen.Caption }) : null));
-      Viewer.className = "Viewer Open";
+      Show(Ctx, Viewer, Seen, Shut);
     };
     Viewer.addEventListener("click", function (Event) { if (Event.target === Viewer) Shut(); });
     Viewer.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Shut(); });
@@ -336,7 +340,7 @@ const Sups = (function () {
     Screen.addEventListener("dblclick", function () { Flip.click(); });
 
     Ctx.Cloud.Inbox().then(function (Found) {
-      const Rows = Found.filter(function (Row) { return Row.Data.Kind !== "General"; });
+      const Rows = Found.filter(function (Row) { return Row.Data.Kind !== "Team"; });
       Dom.Fill(Dests, Rows.map(function (Row) {
         const Other = Row.Data.Kind === "Direct" ? Row.Data.Members.find(function (Uid) { return Uid !== Ctx.Me; }) : null;
         const Dest = H("button", { Class: "Dest", Type: "button" },
@@ -445,7 +449,7 @@ const Sups = (function () {
       Viewer);
   };
 
-  return { Ago: Ago, Make: Make, Gear: Gear, Encode: Encode, Paint: Paint, Url: Url, Budget: Budget, Shades: Shades };
+  return { Ago: Ago, Make: Make, Show: Show, Gear: Gear, Encode: Encode, Paint: Paint, Url: Url, Budget: Budget, Shades: Shades };
 })();
 
 if (typeof module !== "undefined") module.exports = Sups;

@@ -105,7 +105,7 @@ Test("direct messages, blocking and inbox", async function () {
   const Seen = await P.Bob.Messages(Place);
   Assert.deepEqual(Seen.map(function (Row) { return Row.Data.Text; }).sort(), ["hi alice", "hi bob"]);
   const Inbox = await P.Bob.Inbox();
-  Assert.deepEqual(Inbox.map(function (Row) { return Row.Id; }), [Chat, "General"]);
+  Assert.deepEqual(Inbox.map(function (Row) { return Row.Id; }), [Chat, "Team"]);
   await Refused(P.Carol.Messages(Place));
   await Refused(P.Carol.Send(Place, "let me in"));
   await Refused(P.Carol.Raw.Commit([Put("Chats/Direct_alice_bob_x", Model.Direct("carol", "dave"))]));
@@ -617,34 +617,31 @@ Test("GC photos: only the owner sets one, members can see it, outsiders cannot, 
   await Assert.rejects(P.Bob.Download(Second));
   const Direct = await P.Alice.Direct("bob");
   await Assert.rejects(P.Alice.Repicture(Direct, Jpeg(4000, 9), "image/jpeg"));
-  await Assert.rejects(P.Alice.Repicture("General", Jpeg(4000, 9), "image/jpeg"));
+  await Assert.rejects(P.Alice.Repicture("Team", Jpeg(4000, 9), "image/jpeg"));
 });
 
-Test("Sup General: everyone is in it without being a member, nobody can leave or rename it, and only admins delete others' messages", async function () {
+Test("Team Sup: everyone has it without being a member, only admins send, edit or delete there, nobody reacts, leaves, renames, calls or sends Sups", async function () {
   const P = await Cast();
   await Crown("alice");
-  const Hall = await P.Bob.Inbox();
-  Assert.deepEqual(Hall.map(function (Row) { return Row.Id; }), ["General"]);
-  Assert.equal(Hall[0].Data.Name, "Sup General");
-  Assert.equal(Hall[0].Data.Kind, "General");
-  Assert.deepEqual(Hall[0].Data.Members, []);
-  Assert.equal((await P.Carol.Inbox())[0].Id, "General");
-  const Place = P.Bob.Places.Chat("General");
-  const Said = await P.Bob.Send(Place, "hi everyone");
-  await P.Carol.Send(Place, "hey bob");
-  Assert.deepEqual((await P.Eve.Messages(Place)).map(function (Row) { return Row.Data.Text; }), ["hey bob", "hi everyone"]);
-  Assert.equal((await P.Eve.Inbox())[0].Data.Last !== null, true);
-  await Refused(P.Bob.Leave("General"));
-  await Refused(P.Bob.Rename("General", "Mine Now"));
-  await Refused(P.Bob.Invite("General", ["carol"]));
-  await Refused(P.Bob.Restyle("General", "🐸"));
-  await Refused(P.Bob.Raw.Commit([Put("Chats/General", Model.Group("bob", "General", []))]));
-  await Refused(P.Bob.Snap("General", Picture(1), ""));
-  await Refused(P.Carol.Erase(Place.Messages + "/" + Said));
-  await P.Alice.Erase(Place.Messages + "/" + Said);
-  Assert.equal((await P.Eve.Messages(Place)).find(function (Row) { return Row.Id === Said; }).Data.Deleted, true);
-  const Id = await P.Bob.Upload("hi.txt", "text/plain", new TextEncoder().encode("for all"), "Chat/General");
-  Assert.equal(new TextDecoder().decode((await P.Eve.Download(Id)).Bytes), "for all");
+  const Rows = await P.Bob.Inbox();
+  Assert.deepEqual(Rows.map(function (Row) { return Row.Id; }), ["Team"]);
+  Assert.equal(Rows[0].Data.Name, "Team Sup");
+  Assert.equal(Rows[0].Data.Kind, "Team");
+  Assert.deepEqual(Rows[0].Data.Members, []);
+  const Place = P.Bob.Places.Chat("Team");
+  await Refused(P.Bob.Send(Place, "let me post"));
+  const Said = await P.Alice.Send(P.Alice.Places.Chat("Team"), "Welcome to Sup");
+  Assert.deepEqual((await P.Carol.Messages(Place)).map(function (Row) { return Row.Data.Text; }), ["Welcome to Sup"]);
+  Assert.equal((await P.Carol.Inbox())[0].Id, "Team");
+  await Refused(P.Bob.React(Place.Messages + "/" + Said, "👍"));
+  await Refused(P.Bob.Erase(Place.Messages + "/" + Said));
+  await P.Alice.Edit(Place.Messages + "/" + Said, "Welcome to Sup!", 4000);
+  Assert.equal((await P.Eve.Messages(Place))[0].Data.Text, "Welcome to Sup!");
+  await Refused(P.Bob.Leave("Team"));
+  await Refused(P.Bob.Rename("Team", "Mine Now"));
+  await Refused(P.Bob.Raw.Commit([Put("Chats/Team", Model.Group("bob", "Team", []))]));
+  await Refused(P.Bob.Snap("Team", Picture(1), ""));
+  await Assert.rejects(P.Bob.Ring("Team"));
 });
 
 Test("block list: slurs, sex and self harm are refused by the client, and evasions written straight to the database are refused by the rules; cursing is fine everywhere", async function () {
@@ -658,7 +655,7 @@ Test("block list: slurs, sex and self harm are refused by the client, and evasio
   await Assert.rejects(P.Alice.Send(Place, "k y s"), Blocked);
   await P.Alice.Send(Place, "this traffic is shit");
   await P.Alice.Inbox();
-  await P.Alice.Send(P.Alice.Places.Chat("General"), "this traffic is fucking shit");
+  await P.Alice.Send(P.Alice.Places.Chat(await P.Alice.Direct("bob")), "this traffic is fucking shit");
   await P.Alice.Group("damn crew", ["bob"]);
   Assert.throws(function () { P.Alice.Reprofile("Alice", "kys", null); }, Blocked);
   let Count = 0;
@@ -699,7 +696,7 @@ Test("read receipts left Firestore: there is no Reads collection to write or rea
 Test("live room keys: every chat has one, only members read it, older chats arm once, and leaving or removal retires it", async function () {
   const P = await Cast();
   const Key = /^[A-Za-z0-9]{20}$/;
-  Assert.equal(await P.Eve.Room("General"), "General");
+  await Assert.rejects(P.Eve.Room("Team"));
 
   const Chat = await P.Alice.Direct("bob");
   const Pair = await P.Alice.Room(Chat);
@@ -862,7 +859,7 @@ Test("gaps closed: list queries are capped, agreeing to the terms is paced, and 
   await Refused(P.Alice.Raw.Commit([Drop("Users/alice/Joined/" + Server), Put("Users/alice/Joined/" + Server, { At: Model.Now })]));
 });
 
-Test("calls: members ring, everyone in the chat sees their own rings, only valid state changes, and never in Sup General", async function () {
+Test("calls: members ring, everyone in the chat sees their own rings, only valid state changes, and never in Team Sup", async function () {
   const P = await Cast();
   const Chat = await P.Alice.Direct("bob");
   const Call = await P.Alice.Ring(Chat);
@@ -877,8 +874,8 @@ Test("calls: members ring, everyone in the chat sees their own rings, only valid
   await Refused(P.Carol.Raw.Query("Calls", { Group: true, Where: [["Members", "array-contains", "bob"]], Limit: 10 }));
   await Refused(P.Bob.Raw.Query("Calls", { Group: true, Where: [["Members", "array-contains", "bob"]] }));
   await Refused(P.Carol.Ring(Chat));
-  await Assert.rejects(P.Alice.Ring("General"));
-  await Refused(P.Alice.Do("Call", "Chats/General/Calls/x", [Put("Chats/General/Calls/x", Model.Call("alice", ["alice", "bob"]))]));
+  await Assert.rejects(P.Alice.Ring("Team"));
+  await Refused(P.Alice.Do("Call", "Chats/Team/Calls/x", [Put("Chats/Team/Calls/x", Model.Call("alice", ["alice", "bob"]))]));
   const Fake = "Chats/" + Chat + "/Calls/fake";
   await Refused(P.Alice.Do("Call", Fake, [Put(Fake, Model.Call("alice", ["alice", "bob", "carol"]))]));
   await Refused(P.Alice.Do("Call", Fake, [Put(Fake, Object.assign(Model.Call("alice", ["alice", "bob"]), { Caller: "bob" }))]));

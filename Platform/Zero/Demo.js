@@ -21,7 +21,7 @@ const Demo = (function () {
       return { Id: Id, Data: Object.assign({ Author: Author, Text: Text, Files: [], At: Ago(Minutes), Deleted: false, Reactions: {} }, Extra || {}) };
     };
     const Rooms = [
-      { Id: "General", Data: { Kind: "General", Name: "Sup General", Emoji: "👋", Members: [], Owner: null, Updated: Ago(12) } },
+      { Id: "Team", Data: { Kind: "Team", Name: "Team Sup", Emoji: null, Members: [], Owner: null, Updated: Ago(2880), Last: "t1" } },
       { Id: "crew", Data: { Kind: "Group", Name: "Weekend Crew", Emoji: "🏕️", Members: ["me", "maya", "theo"], Owner: "maya", Updated: Ago(3) } },
       { Id: "jon", Data: { Kind: "Direct", Name: null, Members: ["me", "jon"], Updated: Ago(180) } },
       { Id: "club", Data: { Kind: "Group", Name: "Design Club", Emoji: "🎨", Members: ["me", "ravi", "lena", "theo"], Owner: "me", Updated: Ago(300) } },
@@ -55,16 +55,14 @@ const Demo = (function () {
       lena: [
         Message("m9", "lena", "Coffee Friday?", 1500)
       ],
-      General: [
-        Message("g3", "nova", "Hi everyone, just joined 👋", 12),
-        Message("g2", "team", "Welcome to Sup General. Everyone is in here.", 600),
-        Message("g1", "ravi", "First!", 640)
+      Team: [
+        Message("t1", "team", "Welcome to Sup. Updates from us show up here.", 2880)
       ]
     };
     const Book = ["maya", "theo", "jon", "ravi", "lena"].map(function (Uid) { return { Id: Uid, Data: { Nick: Uid === "jon" ? "Jonny" : "", Note: "", At: Ago(9000) } }; });
     const Banned = ["team"];
     const Awake = { maya: 1, lena: 3, nova: 2, theo: 90, jon: 2000 };
-    const Reads = { General: {}, crew: { maya: Ago(5), theo: Ago(30) }, jon: { jon: Ago(100) }, club: {}, lena: {} };
+    const Reads = { Team: {}, crew: { maya: Ago(5), theo: Ago(30) }, jon: { jon: Ago(100) }, club: {}, lena: {} };
     const Watchers = [];
     const Tell = function (Id) {
       Watchers.forEach(function (Item) { if (Item.Id === Id) Item.Callback(Chats[Id].slice()); });
@@ -133,7 +131,7 @@ const Demo = (function () {
       Invite: async function (Id, Users) { Users.forEach(function (Uid) { if (Room(Id).Data.Members.indexOf(Uid) === -1) Room(Id).Data.Members.push(Uid); }); },
       Exclude: async function (Id, Uid) { Room(Id).Data.Members = Room(Id).Data.Members.filter(function (Each) { return Each !== Uid; }); },
       Hand: async function (Id, Uid) { Room(Id).Data.Owner = Uid; },
-      Leave: async function (Id) { if (Id === "General") throw new Error("Sup General can't be left"); Rooms.splice(Rooms.indexOf(Room(Id)), 1); },
+      Leave: async function (Id) { if (Id === "Team") throw new Error("Team Sup can't be left"); Rooms.splice(Rooms.indexOf(Room(Id)), 1); },
       Reads: function (Id, Callback) {
         const Kept2 = Reads[Id] || {};
         Callback(Object.keys(Kept2).map(function (Uid) { return { Id: Uid, Data: { At: Kept2[Uid].getTime() } }; }));

@@ -133,7 +133,7 @@ const Cloud = (function () {
     };
 
     const Where = function (Path) {
-      return /^Chats\//.test(Path) && !/^Chats\/General\//.test(Path) ? "Private" : "Public";
+      return /^Chats\//.test(Path) && !/^Chats\/Team\//.test(Path) ? "Private" : "Public";
     };
 
     const Send = async function (Place, Text, Options) {
@@ -143,7 +143,7 @@ const Cloud = (function () {
       const Writes = [Put(Place.Messages + "/" + Id, Shape.Message(Me, Text, Extra.Files, Extra.Reply, Place.Limit))];
       if (Place.Bump) Writes.push(Change(Place.Bump, [[["Updated"], Shape.Now], [["Last"], Id]]));
       if (Place.Count) Writes.push(Change(Place.Count, [[["Updated"], Shape.Now], [["Replies"], Shape.Increment(1)], [["Last"], Id]]));
-      const Kind = /^Chats\/General\//.test(Place.Messages) ? "Hall" : /^Chats\//.test(Place.Messages) ? "Send" : "Post";
+      const Kind = /^Chats\/Team\//.test(Place.Messages) ? "Hall" : /^Chats\//.test(Place.Messages) ? "Send" : "Post";
       await Do(Kind, Place.Messages + "/" + Id, Writes);
       return Id;
     };
@@ -310,21 +310,25 @@ const Cloud = (function () {
       return Id;
     };
 
-    const General = async function () {
-      const Found = await Driver.Get("Chats/General");
-      if (Found) return { Id: "General", Data: Found.Data };
+    const Fixed = async function (Id, Fresh) {
+      const Found = await Driver.Get("Chats/" + Id);
+      if (Found) return { Id: Id, Data: Found.Data };
       try {
-        await Driver.Commit([Put("Chats/General", Shape.General())]);
+        await Driver.Commit([Put("Chats/" + Id, Fresh())]);
       } catch (Problem) {}
-      const Made = await Driver.Get("Chats/General");
-      return Made ? { Id: "General", Data: Made.Data } : null;
+      const Made = await Driver.Get("Chats/" + Id);
+      return Made ? { Id: Id, Data: Made.Data } : null;
+    };
+
+    const Team = function () {
+      return Fixed("Team", Shape.Team);
     };
 
     const Inbox = async function (Count) {
       const Rows = await Driver.Query("Chats", { Where: [["Members", "array-contains", Me]], Order: [["Updated", "desc"]], Limit: Math.min(Count || 50, 100) });
-      const Hall = await General().catch(function () { return null; });
-      if (Hall && !Rows.some(function (Row) { return Row.Id === "General"; })) Rows.push(Hall);
-      const Stamp = function (Row) { return Row.Id === "General" && !Row.Data.Last ? 0 : Number(new Date(Row.Data.Updated)) || 0; };
+      const Kept = await Team().catch(function () { return null; });
+      if (Kept && !Rows.some(function (Row) { return Row.Id === Kept.Id; })) Rows.push(Kept);
+      const Stamp = function (Row) { return Shape.Order(Row); };
       return Rows.sort(function (A, B) { return Stamp(B) - Stamp(A); });
     };
 
@@ -378,7 +382,7 @@ const Cloud = (function () {
     };
 
     const Room = async function (Chat) {
-      if (Chat === "General") return "General";
+      if (Chat === "Team") throw Shape.Fault("Team Sup has no live room");
       const Found = await Driver.Get("Chats/" + Chat);
       if (!Found) throw Shape.Fault("No such chat");
       if (Shape.Photo(Found.Data.Live)) return Found.Data.Live;
@@ -394,7 +398,7 @@ const Cloud = (function () {
     };
 
     const Ring = async function (Chat) {
-      if (Chat === "General") throw Shape.Fault("Sup General has no calls");
+      if (Chat === "Team") throw Shape.Fault("This chat has no calls");
       const Room2 = await Driver.Get("Chats/" + Chat);
       if (!Room2) throw Shape.Fault("No such chat");
       const Id = Driver.NewId();
@@ -799,7 +803,7 @@ const Cloud = (function () {
       Direct: Direct,
       Group: Group,
       Inbox: Inbox, Inboxes: Inboxes,
-      General: General,
+      Team: Team,
       Room: Room,
       Ring: Ring,
       Answer: Answer,

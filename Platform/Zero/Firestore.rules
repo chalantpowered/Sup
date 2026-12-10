@@ -163,7 +163,7 @@ service cloud.firestore {
 
     function Visible(Scope) {
       return Scope == 'Public'
-        || Scope == 'Chat/General'
+        || Scope == 'Chat/Team'
         || (Scope.matches('Chat/[A-Za-z0-9_]+')
             && request.auth.uid in get(/databases/$(database)/documents/Chats/$(Scope.split('/')[1])).data.Members)
         || (Scope.matches('Server/[A-Za-z0-9]+')
@@ -344,13 +344,13 @@ service cloud.firestore {
     }
 
     function Lobby(Id, Data) {
-      return Id == 'General'
-        && Data.Kind == 'General'
-        && Data.Members == []
-        && Data.Owner == null
-        && Data.Name == 'Sup General'
-        && Data.Emoji == '👋'
-        && Data.Live == null;
+      return Id == 'Team'
+          && Data.Kind == 'Team'
+          && Data.Members == []
+          && Data.Owner == null
+          && Data.Name == 'Team Sup'
+          && Data.Emoji == null
+          && Data.Live == null;
     }
 
     function Keyed(Value) {
@@ -363,7 +363,7 @@ service cloud.firestore {
         && Data.Updated == request.time
         && Data.Last == null
         && (Lobby(Id, Data)
-          || (Id != 'General'
+          || (Id != 'Team'
         && Data.Emoji == null
         && Keyed(Data.Live)
         && Bag(Data.Members, 25)
@@ -414,12 +414,16 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/Chats/$(Chat)).data;
       }
 
+      function Common() {
+        return Chat == 'Team';
+      }
+
       function Inside() {
-        return Chat == 'General' || request.auth.uid in Room().Members;
+        return Common() || request.auth.uid in Room().Members;
       }
 
       function Reachable() {
-        return Chat == 'General' || Room().Kind == 'Group' || !Blocked(Other(Room().Members));
+        return Common() || Room().Kind == 'Group' || !Blocked(Other(Room().Members));
       }
 
       function Bump() {
@@ -430,24 +434,26 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/Chats/$(Chat)/Messages/$(request.resource.data.Last)).data.At == request.time;
       }
 
-      allow get: if Signed() && (Chat == 'General' || request.auth.uid in resource.data.Members);
-      allow list: if Signed() && (Chat == 'General' || request.auth.uid in resource.data.Members) && Capped(100);
-      allow create: if Signed() && NewChat(Chat, request.resource.data) && (Chat == 'General' || Paced('Chat', 'Chats/' + Chat));
-      allow update: if Signed() && ((Chat == 'General' && Bump()) || (Chat != 'General' && request.auth.uid in resource.data.Members && (Bump() || ((Manage() || Leave()) && Paced('Manage', 'Chats/' + Chat)) || Arm())));
+      allow get: if Signed() && (Common() || request.auth.uid in resource.data.Members);
+      allow list: if Signed() && (Common() || request.auth.uid in resource.data.Members) && Capped(100);
+      allow create: if Signed() && NewChat(Chat, request.resource.data) && (Common() || Paced('Chat', 'Chats/' + Chat));
+      allow update: if Signed() && ((Chat == 'Team' && Admin() && Bump()) || (!Common() && request.auth.uid in resource.data.Members && (Bump() || ((Manage() || Leave()) && Paced('Manage', 'Chats/' + Chat)) || Arm())));
       allow delete: if false;
 
       match /Messages/{Message} {
         allow get: if Signed() && Inside();
         allow list: if Signed() && Inside() && Capped(500);
         allow create: if Signed() && Inside() && Reachable() && Fresh(request.resource.data, 4000)
-          && Paced(Chat == 'General' ? 'Hall' : 'Send', 'Chats/' + Chat + '/Messages/' + Message);
+          && (Chat != 'Team' || Admin())
+          && Paced(Common() ? 'Hall' : 'Send', 'Chats/' + Chat + '/Messages/' + Message);
         allow update: if Signed()
           && Inside()
+          && (Chat != 'Team' || Admin())
           && Paced('Touch', 'Chats/' + Chat + '/Messages/' + Message)
           && ((Edit(4000) && request.time < resource.data.At + duration.value(15, 'm'))
               || (Erase() && ((resource.data.Author == Me() && request.time < resource.data.At + duration.value(60, 'h'))
                               || (Room().Kind == 'Group' && Room().Owner == Me())
-                              || (Chat == 'General' && Admin())))
+                              || (Common() && Admin())))
               || React());
         allow delete: if false;
       }
@@ -456,7 +462,7 @@ service cloud.firestore {
         allow get: if Signed() && Inside();
         allow list: if Signed() && Inside() && Capped(10);
         allow create: if Signed()
-          && Chat != 'General'
+          && !Common()
           && Inside()
           && Reachable()
           && Exactly(request.resource.data, ['Caller', 'Members', 'At', 'State', 'Ended'])
@@ -496,7 +502,7 @@ service cloud.firestore {
         allow get: if Signed() && Inside();
         allow list: if Signed() && Inside() && Capped(100);
         allow create: if Signed()
-          && Chat != 'General'
+          && !Common()
           && Inside()
           && Reachable()
           && Exactly(request.resource.data, ['Author', 'Caption', 'At', 'Opened', 'Size'])

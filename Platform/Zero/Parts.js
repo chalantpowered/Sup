@@ -245,7 +245,7 @@ const Parts = (function () {
   };
 
   const Lane = async function (Ctx, Id, Data) {
-    if (!Ctx.Arx || !Data || Data.Kind === "General") return null;
+    if (!Ctx.Arx || !Data || Data.Kind === "Team") return null;
     const Key = typeof Data.Live === "string" && /^[A-Za-z0-9]{20}$/.test(Data.Live) ? Data.Live : await Ctx.Cloud.Room(Id);
     return Ctx.Arx.Join(Key);
   };
@@ -421,6 +421,7 @@ const Parts = (function () {
   const Room = function (Ctx, Id, Data) {
     const Uid = Data.Kind === "Direct" ? Data.Members.find(function (Each) { return Each !== Ctx.Me; }) : null;
     if (Uid) return Face(Ctx, Uid);
+    if (Data.Kind === "Team") return H("span", { Class: "Face Team8", Html: Icons.Mark });
     const Span = H("span", { Class: "Face Hue" + Hue(Id), Text: Glyph(Id, Photo(Data.Emoji) ? null : Data.Emoji) });
     Paint(Ctx, Span, Id, Data.Emoji);
     return Span;

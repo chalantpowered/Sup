@@ -132,7 +132,7 @@ const App = (function () {
       const Count = function () {
         const Open = Made.Route && Made.Route[0] === "Chat" ? Made.Route[1] : null;
         return Watch.Rows.filter(function (Row) {
-          return Row.Id !== "General" && Row.Id !== Open && Row.Data.Last && (Number(new Date(Row.Data.Updated)) || 0) > (Marks[Row.Id] || 0);
+          return Row.Id !== Open && Row.Data.Last && (Number(new Date(Row.Data.Updated)) || 0) > (Marks[Row.Id] || 0);
         }).length;
       };
       Made.Seen = {
