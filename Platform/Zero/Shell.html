@@ -575,21 +575,32 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Account textarea { resize: none; min-height: 92px; }
 .Account input::placeholder, .Account textarea::placeholder { color: var(--Hint5); opacity: 1; }
 .Account input:focus::placeholder, .Account textarea:focus::placeholder { color: var(--Hint5); }
-.Account .Hidden2 { display: none; }
-.Alerts { position: fixed; right: 26px; bottom: 26px; z-index: 80; width: min(360px, calc(100vw - 28px)); height: 36px; pointer-events: none; transition: height .32s var(--Curve); }
-.Alerts:has(.Alert) { pointer-events: auto; }
-.Alerts:hover { height: 124px; }
+.Account .Middle { padding: 76px 24px; }
+.Foot5 { position: absolute; left: 26px; right: 26px; bottom: 26px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; min-height: 36px; color: var(--Mute); font-size: 13px; line-height: 18px; pointer-events: none; }
+.Foot5 > * { pointer-events: auto; }
+.Right5 { margin-left: auto; transition: opacity .26s var(--Curve); }
+body:has(.Alert:not(.Gone)) .Right5 { opacity: 0; }
+@media (max-width: 760px) { .Foot5 { left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); } }
+.Alerts { position: fixed; right: 26px; bottom: 26px; z-index: 80; width: min(360px, calc(100vw - 28px)); height: 36px; margin: 0; padding: 0; list-style: none; outline: none; pointer-events: none; transition: height .32s var(--Curve); }
+.Alerts:has(.Alert:not(.Gone)) { pointer-events: auto; }
+.Alerts.Wide::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 14px; }
 .Alert { position: absolute; right: 0; bottom: 0; width: 100%; display: flex; opacity: 1; transition: bottom .32s var(--Curve), transform .32s var(--Curve), opacity .26s var(--Curve); }
 .Alert.D0 { z-index: 3; }
-.Alert.D1 { z-index: 2; bottom: 10px; transform: scale(.94); opacity: .7; }
-.Alert.D2 { z-index: 1; bottom: 20px; transform: scale(.88); opacity: .45; }
-.Alerts:hover .Alert.D1 { bottom: 44px; transform: none; opacity: 1; }
-.Alerts:hover .Alert.D2 { bottom: 88px; transform: none; opacity: 1; }
-.Alert.Shut { opacity: 0; transform: scale(.96); }
+.Alert.D1 { z-index: 2; opacity: .7; }
+.Alert.D2 { z-index: 1; opacity: .45; }
+.Alerts.Wide .Alert.D1, .Alerts.Wide .Alert.D2 { opacity: 1; }
+.Alert.Hide { z-index: 0; opacity: 0; pointer-events: none; }
+.Alert.Shut { opacity: 0; transform: scale(.96) !important; }
 .Alert.Gone { opacity: 0; pointer-events: none; }
-.Pill7 { box-sizing: border-box; width: 100%; min-height: 36px; display: flex; align-items: center; padding: 8px 16px; border-radius: 22px; background: #222; color: #fff; font: 500 14px/20px var(--Font); letter-spacing: -.01em; transition: color .26s var(--Curve); }
-.Alert.D1 .Pill7, .Alert.D2 .Pill7 { color: transparent; }
-.Alerts:hover .Alert .Pill7 { color: #fff; }
+.Pill7 { box-sizing: border-box; width: 100%; min-height: 36px; overflow: hidden; display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 22px; background: #222; color: #fff; font: 500 14px/20px var(--Font); letter-spacing: -.01em; outline: none; transition: height .32s var(--Curve), color .26s var(--Curve); }
+.Body7 { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; transition: opacity .26s var(--Curve); }
+.Title7 { color: #fff; }
+.Text7 { overflow-wrap: anywhere; }
+.Title7 + .Text7 { color: var(--Mute); }
+.Act7 { flex: none; height: 28px; padding: 0 12px; border-radius: 22px; background: #2c2c2c; font-size: 13px; transition: opacity .26s var(--Curve), background var(--Soft), transform var(--Release); }
+.Alert.D1 .Pill7 > *, .Alert.D2 .Pill7 > *, .Alert.Hide .Pill7 > * { opacity: 0; }
+.Alerts.Wide .Alert.D1 .Pill7 > *, .Alerts.Wide .Alert.D2 .Pill7 > * { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .Alerts, .Alert, .Pill7, .Body7, .Act7 { transition: none; } }
 body:has(.Account) .Pill7 { background: var(--Pill5); }
 @media (max-width: 760px) { body.Home .Alerts { right: 14px; bottom: calc(64px + env(safe-area-inset-bottom) + 14px); } body:not(.Home) .Alerts { right: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); } }
 .Account .Tabs { border-radius: 22px; background: var(--Night); }
@@ -597,9 +608,6 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Account .Go, .Account .Done { border-radius: 22px; }
 .Account .Card > .Go { margin-top: 8px; }
 .Account .Done { background: var(--Night); }
-.Account .Check { justify-content: center; padding: 0; }
-.Account .Check input { left: 8px; }
-.Account .Tick { border-radius: 50%; background: var(--Night); box-shadow: none; }
 .Account .Note { padding: 0 20px; text-align: center; }
 .Account .Sheet { border-radius: 40px; background: var(--Panel5); }
 .Account .Body { padding: 28px 26px 18px; }
@@ -612,19 +620,6 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 @media (max-height: 600px) { .Hello5 { display: none; } .Stack5.In5 { padding-bottom: 0; } }
 .Account.Profile5 { overflow-y: auto; overscroll-behavior: none; }
 .Profile5 .Middle { height: auto; min-height: 100%; }
-.Me5 { display: flex; flex-direction: column; align-items: center; gap: 12px; transition: opacity .26s var(--Curve); }
-.Me5.Gone5 { opacity: 0; pointer-events: none; }
-.Frame5 { position: relative; }
-.Account .Face5 { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 48px; line-height: 1; cursor: pointer; transition: transform var(--Release); }
-.Face5:active { transform: scale(.96); transition: transform var(--Press); }
-.Face5 img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.Account .Clear5 { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--Pill5); color: #fff; opacity: 1; transform: scale(1); transition: opacity .22s var(--Curve), transform .26s var(--Curve), background var(--Soft); }
-.Clear5 svg { display: block; width: 14px; height: 14px; }
-.Account .Clear5:hover { background: #203024; }
-.Account .Clear5.Gone5 { opacity: 0; transform: scale(.6); pointer-events: none; }
-.Handle5 { color: #fff; font-weight: 500; font-size: 15px; line-height: 20px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.Account .Pick5 { position: relative; display: grid; height: 36px; padding: 0 16px; border-radius: 22px; font-weight: 500; white-space: nowrap; background: var(--Pill5); color: #fff; }
-.Account .Pick5:hover { background: #203024; }
 #Small { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; color: #fff; font: 500 16px/24px var(--Font); letter-spacing: -.01em; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 5; }
 @media (max-width: 319px), (max-height: 419px) { #Root { opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; } #Small { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .Rise, .Tile, .Fresh { animation: none; } .Fold, .Inner, .Tab, .Tab::before, .Wave { transition: none; } }

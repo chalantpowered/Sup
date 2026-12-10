@@ -27,6 +27,7 @@ const App = (function () {
 
     const Alarm = Alerts.Create(Page, Win);
     const Fail = Alarm.Raise;
+    const Notify = Alarm.Notify;
 
     const Back = function () {
       Trail.pop();
@@ -63,14 +64,15 @@ const App = (function () {
       Root.className = On ? "Out" : "";
     };
 
-    const Frame = function (Content, Tabbed, Bare) {
+    const Frame = function (Content, Tabbed, Bare, Keep) {
       if (!Services.Fade || !Root.firstChild) {
         Swap(Content, Tabbed, Bare);
         return;
       }
       if (Held && !Waiting) {
-        Held = false;
         Swap(Content, Tabbed, Bare);
+        if (Keep) return;
+        Held = false;
         Root.className = "";
         return;
       }
@@ -108,7 +110,7 @@ const App = (function () {
     };
 
     const Build = function (User, Profile, Admin) {
-      const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); }, Vet: function (Kind, Value) { return Kind !== "Keys" || Guard.Lane(Value); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Fail: Fail, Route: null, Gear: Services.Gear };
+      const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); }, Vet: function (Kind, Value) { return Kind !== "Keys" || Guard.Lane(Value); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Fail: Fail, Notify: Notify, Route: null, Gear: Services.Gear };
       Made.Calls = Calls.Create(Made, Page, Services.Phone || Voice.Gear);
       const Key = "SupSeen:" + User.Uid;
       const Marks = {};
@@ -182,19 +184,37 @@ const App = (function () {
       const Mine = ++Turn;
       try {
         Retire();
-        const Lite = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Me: User.Uid, User: User, Say: Say, Fail: Fail, Stops: [], People: {}, Version: Setup.Version, Fade: Fader, Gear: Services.Gear };
+        const Lite = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Me: User.Uid, User: User, Say: Say, Fail: Fail, Notify: Notify, Stops: [], People: {}, Version: Setup.Version, Fade: Fader, Gear: Services.Gear };
         const Profile = await Lite.Cloud.Person(User.Uid);
         if (Mine !== Turn) return;
         if (!Profile) {
           Ctx = Lite;
           Lite.Restart = function () { return Enter(User); };
-          Frame(Screens.Profile(Lite), false, true);
-          return;
+          let Outcome = null;
+          try {
+            Outcome = await Screens.Make(Lite, User, Setup.Version);
+          } catch (Problem) {
+            if (Mine !== Turn) return;
+            Fail(Problem && Problem.Code === "Blocked" ? Problem : "Profile");
+            await Service.SignOut();
+            return;
+          }
+          if (Mine !== Turn) return;
+          if (Outcome === "Pick") {
+            Frame(Screens.Profile(Lite), false, true);
+            return;
+          }
+          if (Outcome === "Taken") {
+            Fail("Taken");
+            await Promise.resolve(Service.Drop ? Service.Drop() : Service.SignOut()).catch(function () { return Service.SignOut(); });
+            return;
+          }
+          return Enter(User);
         }
         const Admin = await Lite.Cloud.Admin();
         if (Mine !== Turn) return;
         Ctx = Build(User, Profile, Admin);
-        Frame(H("div"), true);
+        Frame(H("div"), true, false, true);
         Ctx.Go(Setup.Home || "Chats");
       } catch (Problem) {
         if (Mine !== Turn) return;
@@ -225,7 +245,7 @@ const App = (function () {
         if (!User) {
           Turn++;
           Retire();
-          const Lite = { Link: Service, Say: Say, Fail: Fail, Stops: [], People: {}, Version: Setup.Version, Fade: Fader };
+          const Lite = { Link: Service, Say: Say, Fail: Fail, Notify: Notify, Stops: [], People: {}, Version: Setup.Version, Fade: Fader };
           Ctx = Lite;
           Frame(Screens.Account(Lite), false, true);
           return;

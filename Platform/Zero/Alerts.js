@@ -4,6 +4,10 @@ const Alerts = (function () {
   const Leave = 320;
   const Most = 3;
   const Keep = 50;
+  const Gap = 14;
+  const Lift = 14;
+  const Shrink = .05;
+  const Least = 36;
   const Log = "SupAppErrors";
 
   const Codes = {
@@ -17,8 +21,8 @@ const Alerts = (function () {
     Closed: [21, "Sign in is turned off for this project", null],
     Mismatch: [22, "The two passwords do not match", "The Passwords Don't Match."],
     Name: [23, "The username was refused by the block list", "Pick A Different Username."],
-    Nameless: [24, "No name was entered on the profile step", "Enter Your Name."],
-    Unagreed: [25, "The Terms were not ticked on the profile step", "Agree To The TOS To Continue."],
+    Nameless: [24, "No name was entered on the profile step (retired)", "Enter Your Name."],
+    Unagreed: [25, "The Terms were not ticked on the profile step (retired)", "Agree To The TOS To Continue."],
     Agreement: [26, "The Terms agreement could not be recorded", null],
     Photo: [27, "The profile photo could not be saved", null],
     Denied: [28, "The rules refused the request", null],
@@ -34,7 +38,8 @@ const Alerts = (function () {
     Picture: [38, "The picture could not be read", null],
     Missing: [39, "Something asked for was not found", null],
     Unknown: [40, "Unexpected error", null],
-    Obvious: [41, "The password is too easy to guess", "Pick A Less Obvious Password."]
+    Obvious: [41, "The password is too easy to guess", "Pick A Less Obvious Password."],
+    Profile: [42, "The profile could not be created at sign up", null]
   };
 
   const Refusals = {
@@ -83,68 +88,179 @@ const Alerts = (function () {
     return Timer;
   };
 
-  const Create = function (Page, Win) {
-    const Pile = H("div", { Class: "Alerts", Role: "status", AriaLive: "polite" });
+  const Create = function (Page, Win, Clock) {
+    const Now = Clock || function () { return Date.now(); };
+    const Doc = Win && Win.document;
+    const Pile = H("ol", { Class: "Alerts", AriaLabel: "Notifications Alt+T", AriaLive: "polite", AriaAtomic: "false", TabIndex: -1 });
     Page.appendChild(Pile);
     const Shown = [];
-    const State = { Held: false };
+    const State = { Wide: false, Pressing: false, Focused: false, Away: !!(Doc && Doc.hidden), Before: null };
+
     const Note = function (Key, What) {
       const Store = Win && Win.localStorage;
       if (!Store || !Store.getItem || !Store.setItem) return;
       try {
         const List = JSON.parse(Store.getItem(Log) || "[]");
-        List.push({ At: new Date().toISOString(), Code: "E" + Codes[Key][0], Means: Codes[Key][1], Detail: typeof What === "string" ? "" : String((What && (What.code || What.Code || What.message)) || "") });
+        List.push({ At: new Date(Now()).toISOString(), Code: "E" + Codes[Key][0], Means: Codes[Key][1], Detail: typeof What === "string" ? "" : String((What && (What.code || What.Code || What.message)) || "") });
         Store.setItem(Log, JSON.stringify(List.slice(-Keep)));
       } catch (Problem) {
         return;
       }
     };
-    const Paint = function () {
+
+    const Measure = function (Item) {
+      const Tall = Item.Body.offsetHeight ? Item.Body.offsetHeight + 16 : 0;
+      return Math.max(Least, Tall);
+    };
+
+    const Held = function () {
+      return State.Wide || State.Pressing || State.Focused || State.Away;
+    };
+
+    const Sync = function () {
       Shown.forEach(function (Item, At) {
-        Item.Element.className = "Alert D" + (Shown.length - 1 - At) + (Item.Open ? "" : " Shut");
+        const Seen = Shown.length - 1 - At < Most;
+        const Run = Seen && !Held() && Item.Life !== Infinity;
+        if (Run && !Item.Timer) {
+          Item.Started = Now();
+          Item.Timer = Later(function () { Drop(Item); }, Math.max(0, Item.Left));
+        } else if (!Run && Item.Timer) {
+          clearTimeout(Item.Timer);
+          Item.Timer = null;
+          Item.Left -= Now() - Item.Started;
+        }
       });
     };
-    const Arm = function (Item) {
-      clearTimeout(Item.Timer);
-      Item.Timer = State.Held ? null : Later(function () { Drop(Item); }, Life);
+
+    const Paint = function () {
+      const Order = Shown.slice().reverse();
+      const Heights = Order.map(Measure);
+      const Front = Heights[0] || Least;
+      let Sum = 0;
+      Order.forEach(function (Item, At) {
+        const Depth = Math.min(At, Most - 1);
+        const Hidden = At >= Most;
+        const Bottom = State.Wide && !Hidden ? Sum + At * Gap : Depth * Lift;
+        if (!Hidden) Sum += Heights[At];
+        Item.Element.className = "Alert D" + Depth + (Item.Open ? "" : " Shut") + (Hidden ? " Hide" : "");
+        Item.Element.style.bottom = Bottom + "px";
+        Item.Element.style.transform = State.Wide && !Hidden ? "scale(1)" : "scale(" + (1 - Depth * Shrink) + ")";
+        Item.Pill.style.height = (State.Wide || At === 0 ? Heights[At] : Front) + "px";
+      });
+      const Count = Math.min(Order.length, Most);
+      Pile.className = "Alerts" + (State.Wide ? " Wide" : "");
+      Pile.style.height = (State.Wide && Count ? Sum + (Count - 1) * Gap : Front) + "px";
     };
+
+    const Update = function () {
+      Paint();
+      Sync();
+    };
+
+    const Widen = function (On) {
+      if (State.Wide === On) return;
+      State.Wide = On;
+      Update();
+    };
+
     const Drop = function (Item) {
       const At = Shown.indexOf(Item);
       if (At === -1) return;
       Shown.splice(At, 1);
       clearTimeout(Item.Timer);
+      Item.Timer = null;
       Item.Element.className = Item.Element.className.replace(/ Shut$/, "") + " Gone";
-      Paint();
-      Later(function () { if (Array.prototype.indexOf.call(Pile.children, Item.Element) !== -1) Pile.removeChild(Item.Element); }, Leave);
+      if (Item.Closed) Item.Closed();
+      const Element = Item.Element;
+      Later(function () { if (Array.prototype.indexOf.call(Pile.children, Element) !== -1) Pile.removeChild(Element); }, Leave);
+      if (!Shown.length) {
+        State.Pressing = false;
+        State.Wide = false;
+      }
+      Update();
     };
-    Pile.addEventListener("mouseenter", function () {
-      State.Held = true;
-      Shown.forEach(function (Item) { clearTimeout(Item.Timer); Item.Timer = null; });
-    });
-    Pile.addEventListener("mouseleave", function () {
-      State.Held = false;
-      Shown.forEach(Arm);
-    });
+
+    const Notify = function (Options) {
+      const Given = Options || {};
+      const Again = !Given.Title && !Given.Action && Shown.find(function (Item) { return !Item.Title && !Item.Action && Item.Words === Given.Text; });
+      if (Again) {
+        if (Again.Timer) {
+          clearTimeout(Again.Timer);
+          Again.Timer = null;
+        }
+        Again.Left = Again.Life;
+        Sync();
+        return Again.Handle;
+      }
+      const Body = H("span", { Class: "Body7" },
+        Given.Title ? H("span", { Class: "Title7", Text: Given.Title }) : null,
+        Given.Text ? H("span", { Class: "Text7", Text: Given.Text }) : null);
+      const Item = { Title: Given.Title || "", Words: Given.Text || "", Action: Given.Action || null, Life: Given.Life || Life, Left: Given.Life || Life, Timer: null, Started: 0, Open: false, Closed: Given.Closed || null, Body: Body };
+      const Act = Item.Action ? H("button", { Class: "Act7", Type: "button", Text: Item.Action.Label, Click: function () { if (Item.Action.Run) Item.Action.Run(); Drop(Item); } }) : null;
+      Item.Pill = H("div", { Class: "Pill7", TabIndex: 0 }, Body, Act);
+      Item.Element = H("li", { Class: "Alert D0 Shut" }, Item.Pill);
+      Item.Handle = { Close: function () { Drop(Item); } };
+      Pile.appendChild(Item.Element);
+      Shown.push(Item);
+      Update();
+      Later(function () { if (Shown.indexOf(Item) !== -1) { Item.Open = true; Paint(); } }, 20);
+      return Item.Handle;
+    };
+
     const Raise = function (What) {
       const Key = Which(What);
       Note(Key, What);
-      const Words = Text(Key, What);
-      const Again = Shown.find(function (Item) { return Item.Words === Words; });
-      if (Again) {
-        Arm(Again);
-        return Key;
-      }
-      const Element = H("div", { Class: "Alert D0 Shut" }, H("div", { Class: "Pill7", Text: Words }));
-      const Item = { Key: Key, Words: Words, Element: Element, Timer: null, Open: false };
-      Pile.appendChild(Element);
-      Shown.push(Item);
-      while (Shown.length > Most) Drop(Shown[0]);
-      Paint();
-      Later(function () { if (Shown.indexOf(Item) !== -1) { Item.Open = true; Paint(); } }, 20);
-      Arm(Item);
+      Notify({ Text: Text(Key, What) });
       return Key;
     };
-    return { Raise: Raise, Element: Pile };
+
+    const Inside = function (Target) {
+      return !!(Target && Pile.contains && Pile.contains(Target));
+    };
+
+    Pile.addEventListener("mouseenter", function () { if (Shown.length) Widen(true); });
+    Pile.addEventListener("mousemove", function () { if (Shown.length) Widen(true); });
+    Pile.addEventListener("mouseleave", function () { if (!State.Pressing && !State.Focused) Widen(false); });
+    Pile.addEventListener("pointerdown", function () { State.Pressing = true; if (Shown.length) Widen(true); Sync(); });
+    Pile.addEventListener("pointerup", function () { State.Pressing = false; Sync(); });
+    Pile.addEventListener("focusin", function () { State.Focused = true; if (Shown.length) Widen(true); Sync(); });
+    Pile.addEventListener("focusout", function (Event) {
+      if (Inside(Event && Event.relatedTarget)) return;
+      State.Focused = false;
+      Widen(false);
+      Sync();
+    });
+    if (Win && Win.addEventListener) {
+      Win.addEventListener("keydown", function (Event) {
+        if (Event.altKey && Event.code === "KeyT" && Shown.length) {
+          State.Before = Doc ? Doc.activeElement : null;
+          Widen(true);
+          if (Pile.focus) Pile.focus();
+          return;
+        }
+        if (Event.key === "Escape" && State.Focused) {
+          State.Focused = false;
+          Widen(false);
+          Sync();
+          if (State.Before && State.Before.focus) State.Before.focus({ preventScroll: true });
+          else if (Pile.blur) Pile.blur();
+        }
+      });
+      Win.addEventListener("pointerdown", function (Event) {
+        if (State.Wide && !Inside(Event && Event.target)) {
+          State.Pressing = false;
+          Widen(false);
+        }
+      });
+    }
+    if (Doc && Doc.addEventListener) {
+      Doc.addEventListener("visibilitychange", function () {
+        State.Away = !!Doc.hidden;
+        Sync();
+      });
+    }
+
+    return { Raise: Raise, Notify: Notify, Element: Pile };
   };
 
   return { Codes: Codes, Which: Which, Text: Text, Create: Create, Life: Life };

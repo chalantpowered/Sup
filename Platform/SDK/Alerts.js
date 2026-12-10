@@ -13,6 +13,7 @@ class Node {
     this.className = "";
     this.Text = "";
     this.Listeners = {};
+    this.style = {};
   }
 
   get textContent() {
@@ -55,8 +56,10 @@ const Load = function () {
   for (const Name of ["Dom", "Alerts"]) Vm.runInContext(Fs.readFileSync(Path.join(Zero, Name + ".js"), "utf8"), Context, { filename: Name + ".js" });
   const Alerts = Vm.runInContext("Alerts", Context);
   const Page = new Node("body");
-  const Win = { localStorage: { getItem: function (Key) { return Stored[Key] || null; }, setItem: function (Key, Value) { Stored[Key] = Value; } } };
-  const Pile = Alerts.Create(Page, Win);
+  const Keys = [];
+  const Doc = { hidden: false, Listeners: {}, addEventListener: function (Name, Work) { (this.Listeners[Name] = this.Listeners[Name] || []).push(Work); } };
+  const Win = { document: Doc, addEventListener: function (Name, Work) { if (Name === "keydown") Keys.push(Work); }, localStorage: { getItem: function (Key) { return Stored[Key] || null; }, setItem: function (Key, Value) { Stored[Key] = Value; } } };
+  const Pile = Alerts.Create(Page, Win, function () { return Clock.Now; });
   const Pass = function (Ms) {
     const Stop = Clock.Now + Ms;
     for (;;) {
@@ -70,7 +73,9 @@ const Load = function () {
     Clock.Now = Stop;
   };
   const Pills = function () { return Pile.Element.children.map(function (Item) { return { Class: Item.className, Text: Item.textContent }; }); };
-  return { Alerts: Alerts, Pile: Pile, Pass: Pass, Pills: Pills, Stored: Stored };
+  const Hide = function (On) { Doc.hidden = On; Doc.Listeners.visibilitychange.forEach(function (Work) { Work(); }); };
+  const Press = function (Event) { Keys.forEach(function (Work) { Work(Event); }); };
+  return { Alerts: Alerts, Pile: Pile, Pass: Pass, Pills: Pills, Stored: Stored, Hide: Hide, Press: Press };
 };
 
 Test("every code is unique, starts after the Launcher's E1 to E13, and codes read Sup Error EN. Ask Support., while fixable ones are plain Pascal Case words", function () {
@@ -114,44 +119,113 @@ Test("a pill behind that runs out just fades where it is, and the ones in front 
   Pile.Raise("Gone");
   Pass(30);
   Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D1", "Alert D0"]);
+  const Front = Pile.Element.children[1].style.bottom;
   Pass(4000);
   Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D1 Gone", "Alert D0"]);
+  Assert.equal(Pile.Element.children[1].style.bottom, Front);
   Pass(400);
   Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D0"]);
 });
 
-Test("pills stack on top of each other, newest in front, a repeat restarts its timer, and at most three show", function () {
-  const { Pile, Pass, Pills, Stored } = Load();
+Test("pills stack like Sonner: 14 px of lift and 5% smaller per layer, the ones behind take the front's height, and a repeat restarts its timer", function () {
+  const { Pile, Pass, Pills } = Load();
   Pile.Raise("Mismatch");
   Pass(3000);
   Pile.Raise("Nameless");
+  Pile.Raise("Busy");
   Pass(30);
-  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D1", "Alert D0"]);
+  const Kids = Pile.Element.children;
+  Assert.deepEqual(Kids.map(function (Item) { return [Item.className, Item.style.bottom, Item.style.transform]; }), [["Alert D2", "28px", "scale(0.9)"], ["Alert D1", "14px", "scale(0.95)"], ["Alert D0", "0px", "scale(1)"]]);
+  Assert.deepEqual(Kids.map(function (Item) { return Item.children[0].style.height; }), ["36px", "36px", "36px"]);
   Pile.Raise("Mismatch");
-  Assert.equal(Pills().length, 2);
-  Pass(4000);
-  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D1", "Alert D0"]);
-  Pass(1500);
-  Assert.equal(Pills().length, 0);
-  ["Busy", "Gone", "Heavy", "Hollow"].forEach(function (Key) { Pile.Raise(Key); });
-  Pass(30);
-  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D2 Gone", "Alert D2", "Alert D1", "Alert D0"]);
-  Assert.ok(Pills()[0].Text.includes("Call") && Pills()[3].Text.includes("Empty"));
-  const Log = JSON.parse(Stored.SupAppErrors);
-  Assert.equal(Log.length, 7);
-  Assert.equal(Log[0].Code, "E22");
+  Assert.equal(Pills().length, 3);
+  Pass(4500);
+  Assert.equal(Pills()[0].Class, "Alert D2");
 });
 
-Test("hovering the stack holds every pill, and leaving gives them five seconds again", function () {
+Test("a fourth pill waits hidden behind the three instead of being lost, and shows once one leaves", function () {
   const { Pile, Pass, Pills } = Load();
   Pile.Raise("Busy");
+  Pass(1000);
+  ["Gone", "Heavy", "Hollow"].forEach(function (Key) { Pile.Raise(Key); });
+  Pass(30);
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D2 Hide", "Alert D2", "Alert D1", "Alert D0"]);
   Pass(4000);
-  Pile.Element.fire("mouseenter");
-  Pass(20000);
-  Assert.equal(Pills()[0].Class, "Alert D0");
-  Pile.Element.fire("mouseleave");
-  Pass(4900);
+  Assert.equal(Pills()[0].Class, "Alert D2 Hide");
+  Pass(1000);
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D0", "Alert D2 Gone", "Alert D1 Gone", "Alert D0 Gone"]);
+  Assert.ok(Pills()[0].Text.includes("Call"));
+  Pass(3900);
   Assert.equal(Pills()[0].Class, "Alert D0");
   Pass(500);
   Assert.equal(Pills().length, 0);
+});
+
+Test("hovering widens the stack, lays the pills out by their heights 14 px apart, and holds the time each had left", function () {
+  const { Pile, Pass, Pills } = Load();
+  Pile.Raise("Busy");
+  Pass(1000);
+  Pile.Raise("Gone");
+  Pass(3000);
+  Pile.Element.fire("mouseenter");
+  Assert.equal(Pile.Element.className, "Alerts Wide");
+  Assert.deepEqual(Pile.Element.children.map(function (Item) { return [Item.style.bottom, Item.style.transform]; }), [["50px", "scale(1)"], ["0px", "scale(1)"]]);
+  Assert.equal(Pile.Element.style.height, "86px");
+  Pass(60000);
+  Assert.equal(Pills().length, 2);
+  Pile.Element.fire("mouseleave");
+  Pass(900);
+  Assert.equal(Pills()[0].Class, "Alert D1");
+  Pass(200);
+  Assert.equal(Pills()[0].Class, "Alert D1 Gone");
+  Pass(1500);
+  Assert.equal(Pills().length, 0);
+});
+
+Test("a hidden tab holds every timer, and they carry on with what they had left", function () {
+  const { Pile, Pass, Pills, Hide } = Load();
+  Pile.Raise("Busy");
+  Pass(2000);
+  Hide(true);
+  Pass(60000);
+  Assert.equal(Pills()[0].Class, "Alert D0");
+  Hide(false);
+  Pass(2900);
+  Assert.equal(Pills()[0].Class, "Alert D0");
+  Pass(200);
+  Assert.equal(Pills()[0].Class, "Alert D0 Gone");
+});
+
+Test("Alt+T opens and focuses the stack, Escape closes it, and the list is labelled for screen readers", function () {
+  const { Pile, Press } = Load();
+  Assert.equal(Pile.Element.tagName, "OL");
+  Assert.equal(Pile.Element.ariaLabel, "Notifications Alt+T");
+  Assert.equal(Pile.Element.ariaLive, "polite");
+  Pile.Raise("Busy");
+  let Focused = false;
+  Pile.Element.focus = function () { Focused = true; Pile.Element.fire("focusin"); };
+  Press({ altKey: true, code: "KeyT", key: "t" });
+  Assert.ok(Focused);
+  Assert.equal(Pile.Element.className, "Alerts Wide");
+  Press({ key: "Escape" });
+  Assert.equal(Pile.Element.className, "Alerts");
+});
+
+Test("notes carry a title, text and an action, can stay until closed, and say when they close", function () {
+  const { Pile, Pass, Pills } = Load();
+  let Ran = 0;
+  let Shut = 0;
+  const Handle = Pile.Notify({ Title: "Ann", Text: "sup?", Action: { Label: "Open", Run: function () { Ran++; } }, Life: Infinity, Closed: function () { Shut++; } });
+  Pass(60000);
+  Assert.equal(Pills()[0].Text, "Annsup?Open");
+  Assert.equal(Pills()[0].Class, "Alert D0");
+  const Button = Pile.Element.children[0].children[0].children[1];
+  Button.Listeners.click[0]({});
+  Assert.equal(Ran, 1);
+  Assert.equal(Shut, 1);
+  Assert.equal(Pills()[0].Class, "Alert D0 Gone");
+  const Next = Pile.Notify({ Text: "later" });
+  Next.Close();
+  Assert.equal(Pills()[1].Class, "Alert D0 Gone");
+  Assert.ok(Handle.Close);
 });

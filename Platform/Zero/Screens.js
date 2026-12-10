@@ -78,9 +78,7 @@ const Screens = (function () {
   };
 
   const Law = function (Ctx) {
-    const Tick = H("input", { Type: "checkbox" });
     const Open = H("button", { Class: "Terms", Type: "button", Text: "TOS" });
-    const Line = H("label", { Class: "Check" }, Tick, H("span", { Class: "Tick" }), H("span", { Class: "Say" }, "I Agree To The ", Open, "."));
     const Close = H("button", { Class: "Done", Type: "button", Text: "Close" });
     const Body = H("div", { Class: "Body" },
         H("div", { Class: "Head4" }, H("h2", { Text: "Terms Of Service" }), H("div", { Class: "Sub", Text: "Version " + (Ctx.Version || "") })),
@@ -106,7 +104,7 @@ const Screens = (function () {
     Close.addEventListener("click", function () { Show(false); });
     Modal.addEventListener("click", function (Event) { if (Event.target === Modal) Show(false); });
     Modal.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Show(false); });
-    return { Tick: Tick, Line: Line, Modal: Modal };
+    return { Open: Open, Modal: Modal };
   };
 
   const Account = function (Ctx) {
@@ -167,6 +165,10 @@ const Screens = (function () {
     [Mail.Input, Pass.Input, Again.Input].forEach(function (Box) {
       Box.addEventListener("keydown", function (Event) { if (Event.key === "Enter") Run(); });
     });
+    const Law_ = Law(Ctx);
+    const Foot = H("footer", { Class: "Foot5" },
+      H("div", { Class: "Left5" }, "By Authenticating for Sup, You Agree to ", Law_.Open, "."),
+      H("div", { Class: "Right5", Text: "Sup ARX \u00a9 Chalant" }));
     return H("div", { Class: "Account" },
       H("div", { Class: "Middle" },
         Dom.Fill(Stack,
@@ -176,128 +178,69 @@ const Screens = (function () {
             Mail.Element,
             Pass.Element,
             Form,
-            Go))));
+            Go))),
+      Foot,
+      Law_.Modal);
   };
 
   const Profile = function (Ctx) {
-    const Known = Named(Ctx.User && Ctx.User.Email);
-    const Tools = Ctx.Gear || {};
-    const State = { Bytes: null, Hash: null, Agreed: false, Busy: false };
-    const Handle = Known ? null : Field("Username", { Type: "text", Bare: true });
-    const Name = Field("Name", { Type: "text", Bare: true });
-    const Bio = Field("Bio", { Tag: "textarea", Bare: true, Rows: 3 });
-    const Terms_ = Law(Ctx);
-    const Seed = Ctx.Me || Known || "";
-    const Face = H("span", { Class: "Face5 Hue" + Parts.Hue(Seed), Text: Parts.Glyph(Seed) });
-    const Picker = H("input", { Type: "file", Accept: "image/*", Class: "Hidden2" });
-    const Fresh = H("span", { Class: "Word On", Text: "Upload Photo" });
-    const Again = H("span", { Class: "Word", Text: "Replace Photo" });
-    const Upload = H("button", { Class: "Pick5", Type: "button" }, Fresh, Again);
-    const Remove = H("button", { Class: "Clear5 Gone5", Type: "button", AriaLabel: "Remove", Html: Icons.Close });
-    const Show = function (Bytes) {
-      if (!Bytes) {
-        Dom.Fill(Face, Parts.Glyph(Seed));
-        Fresh.className = "Word On";
-        Again.className = "Word";
-        Remove.className = "Clear5 Gone5";
-        return;
-      }
-      const Url = typeof URL !== "undefined" && URL.createObjectURL && typeof Blob !== "undefined" ? URL.createObjectURL(new Blob([Bytes], { type: "image/jpeg" })) : "";
-      Dom.Fill(Face, H("img", { Src: Url, Alt: "" }));
-      Fresh.className = "Word";
-      Again.className = "Word On";
-      Remove.className = "Clear5";
-    };
-    Upload.addEventListener("click", function () { Picker.click(); });
-    Face.addEventListener("click", function () { Picker.click(); });
-    Remove.addEventListener("click", function () {
-      State.Bytes = null;
-      State.Hash = null;
-      Picker.value = "";
-      Show(null);
-    });
-    Picker.addEventListener("change", async function () {
-      const File = Picker.files && Picker.files[0];
-      if (!File) return;
-      try {
-        const Bytes = Tools.Square ? await Tools.Square(File) : await Settings.Square(File);
-        State.Hash = typeof createImageBitmap === "function" ? await Guard.Fingerprint(new Blob([Bytes])).catch(function () { return null; }) : null;
-        State.Bytes = Bytes;
-        Show(Bytes);
-      } catch (Problem) {
-        Ctx.Fail("Picture");
-      }
-    });
+    const State = { Busy: false };
+    const Logo = H("canvas", { Class: "Logo5" });
+    if (Ctx.Stops && typeof Mark !== "undefined") Ctx.Stops.push(Mark.Mount(Logo, typeof window !== "undefined" ? window : null, "Logo"));
+    const Handle = Field("Username", { Type: "text", Bare: true });
     const Run = async function () {
       if (State.Busy) return;
-      const Who = Known || Handle.Input.value.trim().replace(/^@/, "").toLowerCase();
-      if (!Known && !Shape.Limits.Handle.test(Who)) {
+      const Who = Handle.Input.value.trim().replace(/^@/, "").toLowerCase();
+      if (!Shape.Limits.Handle.test(Who)) {
         Ctx.Fail("Shape");
         return;
       }
-      if (!Name.Input.value.trim()) {
-        Ctx.Fail("Nameless");
-        return;
-      }
-      if (!Terms_.Tick.checked) {
-        Ctx.Fail("Unagreed");
+      if (!Guard.Check(Who, "Name").Ok) {
+        Ctx.Fail("Name");
         return;
       }
       State.Busy = true;
       if (Ctx.Fade) Ctx.Fade(true);
-      if (!State.Agreed) {
-        try {
-          await Ctx.Cloud.Agree(Ctx.Version);
-        } catch (Problem) {
-          Ctx.Fail("Agreement");
-        }
-        State.Agreed = true;
-      }
       try {
-        await Ctx.Cloud.Register(Who, Name.Input.value.trim(), Bio.Input.value.trim());
+        const Owner = await Ctx.Cloud.Find(Who);
+        if (Owner && Owner !== Ctx.Me) {
+          State.Busy = false;
+          if (Ctx.Fade) Ctx.Fade(false);
+          Ctx.Fail("Taken");
+          return;
+        }
+        await Ctx.Cloud.Agree(Ctx.Version).catch(function () { Ctx.Fail("Agreement"); });
+        await Ctx.Cloud.Register(Who, Who, "");
       } catch (Problem) {
         State.Busy = false;
         if (Ctx.Fade) Ctx.Fade(false);
         Ctx.Fail(Problem);
         return;
       }
-      if (State.Bytes) {
-        try {
-          await Ctx.Cloud.Picture(State.Bytes, "image/jpeg", State.Hash);
-        } catch (Problem) {
-          Ctx.Fail("Photo");
-        }
-      }
       return Ctx.Restart();
     };
-    const Go = H("button", { Class: "Go", Click: Run }, H("span", { Class: "Word On", Text: "Continue" }));
-    [Name.Input].concat(Handle ? [Handle.Input] : []).forEach(function (Box) {
-      Box.addEventListener("keydown", function (Event) { if (Event.key === "Enter") Run(); });
-    });
-    const Me = H("section", { Class: "Me5 Rise", AriaLabel: "Create Your Profile" },
-      H("div", { Class: "Frame5" }, Face, Remove),
-      Known ? H("div", { Class: "Handle5", Text: "@" + Known }) : null,
-      Upload,
-      Picker);
-    const Card = H("div", { Class: "Card Rise" },
-      Handle ? Handle.Element : null,
-      Name.Element,
-      Bio.Element,
-      Terms_.Line,
-      Go);
-    if (Known) {
-      Ctx.Cloud.Find(Known).then(function (Owner) {
-        if (!Owner || Owner === Ctx.Me) return;
-        Me.className = "Me5 Gone5";
-        Dom.Fill(Card,
-          H("div", { Class: "Note", Text: "@" + Known + " Is Already Taken." }),
-          H("button", { Class: "Go", Click: function () {
-            const Gone = Ctx.Link.Drop ? Ctx.Link.Drop() : Ctx.Link.SignOut();
-            return Promise.resolve(Gone).catch(function () { return Ctx.Link.SignOut(); });
-          } }, H("span", { Class: "Word On", Text: "Pick Another Username" })));
-      }).catch(function () {});
+    Handle.Input.addEventListener("keydown", function (Event) { if (Event.key === "Enter") Run(); });
+    return H("div", { Class: "Account Profile5" },
+      H("div", { Class: "Middle" },
+        H("div", { Class: "Stack5" },
+          H("h1", { Class: "Hello5 Rise", AriaLabel: "Pick Your Username" }, Logo),
+          H("div", { Class: "Card Rise" },
+            Handle.Element,
+            H("button", { Class: "Go", Click: Run }, H("span", { Class: "Word On", Text: "Continue" }))))));
+  };
+
+  const Make = async function (Ctx, User, Version) {
+    const Who = Named(User && User.Email);
+    if (!Who) return "Pick";
+    const Owner = await Ctx.Cloud.Find(Who);
+    if (Owner && Owner !== Ctx.Me) return "Taken";
+    try {
+      await Ctx.Cloud.Agree(Version);
+    } catch (Problem) {
+      Ctx.Fail("Agreement");
     }
-    return H("div", { Class: "Account Profile5" }, H("div", { Class: "Middle" }, H("div", { Class: "Stack5" }, Me, Card)), Terms_.Modal);
+    await Ctx.Cloud.Register(Who, Who, "");
+    return "Made";
   };
 
   const Chats = function (Ctx) {
@@ -776,7 +719,7 @@ const Screens = (function () {
     return Root;
   };
 
-  return { Sups: function (Ctx, Id) { return Sups.Make(Ctx, Id); }, Contacts: function (Ctx) { return Contacts.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx); }, Account: Account, Profile: Profile, Login: Login, Named: Named, Chats: function (Ctx) { return Messages.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx, null); }, Chat: function (Ctx, Id) { return Messages.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx, Id); }, Servers: Servers, Server: Server, Channel: Channel, Board: Board, Stacks: Stacks, Article: Article, Write: Write, Forums: Forums, Forum: Forum, Thread: Thread, Me: function (Ctx) { return Settings.Make(Ctx); } };
+  return { Sups: function (Ctx, Id) { return Sups.Make(Ctx, Id); }, Contacts: function (Ctx) { return Contacts.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx); }, Account: Account, Profile: Profile, Make: Make, Login: Login, Named: Named, Chats: function (Ctx) { return Messages.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx, null); }, Chat: function (Ctx, Id) { return Messages.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx, Id); }, Servers: Servers, Server: Server, Channel: Channel, Board: Board, Stacks: Stacks, Article: Article, Write: Write, Forums: Forums, Forum: Forum, Thread: Thread, Me: function (Ctx) { return Settings.Make(Ctx); } };
 })();
 
 if (typeof module !== "undefined") module.exports = Screens;

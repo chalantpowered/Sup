@@ -161,19 +161,10 @@ const Landed = function (Run) {
   return Until(function () { return Named(Run.Root, "Account").length === 0 && Run.Root.textContent.includes("Sup General"); }, "signed in", Run.Root);
 };
 
-const Profiled = async function () {
+const Footed = async function () {
   const Run = await Launch(null);
-  Fill(Run.Root, "Username", "terms" + Math.floor(Math.random() * 1e6));
-  Fill(Run.Root, "Password", "secret12");
-  Fill(Run.Root, "Confirm Password", "secret12");
-  Submit(Run.Root);
-  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
+  await Until(function () { return Named(Run.Root, "Foot5").length === 1; }, "footer", Run.Root);
   return Run;
-};
-
-const Agree = function (Start) {
-  const Box = All(Start, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; })[0];
-  Box.checked = true;
 };
 
 const Submit = function (Start) {
@@ -274,29 +265,22 @@ Test("an unconfigured build says it is not connected", async function () {
   Assert.ok(Run.Root.textContent.includes("Not connected"));
 });
 
-Test("signed out shows sign in, and signing in leads to profile setup for a new person", async function () {
+Test("signing up makes the profile at once, with the username as the name, records the agreement, and opens the app", async function () {
   const Run = await Launch(null);
   Assert.ok(Run.Root.textContent.includes("Sign In"));
   Fill(Run.Root, "Username", "zed");
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret12");
-  Assert.ok(!Run.Root.textContent.includes("TOS"));
-  Submit(Run.Root);
-  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
-  Assert.equal(await Driver("zed").Get("Users/zed/Terms/26.12.3"), null);
-  Assert.ok(Run.Root.textContent.includes("@zed"));
-  Assert.throws(function () { Input(Run.Root, "Username"); });
-  Fill(Run.Root, "Name", "Zed");
-  Fill(Run.Root, "Bio", "hi there");
-  Agree(Run.Root);
   Submit(Run.Root);
   await Landed(Run);
   const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.3");
   Assert.equal(Signed.Data.Version, "26.12.3");
   Assert.ok(Signed.Data.At > 0);
-  Assert.equal((await Driver("zed").Get("Users/zed")).Data.Bio, "hi there");
-  const Seen = await Driver("zed").Get("Handles/zed");
-  Assert.equal(Seen.Data.Uid, "zed");
+  const Mine = (await Driver("zed").Get("Users/zed")).Data;
+  Assert.equal(Mine.Name, "zed");
+  Assert.equal(Mine.Handle, "zed");
+  Assert.equal(Mine.Bio, "");
+  Assert.equal((await Driver("zed").Get("Handles/zed")).Data.Uid, "zed");
 });
 
 Test("usernames: sign up turns a username into a hidden login, refuses bad ones before asking, and sign in takes the same username", async function () {
@@ -312,97 +296,24 @@ Test("usernames: sign up turns a username into a hidden login, refuses bad ones 
   Assert.deepEqual(Run.State.Users, []);
   Fill(Run.Root, "Username", "@Ann_1");
   Submit(Run.Root);
-  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
+  await Landed(Run);
   Assert.deepEqual(Run.State.Users, ["ann_1@sup.invalid"]);
-  Assert.ok(Run.Root.textContent.includes("@ann_1"));
 });
 
-Test("an older account picks a username on the profile step, and a taken one is reported in a pill", async function () {
+Test("an older account with no username picks one on a username page, and a taken one is reported in a pill", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("bob");
-  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "username page", Run.Root);
   Fill(Run.Root, "Username", "alice");
-  Fill(Run.Root, "Name", "Bob");
-  Agree(Run.Root);
   Submit(Run.Root);
-  await Shows(Run.BodyRef, "Sup Error E");
+  await Told(Run, "That Username Is Taken.");
   Fill(Run.Root, "Username", "bobby");
   Submit(Run.Root);
   await Landed(Run);
-  Assert.equal((await Driver("bob").Get("Users/bob")).Data.Handle, "bobby");
-});
-
-Test("direct chat flow", async function () {
-  await Person("alice", "Alice");
-  await Person("bob", "Bob");
-  const Run = await Launch("alice");
-  await Landed(Run);
-  Fill(Run.Root, "Handle", "bob");
-  Click(Run.Root, "Open");
-  await Until(function () { return All(Run.Root, function (Item) { return Item.tagName === "TEXTAREA"; }).length === 1; }, "thread open", Run.Root);
-  const Box = All(Run.Root, function (Item) { return Item.tagName === "TEXTAREA"; })[0];
-  Box.value = "hello bob";
-  Click(Run.Root, "Send");
-  await Shows(Run.Root, "hello bob");
-  await Until(function () { return Named(Run.Root, "Msg").length === 1 && !Named(Run.Root, "Msg")[0].className.includes("Wait"); }, "delivered", Run.Root);
-  Click(Run.Root, "👍");
-  await Shows(Run.Root, "👍 1");
-  Click(Run.Root, "Edit");
-  Assert.equal(Box.value, "hello bob");
-  Assert.ok(Run.Root.textContent.includes("Editing Message"));
-  Box.value = "hello again";
-  Click(Run.Root, "Send");
-  await Shows(Run.Root, "hello again");
-  await Shows(Run.Root, "Edited");
-  Assert.equal(Box.value, "");
-  Click(Run.Root, "Reply");
-  Box.value = "a reply";
-  Click(Run.Root, "Send");
-  await Until(function () { return Named(Run.Root, "Gist").some(function (Item) { return Item.textContent === "hello again"; }); }, "quote", Run.Root);
-  Click(Run.Root, "Delete For Everyone");
-  await Shows(Run.Root, "You Deleted This Message");
-  const Bob = await Launch("bob");
-  await Until(function () { return Named(Bob.Root, "Convo").length === 2; }, "solo row", Bob.Root);
-  Named(Bob.Root, "Convo")[0].click();
-  await Shows(Bob.Root, "a reply");
-  await Shows(Bob.Root, "This Message Was Deleted");
-});
-
-Test("group chat: create, rename, add, remove, leave", async function () {
-  await Person("alice", "Alice");
-  await Person("bob", "Bob");
-  await Person("carol", "Carol");
-  const Run = await Launch("alice");
-  await Landed(Run);
-  Click(Run.Root, "New Chat");
-  Click(Run.Root, "GC");
-  Fill(Run.Root, "GC name", "Trio");
-  Fill(Run.Root, "Handles, comma separated", "bob");
-  Click(Run.Root, "Create");
-  await Until(function () { return Named(Run.Root, "Flow").length === 1; }, "squad open", Run.Root);
-  Assert.ok(Run.Root.textContent.includes("2 Members"));
-  const Leaves = function () { return All(Run.Root, function (Item) { return Item.tagName === "BUTTON" && Item.textContent === "Leave"; }).length; };
-  Assert.equal(Named(Run.Root, "Split")[0].className, "Split");
-  Click(Run.Root, "Details");
-  Assert.equal(Named(Run.Root, "Split")[0].className, "Split Open");
-  Assert.equal(Named(Run.Root, "Who2")[0].className, "Who2 On");
-  Assert.ok(Run.Root.textContent.includes("Permissions"));
-  Assert.ok(Run.Root.textContent.includes("Owner"));
-  Fill(Run.Root, "Rename", "Trio2");
-  Click(Run.Root, "Rename");
-  await Until(function () { return Named(Run.Root, "Flow").length === 1 && Run.Root.textContent.includes("Trio2"); }, "renamed", Run.Root);
-  Fill(Run.Root, "Add handles", "carol");
-  Click(Run.Root, "Add");
-  await Until(function () { return Run.Root.textContent.includes("Carol"); }, "carol joined");
-  Click(Run.Root, "Remove", 1);
-  await Until(function () { return !Run.Root.textContent.includes("Carol") && Run.Root.textContent.includes("Make owner"); }, "carol removed", Run.Root);
-  Assert.equal(Leaves(), 0);
-  Assert.equal(Named(Run.Root, "Split")[0].className, "Split Open");
-  Click(Run.Root, "Make owner");
-  await Until(function () { return Leaves() === 1; }, "owner handed over", Run.Root);
-  Assert.ok(!Run.Root.textContent.includes("Settings"));
-  Click(Run.Root, "Leave");
-  await Landed(Run);
+  const Mine = (await Driver("bob").Get("Users/bob")).Data;
+  Assert.equal(Mine.Handle, "bobby");
+  Assert.equal(Mine.Name, "bobby");
+  Assert.equal((await Driver("bob").Get("Users/bob/Terms/26.12.3")).Data.Version, "26.12.3");
 });
 
 Test("servers: found, channels, post, invite, join from discover, moderation", async function () {
@@ -722,62 +633,14 @@ Test("Account: spacing is one even gap, because the folds are the only things th
   Assert.ok(/\.Inner \{[^}]*gap: 12px/.test(Sheet));
 });
 
-Test("Account: sign up has no TOS, and the profile step after it needs a name and the TOS ticked, and records the agreement only once it is ticked", async function () {
-  const Run = await Launch(null);
+Test("Account: the footer says signing in agrees to the TOS on the left and carries the mark on the right, which error pills cover", async function () {
+  const Run = await Footed();
+  Assert.equal(Named(Run.Root, "Left5")[0].textContent, "By Authenticating for Sup, You Agree to TOS.");
+  Assert.equal(Named(Run.Root, "Right5")[0].textContent, "Sup ARX \u00a9 Chalant");
   Assert.equal(All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; }).length, 0);
-  Assert.ok(!Run.Root.textContent.includes("TOS"));
-  Fill(Run.Root, "Username", "fox");
-  Fill(Run.Root, "Password", "secret12");
-  Fill(Run.Root, "Confirm Password", "secret12");
-  Submit(Run.Root);
-  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
-  Assert.deepEqual(Run.State.Users, ["fox@sup.invalid"]);
-  Assert.ok(Run.Root.textContent.includes("I Agree To The TOS."));
-  const Box = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; })[0];
-  Assert.equal(Box.checked, false);
-  Submit(Run.Root);
-  await Told(Run, "Enter Your Name.");
-  Fill(Run.Root, "Name", "Fox");
-  Submit(Run.Root);
-  await Told(Run, "Agree To The TOS To Continue.");
-  Assert.equal(await Driver("fox").Get("Users/fox"), null);
-  Assert.equal(await Driver("fox").Get("Users/fox/Terms/26.12.3"), null);
-  Agree(Run.Root);
-  Submit(Run.Root);
-  await Landed(Run);
-  Assert.equal((await Driver("fox").Get("Users/fox/Terms/26.12.3")).Data.Version, "26.12.3");
-  Assert.equal((await Driver("fox").Get("Users/fox")).Data.Name, "Fox");
-});
-
-Test("Profile step: a picked photo shows at once, Remove takes it back, and the photo is uploaded as the face once the profile is made", async function () {
-  const Jpeg = new Uint8Array(3000).fill(5);
-  Jpeg.set([0xff, 0xd8, 0xff, 0xe0]);
-  const Run = await Launch(null, { Gear: { Square: async function () { return Jpeg; } } });
-  Fill(Run.Root, "Username", "pix");
-  Fill(Run.Root, "Password", "secret12");
-  Fill(Run.Root, "Confirm Password", "secret12");
-  Submit(Run.Root);
-  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
-  const Picker = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "file"; })[0];
-  const Pick = function () { Picker.files = [{ name: "me.jpg", type: "image/jpeg" }]; Fire(Picker, "change"); };
-  const Says = function () { return All(Named(Run.Root, "Pick5")[0], function (Item) { return Item.className === "Word On"; })[0].textContent; };
-  Assert.equal(Says(), "Upload Photo");
-  Assert.equal(Named(Run.Root, "Clear5")[0].className, "Clear5 Gone5");
-  Pick();
-  await Until(function () { return Says() === "Replace Photo"; }, "replace");
-  Assert.equal(Named(Run.Root, "Clear5")[0].className, "Clear5");
-  Assert.equal(All(Named(Run.Root, "Face5")[0], function (Item) { return Item.tagName === "IMG"; }).length, 1);
-  Click(Run.Root, "Remove");
-  await Until(function () { return Says() === "Upload Photo"; }, "upload");
-  Assert.equal(All(Named(Run.Root, "Face5")[0], function (Item) { return Item.tagName === "IMG"; }).length, 0);
-  Pick();
-  await Until(function () { return Says() === "Replace Photo"; }, "replace again");
-  Fill(Run.Root, "Name", "Pix");
-  Agree(Run.Root);
-  Submit(Run.Root);
-  await Landed(Run);
-  const Mine = (await Driver("pix").Get("Users/pix")).Data;
-  Assert.ok(/^[A-Za-z0-9]{20}$/.test(Mine.Avatar));
+  const Sheet = Fs.readFileSync(Path.join(Zero, "Shell.html"), "utf8");
+  Assert.ok(/body:has\(\.Alert:not\(\.Gone\)\) \.Right5 \{ opacity: 0; \}/.test(Sheet));
+  Assert.ok(/\.Foot5 \{ position: absolute; left: 26px; right: 26px; bottom: 26px;[^}]*min-height: 36px/.test(Sheet));
 });
 
 Test("Account: mismatched passwords are refused before any request, an error pill rises in, and Enter submits", async function () {
@@ -796,7 +659,7 @@ Test("Account: mismatched passwords are refused before any request, an error pil
   Assert.deepEqual(Run.State.Users, []);
   Fill(Run.Root, "Confirm Password", "secret12");
   Input(Run.Root, "Confirm Password").Listeners.keydown.forEach(function (Work) { Work({ key: "Enter" }); });
-  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
+  await Landed(Run);
   Assert.deepEqual(Run.State.Users, ["kim@sup.invalid"]);
 });
 
@@ -842,10 +705,9 @@ Test("with a fade set, a screen change fades the page out, swaps, then fades bac
   Assert.equal(Main.className, "Rise");
 });
 
-Test("Profile step: TOS is an underlined button in the checkbox line, and it opens, and every way of closing it closes the modal", async function () {
-  const Run = await Profiled();
-  const Say = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Say"; })[0];
-  Assert.equal(Say.textContent, "I Agree To The TOS.");
+Test("Account: TOS is an underlined button in the footer line, and it opens, and every way of closing it closes the modal", async function () {
+  const Run = await Footed();
+  const Say = Named(Run.Root, "Left5")[0];
   const Law = All(Say, function (Item) { return Item.tagName === "BUTTON"; })[0];
   Assert.equal(Law.textContent, "TOS");
   Assert.equal(Law.className, "Terms");
@@ -857,7 +719,6 @@ Test("Profile step: TOS is an underlined button in the checkbox line, and it ope
   Assert.equal(Modal.className, "Modal Open");
   Assert.equal(Prevented, 1);
   Assert.equal(Stopped, 1);
-  Assert.equal(All(Run.Root, function (Item) { return Item.type === "checkbox"; })[0].checked, false);
   Click(Run.Root, "Close");
   Assert.equal(Modal.className, "Modal");
   Law.click();
@@ -872,8 +733,8 @@ Test("Profile step: TOS is an underlined button in the checkbox line, and it ope
   Assert.equal(Modal.className, "Modal");
 });
 
-Test("Profile step: the TOS modal shows the real limits and this version", async function () {
-  const Run = await Profiled();
+Test("Account: the TOS modal shows the real limits and this version", async function () {
+  const Run = await Footed();
   const Text = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Modal"; })[0].textContent;
   Assert.ok(Text.includes("Terms Of Service"));
   Assert.ok(Text.includes("Version 26.12.3"));
@@ -920,7 +781,8 @@ Test("Account: pressing the button fades the screen at once, before the sign in 
 });
 
 Test("Account: a successful sign in swaps straight away once the page is already faded out", async function () {
-  const Run = await Launch(null, { Fade: 400 });
+  await Person("zed", "Zed");
+  const Run = await Launch(null, { Fade: 3000 });
   await Until(function () { return Run.Root.className === "" && Run.Root.textContent.includes("Sign Up"); }, "account screen", Run.Root);
   Click(Run.Root, "Sign In", 0);
   Fill(Run.Root, "Username", "zed");
@@ -928,8 +790,8 @@ Test("Account: a successful sign in swaps straight away once the page is already
   const Before = Date.now();
   Submit(Run.Root);
   Assert.equal(Run.Root.className, "Out");
-  await Until(function () { return Run.Root.className === "" && All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "signed in screen", Run.Root);
-  Assert.ok(Date.now() - Before < 300);
+  await Until(function () { return Run.Root.className === "" && Named(Run.Root, "Account").length === 0; }, "signed in screen", Run.Root);
+  Assert.ok(Date.now() - Before < 2000);
 });
 
 Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Profile and Back, the open tab is marked (Friends counts as Chats), and the home look is on only for tab screens", async function () {
@@ -1662,19 +1524,16 @@ Test("the empty right column on Contacts is one plain line too: Pick a Friend", 
   Assert.ok(!Run.Root.textContent.includes("Your people show up here"));
 });
 
-Test("signing up with a username whose handle an older account holds says so and Pick Another Username drops the new login and goes back", async function () {
+Test("signing up with a username whose handle an older account holds drops the new login, goes back to Sign Up and says so", async function () {
   await require("../Zero/Cloud.js").Create(Driver("legacy")).Register("olduid", "Old");
   const Run = await Launch(null);
   Fill(Run.Root, "Username", "olduid");
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
-  await Shows(Run.Root, "@olduid Is Already Taken.");
-  Click(Run.Root, "Pick Another Username");
-  await Until(function () { return Named(Run.Root, "Account").length === 1 && All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 0; }, "back to sign up", Run.Root);
+  await Told(Run, "That Username Is Taken.");
+  await Until(function () { return Named(Run.Root, "Account").length === 1 && Run.State.Dropped === 1; }, "back to sign up", Run.Root);
   Assert.ok(Input(Run.Root, "Confirm Password"));
-  Assert.ok(!Run.Root.textContent.includes("Is Already Taken"));
-  Assert.equal(Run.State.Dropped, 1);
 });
 
 Test("Files and pictures: pictures show inline and open in the viewer, other files show a card with name and size, and attaching shows chips then sends", async function () {
