@@ -43,6 +43,22 @@ const App = (function () {
       })),
       H("div", { Class: "Foot" }, H("button", { AriaLabel: "Back", Html: Icons.Back, Click: Back })));
 
+    const Mine = H("button", { Class: "Me8", Type: "button", AriaLabel: "Profile", Click: function () { if (Ctx && Ctx.Go) Ctx.Go("Me"); } });
+    Page.appendChild(Mine);
+    const Own = function () {
+      if (!Ctx || !Ctx.Profile) {
+        Mine.Drawn = "";
+        Dom.Fill(Mine);
+        return;
+      }
+      const Wanted = Ctx.Me + "|" + (Ctx.Profile.Avatar || "");
+      if (Mine.Drawn === Wanted) return;
+      Mine.Drawn = Wanted;
+      const Span = H("span", { Class: "Face Hue" + Parts.Hue(Ctx.Me), Text: Parts.Glyph(Ctx.Me) });
+      Parts.Paint(Ctx, Span, Ctx.Me, Ctx.Profile.Avatar);
+      Dom.Fill(Mine, Span);
+    };
+
     const Swap = function (Content, Tabbed, Bare) {
       if (Bare) {
         Page.className = "";
@@ -51,6 +67,7 @@ const App = (function () {
       }
       const Kinds = String(Content.className || "").split(" ");
       Page.className = Tabbed ? (Kinds.indexOf("Mail") !== -1 ? "Home Flush" : "Home") : "";
+      Own();
       const Main = H("main", { Class: ["Booth", "Mail"].some(function (Kind) { return Kinds.indexOf(Kind) !== -1; }) ? "Rise Full" : "Rise" });
       Dom.Fill(Root, Status, Main);
       const Route = Ctx && Ctx.Route ? Ctx.Route[0] : "";
@@ -112,6 +129,7 @@ const App = (function () {
     const Build = function (User, Profile, Admin) {
       const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); }, Vet: function (Kind, Value) { return Kind !== "Keys" || Guard.Lane(Value); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Fail: Fail, Notify: Notify, Route: null, Gear: Services.Gear };
       Made.Calls = Calls.Create(Made, Page, Services.Phone || Voice.Gear);
+      Made.Mine = function () { if (Ctx === Made) Own(); };
       const Key = "SupSeen:" + User.Uid;
       const Marks = {};
       try {

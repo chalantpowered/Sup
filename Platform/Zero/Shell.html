@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Sup</title>
-<link rel="icon" type="image/svg+xml" href="Icon.svg">
+<link rel="icon" type="image/svg+xml" href="Letter.svg">
 <style>
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; }
-:root { --Font: Geist, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --Bg: #0c0c0c; --Panel: #161616; --Deep: #0f0f0f; --Well: #0a0a0a; --Text: #fff; --Mute: #737373; --Line: #222; --Accent: #25D366; --Night: #040a06; --Panel5: #0b130d; --Pill5: #18241b; --Edge5: #1c2a20; --Hint5: #213927; --Ease: cubic-bezier(.2, .8, .2, 1); --Press: .12s cubic-bezier(.4, 0, .2, 1); --Release: .3s cubic-bezier(.22, 1, .36, 1); --Soft: .2s ease; --Swap: .22s ease; --Curve: cubic-bezier(.65, 0, .35, 1); }
+:root { --Font: Geist, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --Bg: #040a06; --Panel: #0b130d; --Deep: #0f0f0f; --Well: #0a0a0a; --Text: #fff; --Mute: #737373; --Line: #222; --Accent: #25D366; --Night: #040a06; --Panel5: #0b130d; --Pill5: #18241b; --Edge5: #1c2a20; --Hint5: #213927; --Ease: cubic-bezier(.2, .8, .2, 1); --Press: .12s cubic-bezier(.4, 0, .2, 1); --Release: .3s cubic-bezier(.22, 1, .36, 1); --Soft: .2s ease; --Swap: .22s ease; --Curve: cubic-bezier(.65, 0, .35, 1); }
 html, body { margin: 0; background: var(--Bg); color: var(--Text); font: 400 14px/20px var(--Font); -webkit-font-smoothing: antialiased; }
 #Root { max-width: 880px; margin: 0 auto; padding: 12px; transition: opacity .18s ease; }
 #Root.Out { opacity: 0; pointer-events: none; }
 html, body { transition: background .3s ease; }
-body.Home { background: #161616; }
+body.Home { background: var(--Panel); }
 body.Home #Root { position: fixed; left: 92px; top: 22px; right: 22px; bottom: 22px; max-width: none; margin: 0; padding: 24px; box-sizing: border-box; border-radius: 22px; background: var(--Bg); overflow-y: auto; scrollbar-width: none; }
 body.Home #Root::-webkit-scrollbar { display: none; }
 body.Home.Flush { background: var(--Bg); }
@@ -22,6 +22,10 @@ body.Home.Flush #Root { top: 26px; right: 26px; bottom: 26px; padding: 0; border
 body.Home #Side { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
 #Side .Mark { position: absolute; left: 30px; top: 26px; width: 32px; height: 32px; }
 #Side .Mark svg { display: block; width: 100%; height: 100%; }
+.Me8 { position: fixed; top: 47px; right: 44px; z-index: 4; width: 36px; height: 36px; padding: 0; border-radius: 50%; overflow: hidden; background: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s, transform var(--Release); }
+.Me8 .Face { width: 100%; height: 100%; border-radius: 50%; font-size: 18px; }
+body.Home .Me8:not(:empty) { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s, transform var(--Release); }
+body.Home .Cap3 { padding-right: 52px; }
 #Side .Nav { position: absolute; left: 0; top: 0; bottom: 0; width: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 #Side .Foot { position: absolute; left: 0; bottom: 26px; width: 92px; display: flex; justify-content: center; }
 #Side button { position: relative; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 12px; background: none; color: #949494; transition: color .2s ease; }
@@ -580,6 +584,7 @@ body:has(.Alert:not(.Gone)) .Right5 { opacity: 0; }
 .Alerts.Wide .Alert.D1 .Pill7 > *, .Alerts.Wide .Alert.D2 .Pill7 > * { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .Alerts, .Alert, .Pill7, .Body7, .Act7 { transition: none; } }
 body:has(.Account) .Pill7 { background: var(--Pill5); }
+@media (max-width: 760px) { .Me8 { top: calc(env(safe-area-inset-top) + 15px); right: 16px; } body.Home .Top6, body.Home .Cap3 { padding-right: 48px; } }
 @media (max-width: 760px) { body.Home .Alerts { right: 14px; bottom: calc(64px + env(safe-area-inset-bottom) + 14px); } body:not(.Home) .Alerts { right: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); } }
 .Account .Tabs { border-radius: 22px; background: var(--Night); }
 .Account .Tab::before { border-radius: 18px; background: var(--Pill5); }

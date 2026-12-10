@@ -52,6 +52,7 @@ const Settings = (function () {
     const Changed = function (Avatar) {
       Ctx.Profile.Avatar = Avatar;
       delete Ctx.People[Ctx.Me];
+      if (Ctx.Mine) Ctx.Mine();
       Hero();
       Open(State.Tab);
     };

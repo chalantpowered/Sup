@@ -64,9 +64,12 @@ Test("the sidebar follows REDLINE's nav: 92 px wide, centered 44 px buttons with
   Assert.ok(/body\.Home #Root \{[^}]*left: 92px; top: 22px; right: 22px; bottom: 22px[^}]*border-radius: 22px/.test(Page));
 });
 
-Test("the page carries the S as its favicon", function () {
-  Assert.ok(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml;base64,/.test(Page) || /<link rel="icon"[^>]*href="Icon\.svg"/.test(Page));
-  Assert.ok(Page.includes('href="Icon.svg"'));
+Test("the page carries the underlined S as its favicon, the same drawing as the sidebar mark", function () {
+  Assert.ok(Page.includes('<link rel="icon" type="image/svg+xml" href="Letter.svg">'));
+  const Letter = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Letter.svg"), "utf8");
+  const Icons = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Icons.js"), "utf8");
+  for (const Path of Letter.match(/d="[^"]+"/g)) Assert.ok(Icons.includes(Path.replace(/"/g, '\\"')), Path);
+  Assert.equal(Letter.match(/d="/g).length, 2);
 });
 
 Test("Sups: the screen styles, the viewer fades and scales from the center, nothing translates", function () {
@@ -150,7 +153,7 @@ Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls
   for (const Each of Found) {
     const Pill = /^\.Account /.test(Each.Selector);
     Assert.ok(["0", "22px", "14px", "12px", "10px", "7px", "50%"].concat(Pill ? ["40px", "18px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
-    if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring/.test(Each.Selector), Each.Selector);
+    if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring|Me8/.test(Each.Selector), Each.Selector);
   }
   Assert.ok(/\.Face \{[^}]*border-radius: 7px/.test(Page));
   Assert.ok(!/Circle/.test(Page));
