@@ -57,19 +57,11 @@ const Frontend = (function () {
     let Opening = Promise.resolve();
     let Played = Config.Shipped;
     let Last;
-    let Replay = false;
     try {
       Last = localStorage.getItem(Config.Intro.Key);
     } catch (Failure) {
       Last = undefined;
     }
-    window.addEventListener("keydown", function (Event) {
-      if (Event.key.toLowerCase() !== "r" || Event.metaKey || Event.ctrlKey || Event.altKey) return;
-      Replay = true;
-      try {
-        localStorage.removeItem(Config.Intro.Key);
-      } catch (Failure) {}
-    });
     const Shelf = document.getElementById("Baseline");
     let Direct = Last === null && Boolean(Shelf && Shelf.textContent.trim().length > 2);
     let Packed;
@@ -206,7 +198,7 @@ const Frontend = (function () {
     const Finale = function (Quiet) {
       Playing = false;
       try {
-        if (!Replay) localStorage.setItem(Config.Intro.Key, Played);
+        localStorage.setItem(Config.Intro.Key, Played);
       } catch (Failure) {}
       if (!Quiet) Reveal();
     };

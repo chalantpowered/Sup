@@ -11,7 +11,7 @@ const Glyphs = require("../Zero/Icons.js");
 const Host = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8181";
 const Project = "demo-sup";
 const Zero = Path.join(__dirname, "..", "Zero");
-const Order = ["Setup", "Guard", "Model", "Cloud", "Alphabet", "Arx", "Dom", "Mark", "Terms", "Icons", "Parts", "Alerts", "Voice", "Calls", "Demo", "Sups", "Messages", "Settings", "Contacts", "Photos", "Screens", "App"];
+const Order = ["Setup", "Guard", "Model", "Cloud", "Alphabet", "Arx", "Dom", "Mark", "Terms", "Icons", "Parts", "Alerts", "Voice", "Calls", "Sups", "Messages", "Settings", "Contacts", "Photos", "Screens", "App"];
 const Started = [];
 
 const Segment = function (Data) {
@@ -274,8 +274,8 @@ Test("signing up makes the profile at once, with the username as the name, recor
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
   await Landed(Run);
-  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.4");
-  Assert.equal(Signed.Data.Version, "26.12.4");
+  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.5");
+  Assert.equal(Signed.Data.Version, "26.12.5");
   Assert.ok(Signed.Data.At > 0);
   const Mine = (await Driver("zed").Get("Users/zed")).Data;
   Assert.equal(Mine.Name, "zed");
@@ -314,7 +314,7 @@ Test("an older account with no username picks one on a username page, and a take
   const Mine = (await Driver("bob").Get("Users/bob")).Data;
   Assert.equal(Mine.Handle, "bobby");
   Assert.equal(Mine.Name, "bobby");
-  Assert.equal((await Driver("bob").Get("Users/bob/Terms/26.12.4")).Data.Version, "26.12.4");
+  Assert.equal((await Driver("bob").Get("Users/bob/Terms/26.12.5")).Data.Version, "26.12.5");
 });
 
 Test("servers: found, channels, post, invite, join from discover, moderation", async function () {
@@ -550,18 +550,6 @@ Test("me: edit profile, block and unblock, sign out", async function () {
   await Shows(Run.Root, "Sign In");
 });
 
-Test("temporary R hotkey clears the opening marker, except in a field or with a modifier", async function () {
-  await Person("alice", "Alice");
-  const Run = await Launch("alice");
-  await Landed(Run);
-  Run.Press("r", { target: { tagName: "INPUT" } });
-  Run.Press("r", { metaKey: true });
-  Assert.ok("SupOpening" in Run.Stored);
-  Run.Press("R");
-  Assert.ok(!("SupOpening" in Run.Stored));
-  await Shows(Run.BodyRef, "Intro will replay on the next reload");
-});
-
 Test("every tab renders for a signed in admin without a screen failure", async function () {
   await Person("alice", "Alice");
   await Admin("alice");
@@ -583,7 +571,7 @@ Test("the app connects to the project the remote file picked, and Profile never 
   Click(Run.Root, "You");
   await Until(function () { return Named(Run.Root, "Settings").length === 1; }, "profile", Run.Root);
   Click(Run.Root, "About");
-  await Shows(Run.Root, "Sup 26.12.4");
+  await Shows(Run.Root, "Sup 26.12.5");
   Assert.ok(!/firebase|unifi|backend/i.test(Run.Root.textContent));
 });
 
@@ -614,7 +602,7 @@ Test("Account opens on Sign Up, on the left, and the tabs slide, fold the extras
   Click(Run.Root, "Sign Up");
   Assert.equal(Tabs[0].className, "Tab On");
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Fold Form"; }).length, 1);
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.4"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.5"));
   Assert.equal(All(Run.Root, function (Item) { return Item.textContent === "Account"; }).length, 0);
   ["Username", "Password", "Confirm Password"].forEach(function (Name) { Assert.equal(Input(Run.Root, Name).placeholder, Name); });
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Cap"; }).length, 0);
@@ -739,7 +727,7 @@ Test("Account: signing in does not record an agreement, and a failed sign up doe
   Fill(Run.Root, "Password", "secret12");
   Submit(Run.Root);
   await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "signed in", Run.Root);
-  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.4"), null);
+  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.5"), null);
 });
 
 Test("Account: pressing the button fades the screen at once, before the sign in answers, and a failure fades it back", async function () {
@@ -799,7 +787,7 @@ Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Photos
   Click(Run.Root, "Friends");
   await Shows(Run.Root, "No Friends Yet");
   Assert.equal(Buttons[0].className, "On");
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.4"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.5"));
 });
 
 Test("the Chats tab gets a green dot while a DM or GC has messages you have not opened, and loses it once you open them", async function () {
@@ -1342,27 +1330,6 @@ Test("GC Info: the owner flips who can send and makes an admin from the panel, a
   await Until(function () { return Named(Again.Root, "Flow").length === 1 && All(Again.Root, function (Item) { return Item.tagName === "TEXTAREA"; }).length === 1; }, "admin composer", Again.Root);
 });
 
-Test("D on Messages fills the inbox with demo chats you can open, react in and send to, and a second D brings the real data back", async function () {
-  await Person("alice", "Alice");
-  const Run = await Launch("alice", { Home: "Chats" });
-  await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "empty inbox", Run.Root);
-  Run.Press("d");
-  await Until(function () { return Named(Run.Root, "Convo").length === 5; }, "demo chats", Run.Root);
-  Assert.ok(Run.Root.textContent.includes("Weekend Crew"));
-  Assert.ok(Run.Root.textContent.includes("Design Club"));
-  Named(Run.Root, "Convo")[0].click();
-  await Until(function () { return Run.Root.textContent.includes("Are we still on for dinner at eight?"); }, "thread", Run.Root);
-  Assert.ok(Run.Root.textContent.includes("🔥 2"));
-  Click(Run.Root, "😂");
-  await Until(function () { return Run.Root.textContent.includes("😂 1"); }, "reacted", Run.Root);
-  const Box = All(Run.Root, function (Item) { return Item.tagName === "TEXTAREA"; })[0];
-  Box.value = "demo hello";
-  Click(Run.Root, "Send");
-  await Until(function () { return Run.Root.textContent.includes("demo hello"); }, "sent in demo", Run.Root);
-  Run.Press("d");
-  await Until(function () { return Run.Root.textContent.includes("Team Sup") && !Run.Root.textContent.includes("Weekend Crew"); }, "real again", Run.Root);
-});
-
 Test("Messages, Camera, Contacts and Profile drop the frame so their panels sit on the page, and Board keeps it", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Home: "Chats", Gear: Camera() });
@@ -1469,22 +1436,6 @@ Test("Contacts: Online lists everyone online, not just contacts, with the ring, 
   Click(Run.Root, "Add Friend", 1);
   for (let Tries = 0; Tries < 100 && !(await Alice.Contacts()).length; Tries++) await new Promise(function (Done) { setTimeout(Done, 20); });
   Assert.equal((await Alice.Contacts())[0].Id, "dana");
-});
-
-Test("D on Contacts fills it with demo people, some online, one blocked", async function () {
-  await Person("alice", "Alice");
-  const Run = await Launch("alice", { Home: "Contacts" });
-  await Shows(Run.Root, "No Friends Yet");
-  Run.Press("d");
-  await Until(function () { return Named(Run.Root, "Convo").length === 5; }, "demo contacts", Run.Root);
-  await Until(function () { return Named(Run.Root, "Big").some(function (Item) { return Item.textContent === "Jonny"; }); }, "nickname", Run.Root);
-  await Until(function () { return Named(Run.Root, "Prev").filter(function (Item) { return Item.textContent === "Online"; }).length === 2; }, "two online", Run.Root);
-  Click(Run.Root, "Online");
-  await Until(function () { return Named(Run.Root, "Convo").length === 3 && Named(Run.Root, "Convo")[1].textContent.includes("Nova"); }, "everyone online, not just contacts", Run.Root);
-  Click(Run.Root, "Blocked");
-  await Until(function () { return Named(Run.Root, "Convo").length === 1; }, "demo blocked", Run.Root);
-  Run.Press("d");
-  await Shows(Run.Root, "No Friends Yet");
 });
 
 Test("every face is an emoji: yours changes from Profile and shows everywhere, a GC's changes from its details panel by the owner", async function () {

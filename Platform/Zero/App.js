@@ -263,34 +263,6 @@ const App = (function () {
       });
     };
 
-    if (Win && Win.addEventListener) {
-      Win.addEventListener("keydown", function (Event) {
-        if (String(Event.key).toLowerCase() !== "r" || Event.metaKey || Event.ctrlKey || Event.altKey) return;
-        const Tag = Event.target && Event.target.tagName;
-        if (Tag === "INPUT" || Tag === "TEXTAREA" || Tag === "SELECT") return;
-        try {
-          Win.localStorage.removeItem(Setup.Marker);
-        } catch (Problem) {}
-        Say("Intro will replay on the next reload");
-      });
-    }
-
-    if (Win && Win.addEventListener) {
-      Win.addEventListener("keydown", function (Event) {
-        if (String(Event.key).toLowerCase() !== "d" || Event.metaKey || Event.ctrlKey || Event.altKey) return;
-        const Tag = Event.target && Event.target.tagName;
-        if (Tag === "INPUT" || Tag === "TEXTAREA" || Tag === "SELECT") return;
-        if (!Ctx || !Ctx.Go || !Ctx.Cloud) return;
-        Ctx.Demo = !Ctx.Demo;
-        if (!Ctx.Demo) Demo.Reset();
-        Say(Ctx.Demo ? "Demo data on. Press D to turn it off" : "");
-        const Here = Ctx.Route ? Ctx.Route[0] : "";
-        if (Here === "Chats" || Here === "Chat") Ctx.Go("Chats");
-        else if (Here === "Contacts") Ctx.Go("Contacts");
-        else Ctx.Go("Chats");
-      });
-    }
-
     return Boot().then(function () {
       return { Go: function () { if (Ctx && Ctx.Go) Ctx.Go.apply(null, arguments); } };
     });

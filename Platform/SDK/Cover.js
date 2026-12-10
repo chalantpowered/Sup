@@ -709,23 +709,7 @@ Test("a real update on the second load shows (Updating) over the shipped version
   Assert.equal(Marked(Run, "Stage", "On").length, 0);
 });
 
-Test("the temporary R hotkey clears the opening marker so the next reload replays the intro", async function () {
+Test("R does nothing: the opening marker is never cleared by a key", async function () {
   const Run = await Play(Object.assign({ Presses: [{ At: 1000, Key: "r" }] }, Cached));
-  const Cleared = Run.Writes.find(function (Item) { return Item.Key === "SupOpening" && Item.Value === null; });
-  Assert.equal(Cleared.At, 1000);
-  Assert.ok(!("SupOpening" in Run.Left));
-  const Next = await Play(Object.assign({ First: true, Baseline: true }, {}));
-  Assert.equal(Marked(Next, "Stage", "On")[0].At, 0);
+  Assert.equal(Run.Writes.filter(function (Item) { return Item.Key === "SupOpening" && Item.Value === null; }).length, 0);
 });
-
-Test("pressing R during the intro still replays it: the intro does not write the marker back", async function () {
-  const Run = await Play({ First: true, Baseline: true, Presses: [{ At: 3000, Key: "R" }] });
-  Assert.ok(!("SupOpening" in Run.Left));
-  Assert.equal(Run.Writes.filter(function (Item) { return Item.Key === "SupOpening" && Item.Value === "26.12.1"; }).length, 0);
-});
-
-Test("R with a modifier is left alone, so the browser's own reload shortcut is not hijacked", async function () {
-  const Run = await Play(Object.assign({ Presses: [{ At: 1000, Key: "r", Meta: true }, { At: 1200, Key: "x" }] }, Cached));
-  Assert.equal(Run.Writes.filter(function (Item) { return Item.Key === "SupOpening"; }).length, 0);
-});
-
