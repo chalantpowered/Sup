@@ -76,6 +76,8 @@ const Messages = (function () {
     }
   };
 
+  const Gap = 15 * 60000;
+
   const Hide = function (Ctx, Kept, Path) {
     Kept.add(Path);
     try {
@@ -513,8 +515,12 @@ const Messages = (function () {
         return Read ? H("span", { Class: "Tick3 Read", AriaLabel: "Read", Html: Icons.Twice }) : H("span", { Class: "Tick3", AriaLabel: "Sent", Html: Icons.Check });
       };
 
-      const Meta = function (Row) {
-        return H("span", { Class: "Meta" }, Row.Data.Edited && !Row.Data.Deleted ? H("span", { Text: "Edited" }) : null, H("span", { Text: Clock(Row.Data.At) }), Mine(Row) && !Row.Data.Deleted ? Ticks(Row) : null);
+      const Under = function (Row, Newest) {
+        const Edited = Row.Data.Edited && !Row.Data.Deleted;
+        const Status = Newest && !Row.Data.Deleted;
+        if (!Edited && !Status) return null;
+        const Word = Row.Data.Pending ? "Sending" : Ticks(Row).ariaLabel;
+        return H("div", { Class: "Under8" }, Edited ? H("span", { Text: "Edited" }) : null, Edited && Status ? H("span", { Text: "·" }) : null, Status ? Ticks(Row) : null, Status ? H("span", { Text: Word }) : null);
       };
 
       const Jump = function (Key) {
@@ -552,6 +558,7 @@ const Messages = (function () {
         const Out = [];
         let Day2 = "";
         let Split2 = false;
+        const Newest = List.slice().reverse().find(function (Row) { return Mine(Row) && !Row.Data.Deleted; });
         List.forEach(function (Row, Index) {
           const Data2 = Row.Data;
           const Path = Place.Messages + "/" + Row.Id;
@@ -560,24 +567,26 @@ const Messages = (function () {
           const After = List[Index + 1];
           const Today2 = Day(Data2.At);
           if (Today2 !== Day2) {
-            Out.push(H("div", { Class: "Day2" }, H("span", { Text: Today2 })));
+            Out.push(H("div", { Class: "Day2" }, H("span", { Text: Today2 + " " + Clock(Data2.At) })));
             Day2 = Today2;
+          } else if (Before2 && (Data2.At || 0) - (Before2.Data.At || 0) >= Gap) {
+            Out.push(H("div", { Class: "Day2 Time8" }, H("span", { Text: Clock(Data2.At) })));
           }
           if (!Split2 && !State2.Cleared && !Own && !Data2.Pending && Data2.At > Before) {
             const Unread = List.slice(Index).filter(function (Each) { return !Mine(Each); }).length;
             Out.push(H("div", { Class: "Day2 New2" }, H("span", { Text: Unread + (Unread === 1 ? " Unread Message" : " Unread Messages") })));
             Split2 = true;
           }
-          const First = !Before2 || Before2.Data.Author !== Data2.Author || Day(Before2.Data.At) !== Today2;
-          const Last = !After || After.Data.Author !== Data2.Author || Day(After.Data.At) !== Today2;
+          const First = !Before2 || Before2.Data.Author !== Data2.Author || Day(Before2.Data.At) !== Today2 || (Data2.At || 0) - (Before2.Data.At || 0) >= Gap;
+          const Last = !After || After.Data.Author !== Data2.Author || Day(After.Data.At) !== Today2 || (After.Data.At || 0) - (Data2.At || 0) >= Gap;
           const Bub = H("div", { Class: "Bub" + (First ? " First" : "") + (Last ? " Last" : "") });
           const Item = H("div", { Class: "Msg" + (Own ? " Own" : "") + (First ? " Head2" : "") + (Data2.Pending ? " Wait" : "") });
           Item.Key = Row.Id;
           const Slot = Group && !Own ? (Last ? H("span", { Class: "Slot" }, Parts.Face(Ctx, Data2.Author)) : H("span", { Class: "Slot" })) : null;
-          if (First && Group && !Own) Bub.appendChild(H("div", { Class: "Sender Ink" + Parts.Hue(Data2.Author) }, Parts.Who(Ctx, Data2.Author, true)));
+          if (First && Group && !Own) Item.appendChild(H("div", { Class: "Sender Ink" + Parts.Hue(Data2.Author) }, Parts.Who(Ctx, Data2.Author, true)));
           if (Data2.Deleted) {
             Bub.className += " Gone2";
-            Bub.appendChild(H("div", { Class: "Body3" }, H("span", { Class: "Ban", Html: Icons.Ban }), H("span", { Text: Own ? "You Deleted This Message" : "This Message Was Deleted" }), H("span", { Class: "Room3" }, Meta(Row)), Meta(Row)));
+            Bub.appendChild(H("div", { Class: "Body3" }, H("span", { Class: "Ban", Html: Icons.Ban }), H("span", { Text: Own ? "You Deleted This Message" : "This Message Was Deleted" })));
             Item.appendChild(H("div", { Class: "Lane" }, Slot, Bub));
             Out.push(Item);
             return;
@@ -592,7 +601,7 @@ const Messages = (function () {
           if (Data2.Uploading) Bub.appendChild(H("div", { Class: "Small Up3", Text: Data2.Uploading }));
           const Lone2 = Alone(Data2.Text) && !Data2.Reply && !(Data2.Files && Data2.Files.length) && !Data2.Uploading;
           if (Lone2) Bub.className += " Big3";
-          Bub.appendChild(H("div", { Class: "Body3" }, Linked(Data2.Text), H("span", { Class: "Room3" }, Meta(Row)), Meta(Row)));
+          Bub.appendChild(H("div", { Class: "Body3" }, Linked(Data2.Text)));
           const Seen2 = Data2.Reactions || {};
           const Keys = Object.keys(Seen2).filter(function (Key) { return Seen2[Key].length; }).sort(function (A, B) { return Seen2[B].length - Seen2[A].length; });
           const Chips = Keys.length ? H("div", { Class: "Chips2" }, Keys.map(function (Key) {
@@ -616,6 +625,8 @@ const Messages = (function () {
               if (!Was) { State2.Menu = Row.Id; Fold3.className = "Fold Menu3"; }
             } }));
           Item.appendChild(H("div", { Class: "Lane" }, Slot, H("div", { Class: "Stack3" }, Bub, Chips), Tools3));
+          const Note2 = Under(Row, Row === Newest);
+          if (Note2) Item.appendChild(Note2);
           if (!Data2.Pending) {
             Item.appendChild(Pop);
             Item.appendChild(Fold3);

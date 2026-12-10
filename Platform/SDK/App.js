@@ -1431,7 +1431,7 @@ Test("Messages like WhatsApp: a day label, an unread divider, sent then read tic
   await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "row", Run.Root);
   Named(Run.Root, "Convo")[0].click();
   await Until(function () { return Named(Run.Root, "Msg").length === 2; }, "messages", Run.Root);
-  Assert.ok(Named(Run.Root, "Day2").some(function (Item) { return Item.textContent === "Today"; }));
+  Assert.ok(Named(Run.Root, "Day2").some(function (Item) { return Item.textContent.indexOf("Today ") === 0; }));
   Assert.ok(Named(Run.Root, "Day2").some(function (Item) { return Item.textContent === "2 Unread Messages"; }));
   const Link = All(Run.Root, function (Item) { return Item.tagName === "A"; })[0];
   Assert.equal(Link.href, "https://example.com/x");

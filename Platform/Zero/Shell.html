@@ -22,8 +22,8 @@ body.Home.Flush #Root { top: 26px; right: 26px; bottom: 26px; padding: 0; border
 body.Home #Side { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
 #Side .Mark { position: absolute; left: 30px; top: 26px; width: 32px; height: 32px; }
 #Side .Mark svg { display: block; width: 100%; height: 100%; }
-#Side button.Me8 { width: 36px; height: 36px; padding: 0; border-radius: 50%; overflow: hidden; background: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s, transform var(--Release); }
-.Me8 .Face { width: 100%; height: 100%; border-radius: 50%; font-size: 18px; }
+#Side button.Me8 { width: 44px; height: 44px; padding: 0; border-radius: 50%; overflow: hidden; background: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s .3s, transform var(--Release); }
+.Me8 .Face { width: 100%; height: 100%; border-radius: 50%; font-size: 23px; }
 body.Home #Side button.Me8:not(:empty) { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s, transform var(--Release); }
 #Side .Nav { position: absolute; left: 0; top: 0; bottom: 0; width: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 #Side .Foot { position: absolute; left: 0; bottom: 26px; width: 92px; display: flex; justify-content: center; }
@@ -32,8 +32,8 @@ body.Home #Side button.Me8:not(:empty) { opacity: 1; visibility: visible; transi
 #Side button:active { transform: none; }
 #Side button.On { color: #fff; pointer-events: none; cursor: default; }
 #Side button svg { display: block; width: 21px; height: 21px; transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
-#Side button.Hub { width: 56px; height: 56px; border-radius: 50%; }
-#Side button.Hub svg { width: 27px; height: 27px; }
+#Side button.Hub { width: 64px; height: 64px; border-radius: 50%; }
+#Side button.Hub svg { width: 31px; height: 31px; }
 #Side button:active svg { transform: scale(.9); transition: transform .22s cubic-bezier(.4, 0, .2, 1); }
 button, input, textarea, select { font: 500 14px/20px var(--Font); letter-spacing: -.01em; color: var(--Text); border: 0; outline: none; border-radius: 12px; }
 button { background: var(--Panel); padding: 8px 14px; cursor: pointer; transition: background var(--Soft), color var(--Soft), box-shadow var(--Soft), transform var(--Release); }
@@ -280,6 +280,10 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 @media (max-width: 760px) {
   #Side { top: auto; right: 0; width: auto; height: calc(64px + env(safe-area-inset-bottom)); background: var(--Bg); }
   #Side .Mark { display: none; }
+  #Side button.Me8 { width: 36px; height: 36px; }
+  .Me8 .Face { font-size: 18px; }
+  #Side button.Hub { width: 56px; height: 56px; }
+  #Side button.Hub svg { width: 27px; height: 27px; }
   #Side .Foot { position: fixed; left: auto; right: 16px; top: calc(env(safe-area-inset-top) + 15px); bottom: auto; width: auto; }
   #Side .Nav { bottom: auto; width: 100%; height: 64px; flex-direction: row; justify-content: space-around; gap: 0; }
   body.Home #Root, body.Home.Flush #Root { left: 0; right: 0; top: env(safe-area-inset-top); bottom: calc(64px + env(safe-area-inset-bottom)); padding: 10px; border-radius: 0; }
@@ -317,7 +321,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Convo .Whose { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .Convo .Prev { display: block; color: var(--Mute); font-size: 13px; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .Convo .Big { color: #fff; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.Cap3 { padding: 16px 18px; gap: 12px; align-items: center; box-shadow: 0 1px 0 #202020; }
+.Cap3 { flex: none; padding: 16px 18px; gap: 12px; align-items: center; box-shadow: 0 1px 0 #202020; }
 .Cap3 .Face, .Side2 .Head3 .Face { width: 40px; height: 40px; font-size: 22px; box-shadow: none; border-radius: 50%; }
 .Scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; overscroll-behavior: none; padding: 16px 18px; }
 .Scroll::-webkit-scrollbar { display: none; }
@@ -326,7 +330,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Msg.Own { align-items: flex-end; }
 .Bub { position: relative; box-sizing: border-box; max-width: 100%; min-height: 36px; padding: 8px 16px; border-radius: 22px; background: #1d1d1d; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; isolation: isolate; transition: opacity var(--Soft); }
 .Own .Bub { background: #10402c; }
-.Bub.Last::after { content: ""; position: absolute; left: -6px; bottom: 0; width: 28px; height: 22px; z-index: -1; background: inherit; clip-path: path("M28 0 L28 22 L4 22 Q0 22 2 19.5 Q6 14 6 0 Z"); pointer-events: none; }
+.Bub.Last::after { content: ""; position: absolute; left: -6px; bottom: 0; width: 28px; height: 18px; z-index: -1; background: inherit; clip-path: path("M28 0 L28 18 L8.5 18 C4 18 0.5 17.4 0.5 16.1 C0.5 15 2.2 14.3 3.6 12.9 C5.3 11.2 6 8.4 6 0 Z"); pointer-events: none; }
 .Own .Bub.Last::after { left: auto; right: -6px; transform: scaleX(-1); }
 .Big3.Last::after { display: none; }
 .Bub .Text { white-space: pre-wrap; }
@@ -421,16 +425,12 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Own .Stack3 { align-items: flex-end; }
 .Body3 { position: relative; white-space: pre-wrap; overflow-wrap: anywhere; }
 .Body3 a { color: #53bdeb; text-decoration: underline; text-underline-offset: 2px; }
-.Room3 { display: inline-block; padding-left: 12px; visibility: hidden; }
-.Meta { position: absolute; right: 0; bottom: -4px; display: inline-flex; align-items: center; gap: 4px; color: rgba(255, 255, 255, .5); font-size: 11px; line-height: 14px; white-space: nowrap; }
-.Room3 .Meta { position: static; }
 .Tick3 { display: grid; }
 .Tick3 svg { display: block; width: 14px; height: 14px; }
 .Tick3.Read { color: #53bdeb; }
 .Big3 { padding: 0; background: none; }
 .Own .Big3 { background: none; }
 .Big3 .Text { font-size: 40px; line-height: 50px; }
-.Big3 .Meta { bottom: -2px; padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, .5); }
 .Gone2 .Body3 { color: var(--Mute); font-style: italic; }
 .Ban { display: inline-block; margin-right: 6px; vertical-align: -2px; }
 .Ban svg { display: block; width: 14px; height: 14px; }
@@ -460,6 +460,11 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Item2:hover { background: #2a2a2a; }
 .Hot2 { color: #ff6b6b; }
 .Day2 { display: flex; justify-content: center; margin: 14px 0 8px; }
+.Msg > .Sender { padding: 0 16px 4px; }
+.Msg:has(.Slot) > .Sender, .Msg:has(.Slot) > .Under8 { padding-left: 50px; }
+.Under8 { display: flex; align-items: center; gap: 4px; margin-top: 4px; padding: 0 16px; color: var(--Mute); font-size: 11px; line-height: 14px; font-weight: 500; }
+.Msg.Own > .Under8 { justify-content: flex-end; }
+.Day2.Time8 { margin: 10px 0 6px; }
 .Day2 span { padding: 4px 10px; border-radius: 999px; background: #1d1d1d; color: #a3a3a3; font-size: 12px; line-height: 16px; font-weight: 500; }
 .New2 span { color: var(--Accent); }
 .Wait .Bub { opacity: .7; }
@@ -502,6 +507,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Round4.End4 svg { transform: rotate(135deg); }
 .Round4.Take4 { background: var(--Accent); color: #0c0c0c; }
 .Banner4 { padding: 0 18px; }
+.Banner4.Fold.Shut { margin-top: 0; }
 .Line4 { gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--Deep); font-size: 13px; }
 .Line4 .Pill { margin-left: 0; background: var(--Accent); color: #0c0c0c; }
 .Chips3 { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
