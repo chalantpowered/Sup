@@ -573,6 +573,8 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Account .Card { border-radius: 40px; background: var(--Panel5); }
 .Account input, .Account textarea { display: block; width: 100%; box-sizing: border-box; border-radius: 22px; padding: 12px 20px; background: var(--Night); }
 .Account textarea { resize: none; min-height: 92px; }
+.Account input::placeholder, .Account textarea::placeholder { color: #5b7a62; opacity: 1; }
+.Account input:focus::placeholder, .Account textarea:focus::placeholder { color: #3d5443; }
 .Account .Hidden2 { display: none; }
 .Account .Tabs { border-radius: 22px; background: var(--Night); }
 .Account .Tab::before { border-radius: 18px; background: var(--Pill5); }
