@@ -45,7 +45,6 @@ input::placeholder, textarea::placeholder { color: #525252; transition: color va
 input:focus::placeholder { color: #3a3a3a; }
 input { height: 44px; box-sizing: border-box; }
 textarea { width: 100%; box-sizing: border-box; min-height: 60px; }
-.Status { min-height: 1.4em; color: var(--Accent); padding: 6px 0; }
 .Section { position: relative; background: var(--Panel); border-radius: 22px; padding: 18px; margin: 12px 0; }
 .Section .Section { background: var(--Deep); box-shadow: 0 1px 2px rgba(0, 0, 0, .1), inset 0 1px 0 rgba(255, 255, 255, .06); }
 .Section h2 { font: 500 11px/12px var(--Font); text-transform: uppercase; color: var(--Mute); margin: 0 0 12px; }
@@ -62,7 +61,6 @@ textarea { width: 100%; box-sizing: border-box; min-height: 60px; }
 @keyframes Appear { from { opacity: 0; } }
 @keyframes Bloom { from { opacity: 0; transform: scale(.94); filter: blur(10px); } }
 .Full { height: 100%; }
-.Status:empty { display: none; }
 .Tile { position: relative; display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; box-sizing: border-box; padding: 0; border-radius: 22px; background: var(--Panel); box-shadow: inset 0 0 0 1px transparent; text-align: left; overflow: hidden; animation: Bloom .6s var(--Ease) both; transition: box-shadow var(--Soft), transform var(--Release); }
 .Live { cursor: pointer; }
 .Live:hover { background: var(--Panel); box-shadow: inset 0 0 0 1px #2a2a2a; }

@@ -559,7 +559,7 @@ Test("temporary R hotkey clears the opening marker, except in a field or with a 
   Assert.ok("SupOpening" in Run.Stored);
   Run.Press("R");
   Assert.ok(!("SupOpening" in Run.Stored));
-  await Shows(Run.Root, "Intro will replay on the next reload");
+  await Shows(Run.BodyRef, "Intro will replay on the next reload");
 });
 
 Test("every tab renders for a signed in admin without a screen failure", async function () {
@@ -1297,7 +1297,7 @@ Test("Messages: the name chevron slides in the details panel with handles and bi
   Assert.equal(Named(Run.Root, "Split")[0].className, "Split Open");
   await Until(function () { return Run.Root.textContent.includes("@bob") && Run.Root.textContent.includes("@alice · hi there"); }, "profiles", Run.Root);
   Click(Run.Root, "Block");
-  await Until(function () { return Run.Root.textContent.includes("Blocked"); }, "blocked", Run.Root);
+  await Until(function () { return Run.BodyRef.textContent.includes("Blocked"); }, "blocked", Run.BodyRef);
   Click(Run.Root, "Close");
   Assert.equal(Named(Run.Root, "Split")[0].className, "Split");
   Assert.equal(Named(Run.Root, "Who2")[0].className, "Who2");

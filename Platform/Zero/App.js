@@ -7,7 +7,6 @@ const App = (function () {
     const Root = Services.Root;
     const Setup = Services.Setup;
     const Win = Services.Window;
-    const Status = H("div", { Class: "Status" });
     const Side = Services.Side || H("nav");
     const Page = Services.Body || H("div");
     const Buttons = {};
@@ -21,13 +20,12 @@ const App = (function () {
     let Held = false;
     let Turn = 0;
 
-    const Say = function (Text) {
-      Status.textContent = Text;
-    };
-
     const Alarm = Alerts.Create(Page, Win);
     const Fail = Alarm.Raise;
     const Notify = Alarm.Notify;
+    const Say = function (Text) {
+      if (Text) Notify({ Text: String(Text) });
+    };
 
     const Mine = H("button", { Class: "Me8", Type: "button", AriaLabel: "You", Click: function () { if (Ctx && Ctx.Go) Ctx.Go("Me"); } });
     Dom.Fill(Side,
@@ -62,7 +60,7 @@ const App = (function () {
       Page.className = Tabbed ? (Kinds.indexOf("Mail") !== -1 ? "Home Flush" : "Home") : "";
       Own();
       const Main = H("main", { Class: ["Booth", "Mail"].some(function (Kind) { return Kinds.indexOf(Kind) !== -1; }) ? "Rise Full" : "Rise" });
-      Dom.Fill(Root, Status, Main);
+      Dom.Fill(Root, Main);
       const Route = Ctx && Ctx.Route ? Ctx.Route[0] : "";
       Tabs.forEach(function (Tab) { Buttons[Tab.Route].className = [Tab.Big ? "Hub" : "", Tab.Route === (Group[Route] || Route) ? "On" : ""].filter(Boolean).join(" "); });
       Dom.Fill(Main, Content);

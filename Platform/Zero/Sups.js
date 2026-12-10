@@ -415,6 +415,7 @@ const Sups = (function () {
         const Hash = await Fingerprint(Base64);
         for (const Id of Targets) await Ctx.Cloud.Snap(Id, Base64, "", Hash);
         if (Options.Done) {
+          Ctx.Say(Targets.length === 1 ? "Sent" : "Sent To " + Targets.length + " Chats");
           State.Busy = false;
           Options.Done(Targets);
           return;
