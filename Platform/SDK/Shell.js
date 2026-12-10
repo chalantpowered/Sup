@@ -131,7 +131,6 @@ Test("Chats is two separate panels: a title header with bare New Chat and Friend
   Assert.ok(/\.Icon6 \{[^}]*background: none/.test(Page));
   Assert.ok(/\.Square\.Back5 \{ display: none; \}/.test(Page));
   Assert.ok(/\.Square \{[^}]*width: 44px; height: 44px[^}]*background: var\(--Well\)/.test(Page));
-  Assert.ok(!/\.Square \{[^}]*border-radius: 50%/.test(Page));
 });
 
 Test("the empty texts are centered on the screen, not their panel, and the New Chat pencil is the sidebar's gray", function () {
@@ -146,22 +145,24 @@ Test("inbox rows: the name is white, the latest message is gray and cut with an 
   Assert.ok(!/\.Pip\b/.test(Page));
 });
 
-Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls, 10 nested, 7 small, and circles only where round is the point (the clock, the shutter, presence lamps), never a face; the auth pages are pills (40 cards, 22 pills, 18 inner, a round tick and photo)", function () {
+Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls, full pills for small parts, and every square thing (faces, badges, icon buttons) a circle; the auth pages are pills (40 cards, 22 pills, 18 inner)", function () {
   const Found = [];
   Page.replace(/([^{}]*)\{([^}]*)\}/g, function (Whole, Selector, Body) {
     const Hit = /border-radius:\s*([^;]+);/.exec(Body);
-    if (Hit) Found.push({ Selector: Selector.trim(), Value: Hit[1].trim() });
+    const Wide = /(?:^|[;\s])width:\s*(\d+px)/.exec(Body);
+    const High = /(?:^|[;\s])height:\s*(\d+px)/.exec(Body);
+    if (Hit) Found.push({ Selector: Selector.trim(), Value: Hit[1].trim(), Square: Boolean(Wide && High && Wide[1] === High[1]) });
     return Whole;
   });
   Assert.ok(Found.length > 30);
   for (const Each of Found) {
     const Pill = /^\.Account /.test(Each.Selector);
-    Assert.ok(["0", "999px", "22px", "14px", "12px", "10px", "7px", "50%"].concat(Pill ? ["40px", "18px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
-    if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring|Me8/.test(Each.Selector), Each.Selector);
+    Assert.ok(["0", "999px", "22px", "14px", "12px", "10px", "50%"].concat(Pill ? ["40px", "18px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
+    if (Each.Square) Assert.equal(Each.Value, "50%", Each.Selector);
   }
-  Assert.ok(/\.Face \{[^}]*border-radius: 7px/.test(Page));
-  Assert.ok(!/Circle/.test(Page));
-  Assert.ok(/\.Slot \.Face \{[^}]*border-radius: 7px/.test(Page));
+  Assert.ok(/\.Face \{[^}]*border-radius: 50%/.test(Page));
+  Assert.ok(/\.Square \{ border-radius: 50%; \}/.test(Page));
+  for (const Name of ["Chip2", "Emoji", "Pill", "Tag2", "Item2", "Flag"]) Assert.ok(new RegExp("\\." + Name + " \\{[^}]*border-radius: 999px").test(Page), Name);
 });
 
 Test("messages are pills fitted to their text, and the last of a run has a rounded speech tail in its own colour", function () {

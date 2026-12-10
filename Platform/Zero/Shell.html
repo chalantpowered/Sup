@@ -27,12 +27,12 @@ body.Home #Side { opacity: 1; visibility: visible; transition: opacity .3s ease,
 body.Home #Side button.Me8:not(:empty) { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s, transform var(--Release); }
 #Side .Nav { position: absolute; left: 0; top: 0; bottom: 0; width: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
 #Side .Foot { position: absolute; left: 0; bottom: 26px; width: 92px; display: flex; justify-content: center; }
-#Side button { position: relative; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 12px; background: none; color: #949494; transition: color .2s ease; }
+#Side button { position: relative; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 50%; background: none; color: #949494; transition: color .2s ease; }
 #Side button:hover { color: #d4d4d4; background: none; }
 #Side button:active { transform: none; }
 #Side button.On { color: #fff; pointer-events: none; cursor: default; }
 #Side button svg { display: block; width: 21px; height: 21px; transition: transform .45s cubic-bezier(.22, 1, .36, 1); }
-#Side button.Hub { width: 56px; height: 56px; border-radius: 14px; }
+#Side button.Hub { width: 56px; height: 56px; border-radius: 50%; }
 #Side button.Hub svg { width: 27px; height: 27px; }
 #Side button:active svg { transform: scale(.9); transition: transform .22s cubic-bezier(.4, 0, .2, 1); }
 button, input, textarea, select { font: 500 14px/20px var(--Font); letter-spacing: -.01em; color: var(--Text); border: 0; outline: none; border-radius: 12px; }
@@ -80,15 +80,15 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Clamp { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin: 0 0 10px; }
 .Number { color: #fff; font-weight: 600; font-size: 64px; line-height: 64px; letter-spacing: -.04em; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .Off { display: none; }
-.Badge { flex: none; width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; color: #fff; }
+.Badge { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
 .Badge svg { display: block; width: 16px; height: 16px; }
 .Green { background: var(--Accent); color: #04140a; }
 .Blue { background: #2f6bff; }
 .Purple { background: #8a5cff; }
 .Pink { background: #ff4fa0; }
 .Orange { background: #ff8a2b; }
-.Face { flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 14px; line-height: 1; font-weight: 400; color: #fff; }
-.Face.Big { width: 34px; height: 34px; font-size: 20px; border-radius: 10px; }
+.Face { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; line-height: 1; font-weight: 400; color: #fff; }
+.Face.Big { width: 34px; height: 34px; font-size: 20px; border-radius: 50%; }
 .Hue0 { background: #12301f; }
 .Hue1 { background: #14244a; }
 .Hue2 { background: #261b4a; }
@@ -99,7 +99,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Faces { display: flex; margin-left: auto; }
 .Faces .Face + .Face { margin-left: -8px; }
 .Faces .Face { box-shadow: 0 0 0 2px var(--Panel); }
-.Flag { padding: 3px 9px; border-radius: 7px; font-size: 12px; line-height: 16px; font-weight: 500; color: #ff8a2b; background: rgba(255, 138, 43, .14); transition: opacity var(--Soft); }
+.Flag { padding: 3px 9px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 500; color: #ff8a2b; background: rgba(255, 138, 43, .14); transition: opacity var(--Soft); }
 .Flag.Off { display: none; }
 .Flag.Solid { color: #fff; background: rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .Speech { position: absolute; right: 26px; top: -6px; font: 700 200px/1 var(--Font); color: #fff; opacity: .05; pointer-events: none; }
@@ -107,10 +107,10 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Echo { display: flex; align-items: center; gap: 8px; min-width: 0; opacity: .5; }
 .Echo .Face { width: 20px; height: 20px; font-size: 12px; }
 .Echo .Line { color: #fff; font-size: 13px; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.Reply { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; border-radius: 14px; background: var(--Well); box-shadow: inset 0 0 0 1px #202020; transition: box-shadow var(--Soft); }
+.Reply { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 14px; border-radius: 22px; background: var(--Well); box-shadow: inset 0 0 0 1px #202020; transition: box-shadow var(--Soft); }
 .Reply:focus-within { box-shadow: inset 0 0 0 1px #34343a; }
 .Compose { flex: 1; min-width: 0; height: 36px; padding: 0; background: none; box-shadow: none; border-radius: 0; font-size: 14px; }
-.Send { position: relative; flex: none; width: 36px; height: 36px; padding: 0; border-radius: 10px; display: grid; place-items: center; background: #222; color: #fff; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
+.Send { position: relative; flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: #222; color: #fff; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
 .Send:hover { background: #2c2c2c; }
 .Send:active { transform: scale(.92); transition: background var(--Soft), color var(--Soft), transform var(--Press); }
 .Arrow, .Okay { grid-area: 1 / 1; display: grid; transition: opacity var(--Swap), transform .3s var(--Ease); }
@@ -119,7 +119,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Sent { background: var(--Accent); color: #04140a; }
 .Sent .Arrow { opacity: 0; transform: scale(.5); }
 .Sent .Okay { opacity: 1; transform: scale(1); }
-.Pill { padding: 6px 12px; border-radius: 7px; background: #222; color: #fff; font-size: 12px; line-height: 16px; font-weight: 500; margin-left: auto; }
+.Pill { padding: 6px 12px; border-radius: 999px; background: #222; color: #fff; font-size: 12px; line-height: 16px; font-weight: 500; margin-left: auto; }
 .Pill:hover { background: #2c2c2c; }
 .Base { align-items: center; }
 .Photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); transition: transform 1.4s var(--Ease); }
@@ -179,7 +179,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Band { position: absolute; left: 0; right: 0; height: 44px; display: flex; align-items: center; background: rgba(0, 0, 0, .55); pointer-events: auto; }
 .Draw .Band { pointer-events: none; }
 .Grip { flex: none; width: 28px; height: 100%; cursor: grab; touch-action: none; position: relative; }
-.Grip::before { content: ""; position: absolute; left: 12px; top: 14px; bottom: 14px; width: 4px; border-radius: 7px; background: rgba(255, 255, 255, .4); }
+.Grip::before { content: ""; position: absolute; left: 12px; top: 14px; bottom: 14px; width: 4px; border-radius: 999px; background: rgba(255, 255, 255, .4); }
 .Said2 { flex: 1; min-width: 0; height: 100%; padding: 0 28px 0 0; background: transparent; color: #fff; text-align: center; font-weight: 700; font-size: 18px; border-radius: 0; }
 .Said2::placeholder { color: rgba(255, 255, 255, .5); }
 .Burst { position: absolute; z-index: 3; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .3s ease; }
@@ -196,7 +196,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Edit .Edge { opacity: 1; visibility: visible; transition: opacity var(--Swap), visibility 0s; }
 .Shades { position: absolute; z-index: 5; left: 18px; right: 18px; bottom: 84px; display: flex; justify-content: center; gap: 10px; opacity: 0; visibility: hidden; transition: opacity var(--Swap), visibility 0s .22s; }
 .Draw .Shades { opacity: 1; visibility: visible; transition: opacity var(--Swap), visibility 0s; }
-.Dot { width: 26px; height: 26px; padding: 0; border-radius: 7px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .35); transition: box-shadow var(--Soft), transform var(--Release); }
+.Dot { width: 26px; height: 26px; padding: 0; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255, 255, 255, .35); transition: box-shadow var(--Soft), transform var(--Release); }
 .Dot.On { box-shadow: 0 0 0 3px #fff; transform: scale(1.15); }
 .Shade0 { background: #fff; }
 .Shade1 { background: #ff4d4d; }
@@ -215,18 +215,18 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Choose .Pick { opacity: 1; visibility: visible; transform: scale(1); transition: opacity var(--Swap), transform .3s var(--Ease), visibility 0s; }
 .Dests { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
 .Dests::-webkit-scrollbar { display: none; }
-.Dest { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: var(--Well); text-align: left; }
+.Dest { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 999px; background: var(--Well); text-align: left; }
 .Dest:hover { background: #141414; }
 .Dest .Whose { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .Dest .Big { line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.Tick2 { flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: #1c1c1c; color: transparent; transition: background var(--Soft), color var(--Soft); }
+.Tick2 { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #1c1c1c; color: transparent; transition: background var(--Soft), color var(--Soft); }
 .Tick2 svg { display: block; width: 14px; height: 14px; }
 .Dest.On .Tick2 { background: var(--Accent); color: #04140a; }
 .Waiting { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
 .Waiting::-webkit-scrollbar { display: none; }
-.Gift { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: transparent; text-align: left; transition: background var(--Soft); }
+.Gift { display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 999px; background: transparent; text-align: left; transition: background var(--Soft); }
 .Gift:hover { background: #1c1c1c; }
-.Gift .Face { width: 40px; height: 40px; font-size: 22px; border-radius: 12px; }
+.Gift .Face { width: 40px; height: 40px; font-size: 22px; border-radius: 50%; }
 .Gift .Whose { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .Gift .Big { color: #fff; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .Gift .Prev { color: var(--Mute); font-size: 13px; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -239,31 +239,31 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Viewer.Open { opacity: 1; visibility: visible; transform: scale(1); transition: opacity var(--Swap), transform .4s var(--Ease), visibility 0s; }
 .Shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .Veil { position: absolute; inset: 0; box-sizing: border-box; padding: 18px; display: flex; flex-direction: column; background: rgba(0, 0, 0, .35); }
-.Round { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .16); color: #fff; margin-left: auto; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.Round { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); color: #fff; margin-left: auto; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .Round svg { display: block; width: 18px; height: 18px; }
 .Card3 { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 14px 8px 18px; border-bottom: 1px solid #1c1c1c; }
 .Card3 .Pick3 { margin-bottom: 10px; }
 .Card3 .Words { margin: 0; font: 600 20px/26px var(--Font); letter-spacing: -.02em; }
 .Card3 .Bio2 { margin-top: 6px; color: #d4d4d4; font-size: 13px; line-height: 18px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.Face.Huge3 { width: 88px; height: 88px; font-size: 46px; border-radius: 22px; }
-.Face.Huge4 { width: 120px; height: 120px; font-size: 64px; border-radius: 22px; }
+.Face.Huge3 { width: 88px; height: 88px; font-size: 46px; border-radius: 50%; }
+.Face.Huge4 { width: 120px; height: 120px; font-size: 64px; border-radius: 50%; }
 .Stage3 { align-items: center; gap: 20px; flex-wrap: wrap; }
 .Stage3 .Moves { gap: 8px; }
 .Hidden2 { display: none; }
-.Settings .Convo .Badge { width: 40px; height: 40px; border-radius: 12px; }
+.Settings .Convo .Badge { width: 40px; height: 40px; border-radius: 50%; }
 .Settings .Convo .Badge svg { width: 18px; height: 18px; }
-.Out2 { margin: 0; height: 40px; border-radius: 12px; font-size: 13px; }
+.Out2 { margin: 0; height: 40px; border-radius: 999px; font-size: 13px; }
 .Panel { box-sizing: border-box; border-radius: 22px; background: var(--Panel); padding: 18px; display: flex; flex-direction: column; gap: 12px; animation: Bloom .6s var(--Ease) both; }
 .Panel .Cap { margin: 0; font: 500 11px/12px var(--Font); text-transform: uppercase; letter-spacing: .02em; color: var(--Mute); }
 .Panel .Field { display: flex; flex-direction: column; gap: 6px; }
 .Panel .Field .Cap { text-transform: none; font-size: 12px; }
 .Panel input, .Panel textarea { width: 100%; background: var(--Well); border-radius: 12px; }
 .Hero { flex-direction: row; align-items: center; gap: 16px; }
-.Hero .Face { width: 56px; height: 56px; font-size: 30px; box-shadow: none; border-radius: 14px; }
+.Hero .Face { width: 56px; height: 56px; font-size: 30px; box-shadow: none; border-radius: 50%; }
 .Line { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--Well); }
 .Blocks { display: flex; flex-direction: column; gap: 8px; }
 .Quiet3 { align-items: center; justify-content: center; text-align: center; height: 100%; gap: 10px; }
-.Huge { width: 56px; height: 56px; border-radius: 14px; }
+.Huge { width: 56px; height: 56px; border-radius: 50%; }
 .Huge svg { width: 28px; height: 28px; }
 .Mail { position: relative; height: 100%; display: grid; gap: 16px; grid-template-columns: 340px minmax(0, 1fr); }
 .Back5 { display: none; }
@@ -305,19 +305,20 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Hollow { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; text-align: center; pointer-events: none; color: var(--Mute); font: 500 17px/24px var(--Font); letter-spacing: -.01em; }
 .Square { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: var(--Well); color: #949494; font-weight: 500; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
 .Square:hover { color: #d4d4d4; }
+.Square { border-radius: 50%; }
 .Square svg { display: block; width: 18px; height: 18px; }
 .Square.On, .Square.On:hover { background: #262626; }
 .Convos { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; overscroll-behavior: none; }
 .Convos::-webkit-scrollbar { display: none; }
-.Convo { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; background: transparent; text-align: left; transition: background var(--Soft), transform var(--Release); }
+.Convo { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 999px; background: transparent; text-align: left; transition: background var(--Soft), transform var(--Release); }
 .Convo:hover { background: #1c1c1c; }
 .Convo.On { background: var(--Well); }
-.Convo .Face { width: 40px; height: 40px; font-size: 22px; box-shadow: none; border-radius: 12px; }
+.Convo .Face { width: 40px; height: 40px; font-size: 22px; box-shadow: none; border-radius: 50%; }
 .Convo .Whose { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .Convo .Prev { display: block; color: var(--Mute); font-size: 13px; line-height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .Convo .Big { color: #fff; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .Cap3 { padding: 16px 18px; gap: 12px; align-items: center; box-shadow: 0 1px 0 #202020; }
-.Cap3 .Face, .Side2 .Head3 .Face { width: 40px; height: 40px; font-size: 22px; box-shadow: none; border-radius: 12px; }
+.Cap3 .Face, .Side2 .Head3 .Face { width: 40px; height: 40px; font-size: 22px; box-shadow: none; border-radius: 50%; }
 .Scroll { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; overscroll-behavior: none; padding: 16px 18px; }
 .Scroll::-webkit-scrollbar { display: none; }
 .Stream { display: flex; flex-direction: column; gap: 2px; min-height: 100%; justify-content: flex-end; }
@@ -331,14 +332,14 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Bub .Text { white-space: pre-wrap; }
 .Cite2 { padding-left: 8px; box-shadow: inset 2px 0 0 var(--Accent); color: var(--Mute); font-size: 12px; line-height: 16px; }
 .Chips2 { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 4px; margin: -6px 0 4px; padding: 0 8px; }
-.Chip2 { padding: 0 7px; border-radius: 7px; background: #262626; box-shadow: 0 0 0 2px var(--Panel); font-size: 12px; line-height: 20px; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
+.Chip2 { padding: 0 7px; border-radius: 999px; background: #262626; box-shadow: 0 0 0 2px var(--Panel); font-size: 12px; line-height: 20px; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
 .Chip2.On { background: var(--Accent); color: #04140a; }
 .Bub .Fold.Shut { margin-top: -6px; }
 .Inner.Emojis { flex-direction: row; flex-wrap: wrap; gap: 4px; }
-.Emoji { padding: 4px 8px; border-radius: 7px; background: #222; font-size: 16px; line-height: 20px; }
+.Emoji { padding: 4px 8px; border-radius: 999px; background: #222; font-size: 16px; line-height: 20px; }
 .Acts { flex: none; align-self: center; display: flex; align-items: center; gap: 4px; opacity: 0; transition: opacity var(--Swap); }
 .Msg:hover .Acts, .Msg:focus-within .Acts { opacity: 1; }
-.Tiny { width: 26px; height: 26px; padding: 0; border-radius: 7px; display: grid; place-items: center; background: #222; color: #cfcfcf; }
+.Tiny { width: 26px; height: 26px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: #222; color: #cfcfcf; }
 .Tiny svg { display: block; width: 14px; height: 14px; }
 .Cite { padding: 0 18px; }
 .Cite .Inner { flex-direction: row; align-items: center; justify-content: space-between; }
@@ -360,13 +361,13 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Own .Lane { justify-content: flex-end; }
 .Own .Acts { order: -1; flex-direction: row-reverse; }
 .Slot { flex: none; width: 28px; height: 28px; }
-.Slot .Face { width: 28px; height: 28px; font-size: 16px; box-shadow: none; border-radius: 7px; }
+.Slot .Face { width: 28px; height: 28px; font-size: 16px; box-shadow: none; border-radius: 50%; }
 .Msg.Head2 { margin-top: 10px; }
 .Msg.Head2:first-child { margin-top: 0; }
 .Sender { color: var(--Mute); font-size: 12px; line-height: 16px; }
 .Cap3 .Whose { display: flex; flex-direction: column; align-items: flex-start; }
 .Cut { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.Who2 { display: flex; align-items: center; gap: 4px; max-width: 100%; padding: 0; background: none; color: #fff; border-radius: 7px; }
+.Who2 { display: flex; align-items: center; gap: 4px; max-width: 100%; padding: 0; background: none; color: #fff; border-radius: 999px; }
 .Who2:hover { background: none; }
 .Who2 .Words { margin: 0; font-size: 16px; line-height: 22px; }
 .Chev { flex: none; display: grid; color: var(--Mute); transition: transform .32s var(--Curve), color var(--Soft); }
@@ -389,7 +390,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Person { padding: 8px 12px; }
 .Person .Whose { display: flex; flex-direction: column; }
 .Person .Big { display: flex; align-items: center; gap: 6px; line-height: 18px; }
-.Tag2 { flex: none; padding: 1px 6px; border-radius: 7px; background: #222; color: var(--Mute); font-size: 11px; line-height: 16px; }
+.Tag2 { flex: none; padding: 1px 6px; border-radius: 999px; background: #222; color: var(--Mute); font-size: 11px; line-height: 16px; }
 .Moves .Pill { margin-left: 0; }
 .Rule2 { gap: 10px; font-size: 13px; line-height: 18px; color: #fff; }
 .Rule2 .Small { flex: none; }
@@ -401,10 +402,10 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Hero2 .Face.Live2, .Cap3 .Face.Live2 { box-shadow: 0 0 0 2px var(--Panel), 0 0 0 4px var(--Accent); }
 .Convo .Prev.Here { color: var(--Accent); }
 .Hero2 { gap: 16px; }
-.Hero2 .Face { width: 56px; height: 56px; font-size: 30px; box-shadow: none; border-radius: 14px; }
+.Hero2 .Face { width: 56px; height: 56px; font-size: 30px; box-shadow: none; border-radius: 50%; }
 .Hero2 .Words { margin: 0; -webkit-line-clamp: 1; }
 .Bio2 { color: #fff; font-size: 14px; line-height: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.Wide { flex: 1; margin: 0; height: 36px; padding: 0 12px; font-size: 13px; border-radius: 10px; }
+.Wide { flex: 1; margin: 0; height: 36px; padding: 0 12px; font-size: 13px; border-radius: 999px; }
 .Panel2 textarea { resize: none; }
 .Pick3 { padding: 0; background: none; cursor: pointer; transition: box-shadow var(--Soft), transform var(--Release); }
 .Pick3:hover, .Pick3.On { background: none; transform: scale(1.08); }
@@ -414,7 +415,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Glyph.On, .Glyph.On:hover { opacity: 1; transform: scale(1.2); }
 .Change { width: 100%; text-align: left; min-height: 52px; padding: 6px 12px; transition: background var(--Soft); }
 .Change:hover, .Change.On { background: #141414; }
-.Change .Face { width: 40px; height: 40px; font-size: 22px; box-shadow: none; border-radius: 12px; }
+.Change .Face { width: 40px; height: 40px; font-size: 22px; box-shadow: none; border-radius: 50%; }
 .Field3 { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .Stack3 { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: min(72%, 560px); }
 .Own .Stack3 { align-items: flex-end; }
@@ -429,7 +430,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Big3 { padding: 0; background: none; }
 .Own .Big3 { background: none; }
 .Big3 .Text { font-size: 40px; line-height: 50px; }
-.Big3 .Meta { bottom: -2px; padding: 1px 6px; border-radius: 7px; background: rgba(0, 0, 0, .5); }
+.Big3 .Meta { bottom: -2px; padding: 1px 6px; border-radius: 999px; background: rgba(0, 0, 0, .5); }
 .Gone2 .Body3 { color: var(--Mute); font-style: italic; }
 .Ban { display: inline-block; margin-right: 6px; vertical-align: -2px; }
 .Ban svg { display: block; width: 14px; height: 14px; }
@@ -439,7 +440,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Ink2 { color: #b59cff; }
 .Ink3 { color: #ff7ab8; }
 .Ink4 { color: #ffae5c; }
-.Quote2 { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-width: 180px; box-sizing: border-box; padding: 6px 10px; border-radius: 7px; background: rgba(0, 0, 0, .28); box-shadow: inset 3px 0 0 var(--Accent); text-align: left; font-size: 13px; line-height: 18px; }
+.Quote2 { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-width: 180px; box-sizing: border-box; padding: 6px 10px; border-radius: 22px; background: rgba(0, 0, 0, .28); box-shadow: inset 3px 0 0 var(--Accent); text-align: left; font-size: 13px; line-height: 18px; }
 .Quote2:hover { background: rgba(0, 0, 0, .4); }
 .Who3 { font-weight: 600; }
 .Gist { max-width: 100%; color: #b3b3b3; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -454,17 +455,17 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Own .Pop .Inner, .Own .Menu3 .Inner { align-items: flex-end; }
 .Emoji.On { background: var(--Accent); }
 .Menu3 .Inner > .Item2:first-child { margin-top: 0; }
-.Menu3 .Inner { gap: 0; padding: 4px; border-radius: 12px; background: #1f1f1f; }
-.Item2 { min-width: 190px; padding: 8px 12px; border-radius: 7px; background: none; text-align: left; font-size: 13px; line-height: 18px; }
+.Menu3 .Inner { gap: 0; padding: 4px; border-radius: 22px; background: #1f1f1f; }
+.Item2 { min-width: 190px; padding: 8px 12px; border-radius: 999px; background: none; text-align: left; font-size: 13px; line-height: 18px; }
 .Item2:hover { background: #2a2a2a; }
 .Hot2 { color: #ff6b6b; }
 .Day2 { display: flex; justify-content: center; margin: 14px 0 8px; }
-.Day2 span { padding: 4px 10px; border-radius: 7px; background: #1d1d1d; color: #a3a3a3; font-size: 12px; line-height: 16px; font-weight: 500; }
+.Day2 span { padding: 4px 10px; border-radius: 999px; background: #1d1d1d; color: #a3a3a3; font-size: 12px; line-height: 16px; font-weight: 500; }
 .New2 span { color: var(--Accent); }
 .Wait .Bub { opacity: .7; }
 .Msg > .Fold.Shut { margin-top: 0; }
 .Bub .Files { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-.Bub .Files button { padding: 6px 10px; border-radius: 7px; background: rgba(0, 0, 0, .28); color: #fff; font-size: 13px; line-height: 18px; }
+.Bub .Files button { padding: 6px 10px; border-radius: 999px; background: rgba(0, 0, 0, .28); color: #fff; font-size: 13px; line-height: 18px; }
 .Bub .Files button:hover { background: rgba(0, 0, 0, .4); }
 .Slot4 { display: contents; }
 .Files .Doc { display: flex; align-items: center; gap: 10px; min-width: 200px; max-width: 280px; padding: 8px 12px 8px 8px; border-radius: 12px; background: rgba(0, 0, 0, .28); color: #fff; text-align: left; transition: background var(--Soft), transform var(--Release); }
@@ -472,7 +473,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Files .Doc:active { transform: scale(.98); transition: transform var(--Press); }
 .Doc .Whose { min-width: 0; }
 .Doc .Words { margin: 0; font-size: 13px; line-height: 18px; }
-.Badge5 { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: #0f0f0f; color: var(--Accent); }
+.Badge5 { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #0f0f0f; color: var(--Accent); }
 .Badge5 svg, .Get2 svg { display: block; width: 18px; height: 18px; }
 .Get2 { flex: none; color: var(--Mute); transition: color var(--Soft); }
 .Doc:hover .Get2 { color: #fff; }
@@ -493,7 +494,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .People4 .Face { transition: box-shadow var(--Soft); }
 .People4 .Face.Talk4 { box-shadow: 0 0 0 2px var(--Panel), 0 0 0 4px var(--Accent); }
 .Keys4 { display: flex; justify-content: center; gap: 14px; transition: opacity var(--Soft); }
-.Round4 { width: 48px; height: 48px; padding: 0; border-radius: 12px; display: grid; place-items: center; background: #222; color: #fff; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
+.Round4 { width: 48px; height: 48px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: #222; color: #fff; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
 .Round4:active { transform: scale(.98); transition: transform var(--Press); }
 .Round4 svg { display: block; width: 20px; height: 20px; }
 .Round4.Mute4.On { background: #fff; color: #0c0c0c; }
@@ -504,7 +505,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Line4 { gap: 10px; margin-top: 10px; padding: 8px 8px 8px 12px; border-radius: 12px; background: var(--Deep); font-size: 13px; }
 .Line4 .Pill { margin-left: 0; background: var(--Accent); color: #0c0c0c; }
 .Chips3 { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; }
-.Chip3 { display: flex; align-items: center; gap: 6px; max-width: 240px; height: 28px; padding: 0 2px 0 8px; box-sizing: border-box; border-radius: 7px; background: #1d1d1d; font-size: 12px; }
+.Chip3 { display: flex; align-items: center; gap: 6px; max-width: 240px; height: 28px; padding: 0 2px 0 8px; box-sizing: border-box; border-radius: 999px; background: #1d1d1d; font-size: 12px; }
 .Chip3 .Words { margin: 0; min-width: 0; }
 .Chip3 .Small { flex: none; }
 .Chip3 .Tiny { width: 24px; height: 24px; background: none; }
@@ -512,10 +513,10 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Glyph3 svg { display: block; width: 14px; height: 14px; }
 @keyframes Flash { 0%, 50% { box-shadow: 0 0 0 2px var(--Accent); } 100% { box-shadow: 0 0 0 2px transparent; } }
 .Flash .Bub { animation: Flash 1.2s ease; }
-.Down { position: absolute; right: 18px; bottom: 12px; z-index: 2; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 12px; background: #262626; color: #d4d4d4; opacity: 0; visibility: hidden; transform: scale(.9); transition: opacity var(--Swap), transform .26s var(--Curve), visibility 0s .22s; }
+.Down { position: absolute; right: 18px; bottom: 12px; z-index: 2; width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: #262626; color: #d4d4d4; opacity: 0; visibility: hidden; transform: scale(.9); transition: opacity var(--Swap), transform .26s var(--Curve), visibility 0s .22s; }
 .Down.On { opacity: 1; visibility: visible; transform: scale(1); transition: opacity var(--Swap), transform .26s var(--Curve), visibility 0s; }
 .Down svg { display: block; width: 18px; height: 18px; }
-.Tally { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 7px; background: var(--Accent); color: #04140a; font-size: 11px; line-height: 18px; font-weight: 600; }
+.Tally { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; background: var(--Accent); color: #04140a; font-size: 11px; line-height: 18px; font-weight: 600; }
 .Tally:empty { display: none; }
 .Tray { padding: 0 18px; }
 .Tray .Inner { padding-top: 10px; max-height: 168px; overflow-y: auto; scrollbar-width: none; }
@@ -535,8 +536,8 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Card { display: flex; flex-direction: column; gap: 12px; width: 460px; max-width: 100%; background: var(--Panel); border-radius: 22px; padding: 18px; box-sizing: border-box; }
 .Card .Field { margin: 0; }
 .Card input { width: 100%; }
-.Tabs { position: relative; display: flex; gap: 4px; padding: 4px; background: var(--Well); border-radius: 14px; }
-.Tab::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #262626; border-radius: 10px; opacity: 0; transform: scale(.85); transition: opacity .24s var(--Curve), transform .24s var(--Curve); }
+.Tabs { position: relative; display: flex; gap: 4px; padding: 4px; background: var(--Well); border-radius: 999px; }
+.Tab::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #262626; border-radius: 999px; opacity: 0; transform: scale(.85); transition: opacity .24s var(--Curve), transform .24s var(--Curve); }
 .Tab.On::before { opacity: 1; transform: scale(1); }
 .Tab { position: relative; isolation: isolate; flex: 1; background: transparent; color: var(--Mute); padding: 8px 0; transition: color .24s var(--Curve), transform .24s var(--Curve); }
 .Tab:hover { background: transparent; color: #fff; }
@@ -610,12 +611,12 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Chats3 .Inbox { padding: 22px 12px 12px; gap: 14px; }
 .Top6 { display: flex; align-items: center; gap: 4px; padding: 0 6px 0 12px; }
 .Title6 { flex: 1; margin: 0; color: #fff; font: 600 22px/28px var(--Font); letter-spacing: -.02em; }
-.Icon6 { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 10px; background: none; color: #949494; }
+.Icon6 { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: none; color: #949494; }
 .Icon6:hover { background: #202020; color: #fff; }
 .Icon6.On, .Icon6.On:hover { background: #262626; color: #fff; }
 .Icon6:active { transform: scale(.92); transition: background var(--Soft), color var(--Soft), transform var(--Press); }
 .Icon6 svg { display: block; width: 18px; height: 18px; }
-.Seek6 { display: flex; align-items: center; gap: 10px; height: 40px; margin: 0 6px; padding: 0 12px; border-radius: 12px; background: #1f1f1f; color: var(--Mute); cursor: text; transition: color var(--Soft); }
+.Seek6 { display: flex; align-items: center; gap: 10px; height: 40px; margin: 0 6px; padding: 0 12px; border-radius: 999px; background: #1f1f1f; color: var(--Mute); cursor: text; transition: color var(--Soft); }
 .Seek6:focus-within { color: #d4d4d4; }
 .Lens6 svg { display: block; width: 15px; height: 15px; }
 .Search6 { flex: 1; min-width: 0; height: 100%; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font-size: 14px; -webkit-appearance: none; appearance: none; }
@@ -635,18 +636,18 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Ring8 .Halo8 .Face { width: 48px; height: 48px; border-radius: 50%; font-size: 24px; box-shadow: none; }
 .Face.Team8 { display: grid; place-items: center; background: var(--Pill5); }
 .Face.Team8 svg { display: block; width: 62%; height: 62%; }
-.Only8 { margin: 10px 14px 14px; padding: 12px; border-radius: 14px; background: #111b14; color: var(--Mute); font-size: 13px; line-height: 18px; text-align: center; }
-.Chats3 .Convo .Face { width: 48px; height: 48px; font-size: 26px; border-radius: 12px; }
+.Only8 { margin: 10px 14px 14px; padding: 12px; border-radius: 999px; background: #111b14; color: var(--Mute); font-size: 13px; line-height: 18px; text-align: center; }
+.Chats3 .Convo .Face { width: 48px; height: 48px; font-size: 26px; border-radius: 50%; }
 .Line6 { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .Line6 .Big { flex: 1; min-width: 0; font-weight: 500; }
 .Line6 .Prev { flex: 1; min-width: 0; }
 .When6 { flex: none; color: var(--Mute); font-size: 12px; line-height: 20px; }
 .New6 .When6 { color: var(--Accent); }
 .New6 .Prev { color: #d4d4d4; }
-.Dot6 { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 7px; background: var(--Accent); }
+.Dot6 { flex: none; align-self: center; width: 10px; height: 10px; border-radius: 50%; background: var(--Accent); }
 .Gone6 { display: none; }
 .Chats3 .Cap3 { padding: 14px 18px; box-shadow: 0 1px 0 var(--Line); }
-.Chats3 .Back5 { width: 36px; height: 36px; border-radius: 10px; background: none; }
+.Chats3 .Back5 { width: 36px; height: 36px; border-radius: 50%; background: none; }
 .Chats3 .Reply { background: #1f1f1f; box-shadow: none; }
 .Chats3 .Reply:focus-within { box-shadow: inset 0 0 0 1px #2e2e2e; }
 .Chats3 .Send { background: var(--Accent); color: #04140a; }
