@@ -41,7 +41,7 @@ Test("every animation grows from the center: no sideways or vertical movement an
   Assert.ok(!/transform-origin: (?!center)/.test(Page));
 });
 
-Test("the TOS sheet sits on the card, its title scrolls with the rest, its Close stays put on a blur, no scrollbar anywhere, and all-white text", function () {
+Test("the TOS sheet sits on the card, its title scrolls with the rest, its full-width Close stays put on a blur, the page dims behind it, no scrollbar anywhere, and its text is the placeholder colour", function () {
   Assert.ok(/\.Modal \{[^}]*position: absolute; inset: 0; z-index: 3/.test(Page));
   Assert.ok(!/\.Title \{/.test(Page));
   Assert.ok(/\* \{ scrollbar-width: none; -ms-overflow-style: none; \}/.test(Page));
@@ -50,7 +50,9 @@ Test("the TOS sheet sits on the card, its title scrolls with the rest, its Close
   Assert.ok(/\.Body::-webkit-scrollbar \{ display: none; \}/.test(Page));
   Assert.ok(/\.Sheet \{[^}]*width: min\(640px, 100%\)/.test(Page));
   Assert.ok(/\.Account \.Done \{ position: absolute;[^}]*backdrop-filter: blur\(20px\)/.test(Page));
-  Assert.ok(!/\.(Sub|Part h3|Part p|Title|Body) \{[^}]*color: (?!#fff)/.test(Page));
+  Assert.ok(/\.Account \.Body, \.Account \.Sub, \.Account \.Head4 h2, \.Account \.Part h3, \.Account \.Part p \{ color: var\(--Hint5\); \}/.test(Page));
+  Assert.ok(/\.Account \.Modal \{ background: rgba\(0, 0, 0, \.4\); \}/.test(Page));
+  Assert.ok(/\.Account \.Done \{[^}]*left: 32px; right: 32px;[^}]*height: 38px/.test(Page));
   Assert.ok(!/\.(Part h3|Title|Body) \{[^}]*font: 6\d\d/.test(Page));
 });
 
