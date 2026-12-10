@@ -27,7 +27,8 @@ const Model = (function () {
     File: [1000, 10, 100],
     Chunk: [0, 40, 160],
     Post: [300, 40, 600],
-    Call: [3000, 6, 100]
+    Call: [3000, 6, 100],
+    Moment: [1000, 10, 60]
   };
 
   const Limits = {
@@ -62,7 +63,8 @@ const Model = (function () {
     Chunks: 8,
     Invited: 30,
     Sup: 300000,
-    Caption: 120
+    Caption: 120,
+    Moments: 12
   };
 
   const Ranks = ["Member", "Mod", "Admin", "Owner"];
@@ -177,6 +179,21 @@ const Model = (function () {
     if (typeof Image !== "string" || Image.length < 200 || Image.length > Limits.Sup || !/^[A-Za-z0-9+\/]+={0,2}$/.test(Image)) throw Fault("A Sup is a picture of 200 to " + Limits.Sup + " base64 characters");
     Vet(Caption || "", "Private");
     return { Author: Me, Caption: Text(Caption || "", 0, Limits.Caption, "Caption"), At: Now, Opened: [], Size: Image.length };
+  };
+
+  const Week = function (Millis) {
+    const Day = new Date(Millis);
+    Day.setHours(0, 0, 0, 0);
+    Day.setDate(Day.getDate() - (Day.getDay() + 6) % 7);
+    const Two = function (Value) { return String(Value).padStart(2, "0"); };
+    return Day.getFullYear() + "-" + Two(Day.getMonth() + 1) + "-" + Two(Day.getDate());
+  };
+
+  const Moment = function (When, Image, Caption) {
+    if (typeof When !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(When)) throw Fault("A week is a date like 2026-12-07");
+    if (typeof Image !== "string" || Image.length < 200 || Image.length > Limits.Sup || !/^[A-Za-z0-9+\/]+={0,2}$/.test(Image)) throw Fault("A photo is a picture of 200 to " + Limits.Sup + " base64 characters");
+    Vet(Caption || "", "Private");
+    return { Week: When, Caption: Text(Caption || "", 0, Limits.Caption, "Caption"), At: Now, Size: Image.length };
   };
 
   const Edit = function (Value, Limit) {
@@ -345,6 +362,8 @@ const Model = (function () {
     Group: Group,
     Message: Message,
     Sup: Sup,
+    Week: Week,
+    Moment: Moment,
     Call: Call,
     Edit: Edit,
     Erase: Erase,

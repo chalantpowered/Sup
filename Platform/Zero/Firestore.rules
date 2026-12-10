@@ -171,7 +171,7 @@ service cloud.firestore {
     }
 
     function Rates() {
-      return { 'Send': [200, 40, 3000], 'Hall': [1500, 10, 400], 'Touch': [200, 60, 3000], 'Chat': [1000, 10, 100], 'Manage': [500, 20, 300], 'Sup': [300, 30, 300], 'Beat': [20000, 3, 1500], 'Profile': [1000, 10, 100], 'Social': [300, 30, 500], 'File': [1000, 10, 100], 'Chunk': [0, 40, 160], 'Post': [300, 40, 600], 'Call': [3000, 6, 100] };
+      return { 'Send': [200, 40, 3000], 'Hall': [1500, 10, 400], 'Touch': [200, 60, 3000], 'Chat': [1000, 10, 100], 'Manage': [500, 20, 300], 'Sup': [300, 30, 300], 'Beat': [20000, 3, 1500], 'Profile': [1000, 10, 100], 'Social': [300, 30, 500], 'File': [1000, 10, 100], 'Chunk': [0, 40, 160], 'Post': [300, 40, 600], 'Call': [3000, 6, 100], 'Moment': [1000, 10, 60] };
     }
 
     function Paced(Kind, Path) {
@@ -315,6 +315,49 @@ service cloud.firestore {
           && Sized(request.resource.data.Nick, 0, 40)
           && Sized(request.resource.data.Note, 0, 300)
           && Paced('Social', 'Users/' + User + '/Contacts/' + Other);
+      }
+
+      match /Moments/{Moment} {
+        function Door() {
+          return /databases/$(database)/documents/Users/$(User)/Moments/$(Moment);
+        }
+
+        function Friend() {
+          return Me() == User
+            || (exists(/databases/$(database)/documents/Users/$(User)/Contacts/$(Me()))
+                && !exists(/databases/$(database)/documents/Users/$(User)/Blocks/$(Me())));
+        }
+
+        allow get: if Signed() && Friend();
+        allow list: if Signed() && Friend() && Capped(100);
+        allow create: if Signed()
+          && Me() == User
+          && Exactly(request.resource.data, ['Week', 'Caption', 'At', 'Size'])
+          && request.resource.data.Week is string
+          && request.resource.data.Week.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && Sized(request.resource.data.Caption, 0, 120)
+          && Decent(request.resource.data.Caption)
+          && request.resource.data.At == request.time
+          && request.resource.data.Size is int
+          && request.resource.data.Size >= 200
+          && request.resource.data.Size <= 300000
+          && Paced('Moment', 'Users/' + User + '/Moments/' + Moment);
+        allow update: if false;
+        allow delete: if Signed() && Me() == User;
+
+        match /Body/{Part} {
+          allow get: if Signed() && Friend();
+          allow list: if Signed() && Friend() && Capped(100);
+          allow create: if Signed()
+            && Me() == User
+            && Part == 'Image'
+            && Exactly(request.resource.data, ['Image'])
+            && Sized(request.resource.data.Image, 200, 300000)
+            && !exists(Door())
+            && getAfter(Door()).data.Size == request.resource.data.Image.size();
+          allow update: if false;
+          allow delete: if Signed() && Me() == User;
+        }
       }
     }
 

@@ -701,7 +701,7 @@ const Screens = (function () {
     return Root;
   };
 
-  return { Sups: function (Ctx, Id) { return Sups.Make(Ctx, Id); }, Contacts: function (Ctx) { return Contacts.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx); }, Account: Account, Profile: Profile, Make: Make, Login: Login, Named: Named, Chats: function (Ctx) { return Messages.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx, null); }, Chat: function (Ctx, Id) { return Messages.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx, Id); }, Servers: Servers, Server: Server, Channel: Channel, Board: Board, Stacks: Stacks, Article: Article, Write: Write, Forums: Forums, Forum: Forum, Thread: Thread, Me: function (Ctx) { return Settings.Make(Ctx); } };
+  return { Sups: function (Ctx, Id) { return Sups.Make(Ctx, Id); }, Contacts: function (Ctx) { return Contacts.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx); }, Account: Account, Profile: Profile, Make: Make, Login: Login, Named: Named, Chats: function (Ctx) { return Messages.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx, null); }, Chat: function (Ctx, Id) { return Messages.Make(Ctx.Demo ? Demo.Wrap(Ctx) : Ctx, Id); }, Servers: Servers, Server: Server, Channel: Channel, Board: Board, Stacks: Stacks, Article: Article, Write: Write, Forums: Forums, Forum: Forum, Thread: Thread, Me: function (Ctx) { return Settings.Make(Ctx); }, Photos: function (Ctx, Id) { return Photos.Make(Ctx, Id); } };
 })();
 
 if (typeof module !== "undefined") module.exports = Screens;

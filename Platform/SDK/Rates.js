@@ -60,7 +60,8 @@ Test("the exempt writes are tied to a paced write in the same commit or capped b
     const Start = Rules.indexOf("match /" + Name + "/");
     return Rules.slice(Start, Rules.indexOf("\n      }\n", Start));
   };
-  Assert.ok(/!exists\(Door\(\)\)/.test(Block("Body")), "a Sup picture is written only with its Sup");
+  Assert.ok(/!exists\(Door\(\)\)/.test(Block("Body")), "a Sup or week picture is written only with its Sup or photo");
+  Assert.ok(/!exists\(Door\(\)\)/.test(Block("Moments")) && /getAfter\(Door\(\)\)/.test(Block("Moments")), "a week picture is written only with its photo");
   Assert.ok(/!exists\(.*Members/.test(Block("Joined")) && /existsAfter\(.*Members/.test(Block("Joined")), "a joined mark is written only with its membership");
   Assert.ok(/getAfter\(.*Users/.test(Block("Handles")), "a handle is written only with the profile that names it");
   Assert.ok(/Paced\('Profile'/.test(Block("Terms")), "agreeing to the terms is paced");

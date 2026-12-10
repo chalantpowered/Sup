@@ -1,6 +1,6 @@
 const App = (function () {
   const H = Dom.Make;
-  const Tabs = [{ Route: "Chats", Label: "Chats", Icon: "Chats" }, { Route: "Sups", Label: "Camera", Icon: "Camera", Big: true }, { Route: "Me", Label: "Profile", Icon: "Circles" }];
+  const Tabs = [{ Route: "Chats", Label: "Chats", Icon: "Chats" }, { Route: "Sups", Label: "Camera", Icon: "Camera", Big: true }, { Route: "Photos", Label: "Photos", Icon: "Circles" }];
   const Group = { Chat: "Chats", Contacts: "Chats", Server: "Servers", Channel: "Servers", Board: "Chats" };
 
   const Start = function (Services) {

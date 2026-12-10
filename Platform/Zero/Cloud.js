@@ -187,6 +187,45 @@ const Cloud = (function () {
       return { Author: Sheet.Data.Author, Caption: Sheet.Data.Caption, At: Sheet.Data.At, Image: Body.Data.Image };
     };
 
+    const Moments = function (User, Count) {
+      return Driver.Query("Users/" + User + "/Moments", { Order: [["At", "desc"]], Limit: Math.min(Count || 60, 100) });
+    };
+
+    const Keep = async function (Image, Caption) {
+      const When = Shape.Week(Date.now());
+      const Mine = await Moments(Me, Limits.Moments + 4);
+      if (Mine.filter(function (Row) { return Row.Data.Week === When; }).length >= Limits.Moments) {
+        const Problem = new Error("Your Week Is Full.");
+        Problem.Code = "Full";
+        throw Problem;
+      }
+      const Id = Driver.NewId();
+      const Path = "Users/" + Me + "/Moments/" + Id;
+      await Do("Moment", Path, [Put(Path, Shape.Moment(When, Image, Caption)), Put(Path + "/Body/Image", { Image: Image })]);
+      return Id;
+    };
+
+    const Develop = async function (User, Id) {
+      const Body = await Driver.Get("Users/" + User + "/Moments/" + Id + "/Body/Image");
+      return Body ? Body.Data.Image : null;
+    };
+
+    const Discard = function (Id) {
+      const Path = "Users/" + Me + "/Moments/" + Id;
+      return Driver.Commit([Drop(Path + "/Body/Image"), Drop(Path)]);
+    };
+
+    const Weeks = async function () {
+      const People = (await Contacts()).slice(0, 50);
+      const Found = await Promise.all(People.map(function (Row) {
+        return Moments(Row.Id, 60).then(function (Rows) { return { Uid: Row.Id, Rows: Rows }; }, function (Problem) {
+          if (Problem.Code === "Denied") return { Uid: Row.Id, Rows: [] };
+          throw Problem;
+        });
+      }));
+      return Found.filter(function (Each) { return Each.Rows.length; });
+    };
+
     const Unsend = function (Chat, Id) {
       const Door = "Chats/" + Chat + "/Sups/" + Id;
       return Driver.Commit([Drop(Door + "/Body/Image"), Drop(Door)]);
@@ -793,6 +832,11 @@ const Cloud = (function () {
       Waiting: Waiting,
       Peek: Peek,
       Unsend: Unsend,
+      Moments: Moments,
+      Keep: Keep,
+      Develop: Develop,
+      Discard: Discard,
+      Weeks: Weeks,
       Listen: Listen,
       Register: Register,
       Rehandle: Rehandle,

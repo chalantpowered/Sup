@@ -39,7 +39,8 @@ const Alerts = (function () {
     Missing: [39, "Something asked for was not found", null],
     Unknown: [40, "Unexpected error", null],
     Obvious: [41, "The password is too easy to guess", "Pick A Less Obvious Password."],
-    Profile: [42, "The profile could not be created at sign up", null]
+    Profile: [42, "The profile could not be created at sign up", null],
+    Full: [43, "This week already holds the most photos it can", "Your Week Is Full."]
   };
 
   const Refusals = {
@@ -66,7 +67,7 @@ const Alerts = (function () {
     if (typeof What === "string" && Codes[What]) return What;
     const Code = String((What && (What.code || What.Code)) || "");
     if (Auth[Code]) return Auth[Code];
-    if (Code === "Denied" || Code === "Slow" || Code === "Blocked" || Code === "Missing") return Code;
+    if (Code === "Denied" || Code === "Slow" || Code === "Blocked" || Code === "Missing" || Code === "Full") return Code;
     const Said = String((What && What.message) || What || "");
     if (/permission|insufficient|unauthenticated|PERMISSION_DENIED/i.test(Said)) return "Denied";
     if (/unavailable|offline|network|failed to fetch|deadline/i.test(Said)) return "Offline";

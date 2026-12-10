@@ -103,19 +103,25 @@ const Sups = (function () {
       const Base64 = Encode(Canvas, Canvas.width, Canvas.height, document.createElement("canvas"), false);
       return { Canvas: Canvas, Base64: Base64, Url: Url(Base64) };
     },
+    Load: async function (File) {
+      const Picture = await createImageBitmap(File);
+      return Encode(Picture, Picture.width, Picture.height, document.createElement("canvas"), false);
+    },
     Compose: async function (Shot, Marks) {
       return Encode(Shot.Canvas, Shot.Canvas.width, Shot.Canvas.height, document.createElement("canvas"), false, function (Brush, Width, Height) { Paint(Brush, Width, Height, Marks); });
     }
   };
 
-  const Show = function (Ctx, Viewer, Seen, Shut) {
+  const Show = function (Ctx, Viewer, Seen, Shut, Reply) {
     Dom.Fill(Viewer,
       H("img", { Class: "Shot", Src: Url(Seen.Image), Alt: "Sup" }),
       H("div", { Class: "Veil" },
         H("div", { Class: "Row" }, Parts.Face(Ctx, Seen.Author, true), H("div", { Class: "Whose" }, H("div", { Class: "Big" }, Parts.Who(Ctx, Seen.Author, true)), H("div", { Class: "Small", Text: "Opens Once" })), H("button", { Class: "Round", Type: "button", AriaLabel: "Close", Html: Icons.Close, Click: Shut })),
         H("div", { Class: "Fill" }),
-        Seen.Caption ? H("div", { Class: "Cap2", Text: Seen.Caption }) : null));
+        Seen.Caption ? H("div", { Class: "Cap2", Text: Seen.Caption }) : null,
+        Reply ? H("div", { Class: "Row Ends" }, H("button", { Class: "Pill Hot Big2 Answer9", Type: "button", Click: Reply }, H("span", { Text: "Reply" }), H("span", { Class: "Lens2", Html: Icons.Camera }))) : null));
     Viewer.className = "Viewer Open";
+    if (Viewer.focus) Viewer.focus();
   };
 
   const Lens = function (Ctx, Options) {
@@ -149,13 +155,14 @@ const Sups = (function () {
     const Next = Quick
       ? H("button", { Class: "Pill Hot Big2 Next", Type: "button" }, H("span", { Text: "Send" }), H("span", { Class: "Lens2", Html: Icons.Paper }))
       : H("button", { Class: "Pill Hot Big2 Next", Type: "button" }, H("span", { Text: "Send To" }), H("span", { Class: "Lens2", Html: Icons.Next }));
-    const More = Quick ? H("button", { Class: "Pill More2", Type: "button", Text: "Send To" }) : null;
+    const More = Quick ? H("button", { Class: "Pill More2", Type: "button", Text: "Send To" }) : (Ctx.Cloud.Keep ? H("button", { Class: "Pill More2 Keep9", Type: "button" }, H("span", { Class: "Lens2", Html: Icons.Plus }), H("span", { Text: "Add To Week" })) : null);
+    const Chip = Options.Reply ? H("div", { Class: "Chip9 Pill" }, H("span", { Class: "Lens2", Html: Icons.Reply }), H("span", { Text: "Replying To " }), Parts.Who(Ctx, Options.Reply, true)) : null;
     const Quit = Options.Done ? H("button", { Class: "Round Quit2", Type: "button", AriaLabel: "Close Camera", Html: Icons.Close, Click: function () { Options.Done(null); } }) : null;
     const Back = H("button", { Class: "Round", Type: "button", AriaLabel: "Back", Html: Icons.Back });
     const Dests = H("div", { Class: "Dests" });
     const Send = H("button", { Class: "Pill Hot Big2 Dim", Type: "button" }, H("span", { Text: "Send" }), H("span", { Class: "Lens2", Html: Icons.Paper }));
     const Pick = H("div", { Class: "Pick" }, H("div", { Class: "Row" }, Back, H("div", { Class: "Words", Text: "Send To" })), Dests, H("div", { Class: "Row Ends" }, Send));
-    const Stage = H("div", { Class: "Stage Dark" }, Screen, Ink, Layer, Burst, Blink, Notice, Aside, Shutter, Retake, Edits, Palette, More, Next, Pick, Quit);
+    const Stage = H("div", { Class: "Stage Dark" }, Screen, Ink, Layer, Burst, Blink, Notice, Aside, Shutter, Retake, Edits, Palette, More, Next, Pick, Chip, Quit);
 
     const Mode = function (Name) {
       State.Mode = Name;
@@ -319,7 +326,7 @@ const Sups = (function () {
       if (Quick) Ship([Preset]);
       else Choose();
     });
-    if (More) More.addEventListener("click", Choose);
+    if (More) More.addEventListener("click", function () { if (Quick) Choose(); else Save(); });
 
     Back.addEventListener("click", function () { Mode("Edit"); });
 
@@ -400,13 +407,34 @@ const Sups = (function () {
           return;
         }
         Ctx.Say("Sent To " + Targets.length + (Targets.length === 1 ? " Chat" : " Chats"));
-        Reset();
-        State.Chosen = {};
-        Array.prototype.forEach.call(Dests.children || [], function (Dest) { if (Dest.className) Dest.className = "Dest"; });
-        Check();
-        if (State.Session) Dom.Fill(Screen, State.Session.Video);
-        Mode("Aim Thanks");
-        setTimeout(function () { if (Stage.className === "Stage Aim Thanks") Mode("Aim"); }, 1400);
+        Refresh();
+      } catch (Problem) {
+        Say(Ctx, Problem);
+      }
+      State.Busy = false;
+    };
+
+    const Refresh = function () {
+      Reset();
+      State.Chosen = {};
+      Array.prototype.forEach.call(Dests.children || [], function (Dest) { if (Dest.className) Dest.className = "Dest"; });
+      Check();
+      if (State.Session) Dom.Fill(Screen, State.Session.Video);
+      Mode("Aim Thanks");
+      setTimeout(function () { if (Stage.className === "Stage Aim Thanks") Mode("Aim"); }, 1400);
+    };
+
+    const Save = async function () {
+      if (!State.Shot || State.Busy) return;
+      State.Busy = true;
+      try {
+        const Marks = Gather();
+        const Marked = Marks.Strokes.length || Marks.Texts.length;
+        const Base64 = Marked && Tools.Compose ? await Tools.Compose(State.Shot, Marks) : State.Shot.Base64;
+        await Ctx.Cloud.Keep(Base64, "");
+        Ctx.Say("Added To Your Week");
+        Refresh();
+        if (Options.Kept) Options.Kept();
       } catch (Problem) {
         Say(Ctx, Problem);
       }
@@ -422,26 +450,37 @@ const Sups = (function () {
   const Make = function (Ctx, Preset) {
     const Say = Parts.Say;
     const Viewer = H("div", { Class: "Viewer" });
+    const Deck = H("div", { Class: "Deck" });
+    const Held = { Lens: null };
+    const Mount = function (Options) {
+      if (Held.Lens) Held.Lens.Stop();
+      Held.Lens = Lens(Ctx, Options);
+      Dom.Fill(Deck, Held.Lens.Stage);
+    };
+    const Normal = function () { Mount({ Preset: Preset }); };
     const Shut = function () {
       Viewer.className = "Viewer";
-      Ctx.Redo();
+      Fill();
     };
     const Reveal = function (Item, Seen) {
-      Show(Ctx, Viewer, Seen, Shut);
+      Show(Ctx, Viewer, Seen, Shut, Item.Room.Kind === "Team" ? null : function () {
+        Shut();
+        Mount({ Preset: Item.Chat, Reply: Seen.Author, Done: Normal });
+      });
     };
     Viewer.addEventListener("click", function (Event) { if (Event.target === Viewer) Shut(); });
     Viewer.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Shut(); });
-    const Stage = Lens(Ctx, { Preset: Preset }).Stage;
+    Normal();
 
     const Waiting = H("div", { Class: "Waiting" });
-    Ctx.Cloud.Waiting().then(function (Rows) {
+    const Fill = function () { return Ctx.Cloud.Waiting().then(function (Rows) {
       Dom.Fill(Waiting, Rows.length ? Rows.map(function (Row) {
         return H("button", { Class: "Gift", Type: "button", Click: async function () {
           try {
             const Seen = await Ctx.Cloud.Peek(Row.Chat, Row.Id);
             if (!Seen) {
               Ctx.Fail("Gone");
-              Ctx.Redo();
+              Fill();
               return;
             }
             Reveal(Row, Seen);
@@ -453,12 +492,13 @@ const Sups = (function () {
           H("span", { Class: "Whose" }, H("span", { Class: "Big" }, Parts.Who(Ctx, Row.Data.Author, true)), H("span", { Class: "Prev", Text: Row.Room.Kind === "Direct" ? "Sent You A Sup" : "In " + Row.Room.Name })),
           H("span", { Class: "Age", Text: Ago(Row.Data.At) }));
       }) : H("div", { Class: "Hollow2", Text: "No Sups Waiting" }));
-    }).catch(function (Problem) { Say(Ctx, Problem); });
+    }).catch(function (Problem) { Say(Ctx, Problem); }); };
+    Fill();
 
     const Head = H("div", { Class: "Top6" }, H("h1", { Class: "Title6", Text: "Camera" }));
     return H("div", { Class: "Booth Mail" },
       H("section", { Class: "Pane Roster" }, Head, H("div", { Class: "Cap", Text: "Waiting For You" }), Waiting),
-      H("section", { Class: "Pane Studio" }, H("div", { Class: "Deck" }, Stage)),
+      H("section", { Class: "Pane Studio" }, Deck),
       Viewer);
   };
 

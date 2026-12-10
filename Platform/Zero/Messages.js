@@ -186,7 +186,11 @@ const Messages = (function () {
                 Ring();
                 return;
               }
-              Sups.Show(Ctx, Viewer, Seen, Close);
+              Sups.Show(Ctx, Viewer, Seen, Close, Row.Room && Row.Room.Kind === "Team" ? null : function () {
+                Close();
+                State.Reply = { Chat: Row.Chat, Author: Seen.Author };
+                Open(Row.Chat);
+              });
             });
           } }, H("span", { Class: "Halo8" }, Parts.Face(Ctx, Person.Author)));
         }));
@@ -287,10 +291,10 @@ const Messages = (function () {
       setTimeout(function () { if (Array.prototype.indexOf.call(Holder.children, Open.Over) >= 0) Holder.removeChild(Open.Over); }, 260);
     };
 
-    const Snap = function (Id) {
+    const Snap = function (Id, Reply) {
       if (State.Lens) return;
       const Over = H("div", { Class: "Snap8", TabIndex: -1, AriaLabel: "Camera", Role: "dialog" });
-      const Lens = Sups.Lens(Ctx, { Preset: Id, Done: function () { Unsnap(); } });
+      const Lens = Sups.Lens(Ctx, { Preset: Id, Reply: Reply || null, Done: function () { Unsnap(); } });
       State.Lens = { Over: Over, Lens: Lens };
       Over.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Unsnap(); });
       Over.addEventListener("click", function (Event) { if (Event.target === Over) Unsnap(); });
@@ -862,6 +866,11 @@ const Messages = (function () {
       if (!Still && State.Id === Id) {
         Root.className = "Chats3 Mail Picked";
         Ctx.Route = ["Chat", Id];
+        if (State.Reply && State.Reply.Chat === Id && Holder.firstChild && Holder.firstChild.className === "Flow Rise") {
+          const Back3 = State.Reply.Author;
+          State.Reply = null;
+          Snap(Id, Back3);
+        }
         return;
       }
       Halt();
@@ -878,6 +887,11 @@ const Messages = (function () {
         }
         Info(Id, Found.Data);
         Dom.Fill(Holder, Thread(Id, Found.Data));
+        if (State.Reply && State.Reply.Chat === Id) {
+          const Back2 = State.Reply.Author;
+          State.Reply = null;
+          Snap(Id, Back2);
+        }
         Slide(Drawn === Id);
         Seen.Mark(Id);
       }).catch(function (Problem) { Parts.Say(Ctx, Problem); });

@@ -599,6 +599,40 @@ Test("sups: a blocked person cannot send one to a solo", async function () {
   await Refused(P.Alice.Snap(Chat, Picture(4), ""));
 });
 
+Test("weeks: your photos are kept by week, friends who added you see them, nobody else does, and only you add or remove them", async function () {
+  const P = await Cast();
+  const Image = Picture(4);
+  const Id = await P.Alice.Keep(Image, "");
+  const Mine = await P.Alice.Moments("alice");
+  Assert.equal(Mine.length, 1);
+  Assert.equal(Mine[0].Data.Week, Model.Week(Date.now()));
+  Assert.equal(Mine[0].Data.Size, Image.length);
+  Assert.ok(!("Image" in Mine[0].Data));
+  Assert.equal(await P.Alice.Develop("alice", Id), Image);
+  await Refused(P.Bob.Moments("alice"));
+  await Refused(P.Bob.Develop("alice", Id));
+  Assert.deepEqual(await P.Bob.Weeks(), []);
+  await P.Alice.Befriend("bob");
+  await P.Bob.Befriend("alice");
+  await P.Bob.Befriend("carol");
+  Assert.equal((await P.Bob.Moments("alice")).length, 1);
+  Assert.equal(await P.Bob.Develop("alice", Id), Image);
+  Assert.deepEqual((await P.Bob.Weeks()).map(function (Each) { return Each.Uid + ":" + Each.Rows.length; }), ["alice:1"]);
+  await Refused(P.Carol.Moments("alice"));
+  await P.Alice.Block("bob");
+  await Refused(P.Bob.Moments("alice"));
+  await Refused(P.Bob.Raw.Commit([Put("Users/alice/Moments/x", Model.Moment(Model.Week(Date.now()), Image, "")), Put("Users/alice/Moments/x/Body/Image", { Image: Image })]));
+  await Refused(P.Alice.Raw.Commit([Put("Users/alice/Moments/y/Body/Image", { Image: Image })]));
+  await Refused(P.Alice.Raw.Commit([Change("Users/alice/Moments/" + Id, [[["Week"], "2020-01-06"]])]));
+  await Refused(P.Bob.Raw.Commit([{ Kind: "Delete", Path: "Users/alice/Moments/" + Id }]));
+  Assert.throws(function () { Model.Moment("this week", Image, ""); });
+  await P.Alice.Discard(Id);
+  Assert.equal((await P.Alice.Moments("alice")).length, 0);
+  Assert.equal(Model.Week(new Date(2026, 11, 10, 15).getTime()), "2026-12-07");
+  Assert.equal(Model.Week(new Date(2026, 11, 13, 23).getTime()), "2026-12-07");
+  Assert.equal(Model.Week(new Date(2026, 11, 14, 1).getTime()), "2026-12-14");
+});
+
 Test("contacts: private to their owner, nickname and note within limits, only real people, and presence only from yourself", async function () {
   const P = await Cast();
   await P.Alice.Befriend("bob");
