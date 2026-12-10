@@ -84,10 +84,9 @@ const Screens = (function () {
         H("div", { Class: "Head4" }, H("h2", { Text: "Terms Of Service" }), H("div", { Class: "Sub", Text: "Version " + (Ctx.Version || "") })),
         Terms.Sections(Shape.Limits, Ctx.Version || "").map(function (Part) {
           return H("div", { Class: "Part" }, H("h3", { Text: Part.Title }), Part.Body.map(function (Line_) { return H("p", { Text: Line_ }); }));
-        }),
-        Close);
+        }));
     Body.tabIndex = -1;
-    const Sheet = H("div", { Class: "Sheet" }, Body);
+    const Sheet = H("div", { Class: "Sheet" }, Body, Close);
     Parts.Glide(Body);
     const Modal = H("div", { Class: "Modal" }, Sheet);
     const Show = function (On) {

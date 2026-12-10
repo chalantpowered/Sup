@@ -555,7 +555,7 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Terms:active { transform: none; }
 .Modal { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; opacity: 0; visibility: hidden; transition: opacity var(--Swap), visibility 0s .22s; }
 .Modal.Open { opacity: 1; visibility: visible; transition: opacity var(--Swap), visibility 0s; }
-.Sheet { position: relative; width: min(484px, 100%); height: min(620px, 100%); box-sizing: border-box; background: var(--Panel); border-radius: 22px; overflow: hidden; transform: scale(.96); transition: transform .4s var(--Ease); }
+.Sheet { position: relative; width: min(640px, 100%); height: min(680px, 100%); box-sizing: border-box; background: var(--Panel); border-radius: 22px; overflow: hidden; transform: scale(.96); transition: transform .4s var(--Ease); }
 .Modal.Open .Sheet { transform: scale(1); }
 .Body { height: 100%; box-sizing: border-box; overflow-y: auto; padding: 22px; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior: none; display: flex; flex-direction: column; gap: 16px; color: #fff; font: 500 14px/20px var(--Font); }
 .Body::-webkit-scrollbar { display: none; }
@@ -578,7 +578,7 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Account .Middle { padding: 76px 24px; }
 .Foot5 { position: absolute; left: 26px; right: 26px; bottom: 26px; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; color: var(--Hint5); font-size: 13px; line-height: 13px; pointer-events: none; }
 .Foot5 > * { pointer-events: auto; }
-.Foot5 .Terms { text-decoration-color: currentColor; }
+.Foot5 .Terms, .Foot5 .Terms:hover, .Foot5 .Terms:focus-visible { color: var(--Hint5); text-decoration-color: currentColor; }
 .Right5 { margin-left: auto; white-space: nowrap; transition: opacity .26s var(--Curve); }
 body:has(.Alert:not(.Gone)) .Right5 { opacity: 0; }
 @media (max-width: 760px) { .Foot5 { left: 14px; right: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); } .Right5 { display: none; } }
@@ -608,10 +608,10 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Account .Tab::before { border-radius: 18px; background: var(--Pill5); }
 .Account .Go, .Account .Done { border-radius: 22px; }
 .Account .Card > .Go { margin-top: 8px; }
-.Account .Done { background: var(--Night); }
+.Account .Done { position: absolute; z-index: 1; left: 50%; bottom: 18px; width: 120px; margin-left: -60px; background: rgba(4, 10, 6, .72); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
 .Account .Note { padding: 0 20px; text-align: center; }
-.Account .Sheet { border-radius: 40px; background: var(--Panel5); }
-.Account .Body { padding: 28px 26px 18px; }
+.Account .Sheet { border-radius: 40px; background: var(--Panel5); clip-path: inset(0 round 40px); }
+.Account .Body { padding: 32px 32px 80px; }
 .Stack5 { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 460px; max-width: 100%; padding-bottom: 0; transition: padding-bottom .26s var(--Curve); }
 .Stack5.In5 { padding-bottom: 56px; }
 .Stack5 .Card { width: 100%; }

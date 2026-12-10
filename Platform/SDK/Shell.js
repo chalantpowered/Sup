@@ -41,21 +41,22 @@ Test("every animation grows from the center: no sideways or vertical movement an
   Assert.ok(!/transform-origin: (?!center)/.test(Page));
 });
 
-Test("the TOS sheet sits on the card, not over the lines, its title scrolls with the rest with no blur, no scrollbar anywhere, and all-white text", function () {
+Test("the TOS sheet sits on the card, its title scrolls with the rest, its Close stays put on a blur, no scrollbar anywhere, and all-white text", function () {
   Assert.ok(/\.Modal \{[^}]*position: absolute; inset: 0; z-index: 3/.test(Page));
   Assert.ok(!/\.Title \{/.test(Page));
   Assert.ok(/\* \{ scrollbar-width: none; -ms-overflow-style: none; \}/.test(Page));
   Assert.ok(/\*::-webkit-scrollbar \{ display: none; \}/.test(Page));
   Assert.ok(/\.Body \{[^}]*scrollbar-width: none/.test(Page));
   Assert.ok(/\.Body::-webkit-scrollbar \{ display: none; \}/.test(Page));
-  Assert.ok(/\.Sheet \{[^}]*width: min\(484px, 100%\)/.test(Page));
+  Assert.ok(/\.Sheet \{[^}]*width: min\(640px, 100%\)/.test(Page));
+  Assert.ok(/\.Account \.Done \{ position: absolute;[^}]*backdrop-filter: blur\(20px\)/.test(Page));
   Assert.ok(!/\.(Sub|Part h3|Part p|Title|Body) \{[^}]*color: (?!#fff)/.test(Page));
   Assert.ok(!/\.(Part h3|Title|Body) \{[^}]*font: 6\d\d/.test(Page));
 });
 
-Test("the TOS sheet never bounces, and the TOS word only turns white on hover", function () {
+Test("the TOS sheet never bounces, and the footer's TOS word keeps the placeholder colour when hovered or clicked", function () {
   Assert.ok(/\.Body \{[^}]*overscroll-behavior: none/.test(Page));
-  Assert.ok(/\.Terms:hover \{[^}]*color: #fff/.test(Page));
+  Assert.ok(/\.Foot5 \.Terms, \.Foot5 \.Terms:hover, \.Foot5 \.Terms:focus-visible \{ color: var\(--Hint5\);/.test(Page));
   Assert.ok(!/\.Check input:checked ~ \.Say/.test(Page));
 });
 
