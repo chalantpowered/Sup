@@ -7,33 +7,41 @@ const Alerts = (function () {
   const Log = "SupAppErrors";
 
   const Codes = {
-    Credentials: [14, "Wrong username or password"],
-    Taken: [15, "That username is taken"],
-    Weak: [16, "The password is shorter than 6 characters"],
-    Shape: [17, "The username is not 3 to 20 of a-z, 0-9 and _"],
-    Empty: [18, "No password was entered"],
-    Attempts: [19, "Too many sign in attempts"],
-    Offline: [20, "No connection"],
-    Closed: [21, "Sign in is turned off for this project"],
-    Mismatch: [22, "The two passwords do not match"],
-    Name: [23, "The username was refused by the block list"],
-    Nameless: [24, "No name was entered on the profile step"],
-    Unagreed: [25, "The Terms were not ticked on the profile step"],
-    Agreement: [26, "The Terms agreement could not be recorded"],
-    Photo: [27, "The profile photo could not be saved"],
-    Denied: [28, "The rules refused the request"],
-    Slow: [29, "A rate limit was reached"],
-    Blocked: [30, "The text was refused by the block list"],
-    Account: [31, "The account could not be loaded"],
-    Files: [32, "More than 10 files in one message"],
-    Hollow: [33, "The file is empty"],
-    Heavy: [34, "The file is over 4 MB"],
-    Busy: [35, "Already in a call"],
-    Unsupported: [36, "This browser cannot make calls"],
-    Gone: [37, "That Sup was already opened or unsent"],
-    Picture: [38, "The picture could not be read"],
-    Missing: [39, "Something asked for was not found"],
-    Unknown: [40, "Unexpected error"]
+    Credentials: [14, "Wrong username or password", "Wrong Username Or Password."],
+    Taken: [15, "That username is taken", "That Username Is Taken."],
+    Weak: [16, "The password is shorter than 6 characters", "Passwords Need At Least 6 Characters."],
+    Shape: [17, "The username is not 3 to 20 of a-z, 0-9 and _", "Usernames Are 3 To 20 Of a-z, 0-9 And _."],
+    Empty: [18, "No password was entered", "Enter Your Password."],
+    Attempts: [19, "Too many sign in attempts", "Too Many Attempts. Try Again Later."],
+    Offline: [20, "No connection", "No Connection. Try Again."],
+    Closed: [21, "Sign in is turned off for this project", null],
+    Mismatch: [22, "The two passwords do not match", "The Passwords Don't Match."],
+    Name: [23, "The username was refused by the block list", "Pick A Different Username."],
+    Nameless: [24, "No name was entered on the profile step", "Enter Your Name."],
+    Unagreed: [25, "The Terms were not ticked on the profile step", "Agree To The TOS To Continue."],
+    Agreement: [26, "The Terms agreement could not be recorded", null],
+    Photo: [27, "The profile photo could not be saved", null],
+    Denied: [28, "The rules refused the request", null],
+    Slow: [29, "A rate limit was reached", "Slow Down. Try Again In A Moment."],
+    Blocked: [30, "The text or picture was refused by the block list", "That Can't Be Sent."],
+    Account: [31, "The account could not be loaded", null],
+    Files: [32, "More than 10 files in one message", "At Most 10 Files At Once."],
+    Hollow: [33, "The file is empty", "That File Is Empty."],
+    Heavy: [34, "The file is over 4 MB", "Files Can Be Up To 4 MB."],
+    Busy: [35, "Already in a call", "You're Already In A Call."],
+    Unsupported: [36, "This browser cannot make calls", "Calls Aren't Supported In This Browser."],
+    Gone: [37, "That Sup was already opened or unsent", "That Sup Is Gone."],
+    Picture: [38, "The picture could not be read", null],
+    Missing: [39, "Something asked for was not found", null],
+    Unknown: [40, "Unexpected error", null],
+    Obvious: [41, "The password is too easy to guess", "Pick A Less Obvious Password."]
+  };
+
+  const Refusals = {
+    Minor: "That Can't Be Sent. Sexual Content Involving Minors Is Never Allowed.",
+    Slur: "That Can't Be Sent. Slurs Aren't Allowed On Sup.",
+    Harm: "That Can't Be Sent. If You're Struggling, Call Or Text 988 (US) Or Find A Line At findahelpline.com. You Matter.",
+    Sexual: "That Can't Be Sent. Sexual Content Isn't Allowed On Sup."
   };
 
   const Auth = {
@@ -60,8 +68,13 @@ const Alerts = (function () {
     return "Unknown";
   };
 
-  const Text = function (Key) {
-    return "Sup Error E" + Codes[Key][0] + ". Ask Support.";
+  const Text = function (Key, What) {
+    if (Key === "Blocked" && What && typeof What === "object") {
+      if (Refusals[What.Kind]) return Refusals[What.Kind];
+      if (/isn't a picture/i.test(What.message || "")) return "That File Isn't A Picture.";
+      if (/picture/i.test(What.message || "")) return "That Picture Isn't Allowed On Sup.";
+    }
+    return Codes[Key][2] || "Sup Error E" + Codes[Key][0] + ". Ask Support.";
   };
 
   const Later = function (Work, Wait) {
@@ -100,7 +113,7 @@ const Alerts = (function () {
       if (At === -1) return;
       Shown.splice(At, 1);
       clearTimeout(Item.Timer);
-      Item.Element.className = Item.Element.className.replace(/ Shut$/, "") + " Shut";
+      Item.Element.className = Item.Element.className.replace(/ Shut$/, "") + " Gone";
       Paint();
       Later(function () { if (Array.prototype.indexOf.call(Pile.children, Item.Element) !== -1) Pile.removeChild(Item.Element); }, Leave);
     };
@@ -115,13 +128,14 @@ const Alerts = (function () {
     const Raise = function (What) {
       const Key = Which(What);
       Note(Key, What);
-      const Again = Shown.find(function (Item) { return Item.Key === Key; });
+      const Words = Text(Key, What);
+      const Again = Shown.find(function (Item) { return Item.Words === Words; });
       if (Again) {
         Arm(Again);
         return Key;
       }
-      const Element = H("div", { Class: "Alert D0 Shut" }, H("div", { Class: "Pill7", Text: Text(Key) }));
-      const Item = { Key: Key, Element: Element, Timer: null, Open: false };
+      const Element = H("div", { Class: "Alert D0 Shut" }, H("div", { Class: "Pill7", Text: Words }));
+      const Item = { Key: Key, Words: Words, Element: Element, Timer: null, Open: false };
       Pile.appendChild(Element);
       Shown.push(Item);
       while (Shown.length > Most) Drop(Shown[0]);

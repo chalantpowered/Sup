@@ -73,12 +73,14 @@ const Load = function () {
   return { Alerts: Alerts, Pile: Pile, Pass: Pass, Pills: Pills, Stored: Stored };
 };
 
-Test("every code is unique, starts after the Launcher's E1 to E13, and reads Sup Error EN. Ask Support.", function () {
+Test("every code is unique, starts after the Launcher's E1 to E13, and codes read Sup Error EN. Ask Support., while fixable ones are plain Pascal Case words", function () {
   const { Alerts } = Load();
   const Numbers = Object.keys(Alerts.Codes).map(function (Key) { return Alerts.Codes[Key][0]; });
   Assert.equal(new Set(Numbers).size, Numbers.length);
   Assert.ok(Math.min.apply(null, Numbers) >= 14);
-  Assert.equal(Alerts.Text("Credentials"), "Sup Error E14. Ask Support.");
+  Assert.equal(Alerts.Text("Denied"), "Sup Error E28. Ask Support.");
+  Assert.equal(Alerts.Text("Credentials"), "Wrong Username Or Password.");
+  Assert.equal(Alerts.Text("Blocked", { Code: "Blocked", Kind: "Slur", message: "x" }), "That Can't Be Sent. Slurs Aren't Allowed On Sup.");
 });
 
 Test("problems map to codes: auth codes, driver codes, refusals, network, and anything else", function () {
@@ -91,18 +93,31 @@ Test("problems map to codes: auth codes, driver codes, refusals, network, and an
   Assert.equal(Alerts.Which("Mismatch"), "Mismatch");
 });
 
-Test("a pill opens in front, stays five seconds, fades away, and is removed after its exit", function () {
+Test("a pill opens in front, stays five seconds, fades out where it is, and is removed after its exit", function () {
   const { Pile, Pass, Pills } = Load();
   Pile.Raise("Mismatch");
-  Assert.deepEqual(Pills(), [{ Class: "Alert D0 Shut", Text: "Sup Error E22. Ask Support." }]);
+  Assert.deepEqual(Pills(), [{ Class: "Alert D0 Shut", Text: "The Passwords Don't Match." }]);
   Pass(30);
   Assert.equal(Pills()[0].Class, "Alert D0");
   Pass(4900);
   Assert.equal(Pills()[0].Class, "Alert D0");
   Pass(100);
-  Assert.equal(Pills()[0].Class, "Alert D0 Shut");
+  Assert.equal(Pills()[0].Class, "Alert D0 Gone");
   Pass(400);
   Assert.deepEqual(Pills(), []);
+});
+
+Test("a pill behind that runs out just fades where it is, and the ones in front never move", function () {
+  const { Pile, Pass, Pills } = Load();
+  Pile.Raise("Busy");
+  Pass(1000);
+  Pile.Raise("Gone");
+  Pass(30);
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D1", "Alert D0"]);
+  Pass(4000);
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D1 Gone", "Alert D0"]);
+  Pass(400);
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D0"]);
 });
 
 Test("pills stack on top of each other, newest in front, a repeat restarts its timer, and at most three show", function () {
@@ -120,8 +135,8 @@ Test("pills stack on top of each other, newest in front, a repeat restarts its t
   Assert.equal(Pills().length, 0);
   ["Busy", "Gone", "Heavy", "Hollow"].forEach(function (Key) { Pile.Raise(Key); });
   Pass(30);
-  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D2 Shut", "Alert D2", "Alert D1", "Alert D0"]);
-  Assert.ok(Pills()[0].Text.includes("E35") && Pills()[3].Text.includes("E33"));
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D2 Gone", "Alert D2", "Alert D1", "Alert D0"]);
+  Assert.ok(Pills()[0].Text.includes("Call") && Pills()[3].Text.includes("Empty"));
   const Log = JSON.parse(Stored.SupAppErrors);
   Assert.equal(Log.length, 7);
   Assert.equal(Log[0].Code, "E22");

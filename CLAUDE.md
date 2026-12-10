@@ -74,7 +74,7 @@ The `Sign` workflow (`.github/workflows/Sign.yml`) signs on GitHub: on every pus
 - The cards and panels follow REDLINE's menu: page `#0c0c0c`, panel `#161616` with a 22 px radius and 18 px padding (nested panels `#0f0f0f` with the faint top highlight), inputs `#0a0a0a` with a 1 px inset `#222` edge (`#3a3a3a` on focus) and a 12 px radius, small uppercase `#737373` captions, press-scale on buttons, and the rise-in entrance (`.55s cubic-bezier(.2,.8,.2,1)`). The accent is Sup green `#25D366`. Tokens are the `:root` variables at the top of `Shell.html`; the font is Geist when present, else the system font (no font file is shipped).
 - Auth look ("barely there", the first piece of the new look): both auth pages sit on a near-black green page (`--Night` `#040a06`, also the page behind them via `body:has(.Account)`), the card is `--Panel5` `#0b130d` with a 40 px radius, and every control is a pill: inputs, the bio box, the tab well, Continue and Close at 22 px on `--Night`, the tab highlight `--Pill5` `#18241b` at 18 px, a round tick with a `--Edge5` ring, a round photo, and a 40 px TOS sheet. All of it is scoped to `.Account` in `Shell.html`; the radius test allows 40 and 18 px and the round tick and photo only there.
 - The Account screen opens on Sign Up. It is a centered card with Sign Up (left) and Sign In (right) tabs (a pill slides between them; the confirm box folds away for Sign In; the button word crossfades between Sign In and Sign Up), no caption text and no version text, each box's placeholder naming its purpose (Username, Password, Confirm Password; `Bare: true` in `Parts.Field`), Enter submits, and errors show as pills (see Error pills). Everything on this screen is in Pascal Case (`Friendly` in `Screens.js`), except the title. There is no TOS here. Above the card sits the Sup logo drawn in 3D in the waves' style (`.Logo5`, a 200 px canvas, `Mark.Mount(..., "Logo")`: the five strokes of `Sup.svg` copied into `Letters` in `Mark.js`, green face, dark green extrusion, tilted by its own camera in `Kinds.Logo`), inside an `h1` labelled "Welcome to Sup" (`.Hello5`) for screen readers; it fades in once drawn, like the waves. The logo and card form one group (`.Stack5`, 28 px gap, as wide as the card so the waves still clear it) centered vertically. On Sign In the group gains 56 px of bottom padding (`In5`, the height of the folded confirm box and its gap, on the same .26 s `--Curve`), so the logo never moves when you switch tabs. Below 600 px of window height the logo is hidden.
-- The profile step (`Screens.Profile`, the second sign up page, framed bare like Account, `.Account Profile5`) comes right after a new account signs in: Create Your Profile, the photo (a 72 px round face showing the hashed emoji; the face or Upload Photo picks a picture, squared to 256 px by `Settings.Square` and shown at once, Replace Photo and Remove after), `@username`, Name, Bio, the "I Agree To The TOS." line (TOS opens the Terms Of Service modal; Close, Esc and a click outside close it; it opens at the top), the note, and Continue. Continue needs a name (E24) and the box ticked (E25), then fades the page and records the agreement as `Users/{uid}/Terms/{version}` (`{ Version, At }`, written once by its owner, readable only by them, never changed or deleted; ops `Cloud.Agree` and `Cloud.Agreed`; if it fails the app says so and carries on), creates the profile (`Cloud.Register`; a failure fades back with an error pill), uploads the photo if one was picked (`Cloud.Picture`, screened like any profile photo; a failure shows E27 and carries on), and opens the app. Signing in to an existing account records nothing. An older email account also gets a Username box here. If an older account holds the username, the card says `@name Is Already Taken.` with Pick Another Username. The page scrolls when the window is too short for it.
+- The profile step (`Screens.Profile`, the second sign up page, framed bare like Account, `.Account Profile5`) comes right after a new account signs in: Create Your Profile, the photo (a 72 px round face showing the hashed emoji; the face or Upload Photo picks a picture, squared to 256 px by `Settings.Square` and shown at once, Replace Photo and Remove after), `@username`, Name, Bio, the "I Agree To The TOS." line (TOS opens the Terms Of Service modal; Close, Esc and a click outside close it; it opens at the top), the note, and Continue. Continue needs a name ("Enter Your Name.") and the box ticked ("Agree To The TOS To Continue."), then fades the page and records the agreement as `Users/{uid}/Terms/{version}` (`{ Version, At }`, written once by its owner, readable only by them, never changed or deleted; ops `Cloud.Agree` and `Cloud.Agreed`; if it fails the app says so and carries on), creates the profile (`Cloud.Register`; a failure fades back with an error pill), uploads the photo if one was picked (`Cloud.Picture`, screened like any profile photo; a failure shows Sup Error E27 and carries on), and opens the app. Signing in to an existing account records nothing. An older email account also gets a Username box here. If an older account holds the username, the card says `@name Is Already Taken.` with Pick Another Username. The page scrolls when the window is too short for it.
 - Text boxes have no edge; typed text is white and the placeholders are the panel colour brightened three times on the same hue (`--Hint5` `#213927`, focused or not), scoped to `.Account`; the TOS line has no hover effect. Spacing is one rule: the card is a flex column with a 12 px gap (the tabs and the fields are 12 px apart; the button alone gets 8 px more above it, `.Account .Card > .Go`, so it sits 20 px from the field above), fields have no margin of their own, and a folded-away part also cancels its gap with `margin-top: -12px`, so the spacing is the same in every state. The auth pages have no wavy lines any more: just the 3D logo and the card, centered. The two wavy 3D lines (`Kinds.Top` and `Kinds.Low` in `Mark.js`, placed by `.Wave` in `Shell.html`) are still drawn on Camera. Each canvas is drawn at most 2400 px wide. Sup Pass (a passkey sign in button) was tried and set aside for a later version.
 
 Minimum size: below `Minimum` in `Setup.js` (320 wide or 420 high) the app fades out and "Screen Too Small." fades in, white and centered; it fades back when the window grows. It is pure CSS (`#Small` and the media query in `Shell.html`, 0.4 s), so the two numbers appear in both places and `Platform/SDK/Shell.js` checks that they agree. 320 by 420 is the smallest phone in portrait; the Account card shrinks to fit. Change it when screens need more room.
@@ -359,39 +359,44 @@ A Sup is a Snap: a photo from the camera, encoded as base64 text, sent to one or
 
 ## Error pills
 
-Every error in the app is a pill in the bottom right that reads `Sup Error E<N>. Ask Support.`, nothing else (`Alerts.js`; `Ctx.Fail(Key or Problem)`, made in `App.js` on the page body and given to every screen and the profile and Account contexts; `Parts.Try` and `Parts.Say` send to it). The pill matches the other pills verbatim, with no border: Upload Photo's shape (36 px high, 0 16px padding, 22 px radius, 500 14px/20px) in `--Pill5` on the auth pages and `#222` (the `.Pill` grey) elsewhere. They stack on top of each other like shadcn's toasts (Sonner): the newest in front (`D0`), older ones behind it, 10 px higher each and scaled .94 and .88, dimmed to .7 and .45 (`D1`, `D2`), three at most (the oldest leaves early). Hovering the stack fans them out 44 px apart at full size and holds every timer; leaving gives each five seconds again. A pill fades and scales in from .96 in front, stays 5 s (`Alerts.Life`), then fades and scales away; the others move to their new places on `--Curve` (.32 s). A repeat of a code already showing restarts its timer instead of stacking. Above the phone tab bar at 760 px and below. The stack's 10 px rise and the hover fan are the one vertical movement in the app, asked for to match shadcn; they move by `bottom`, not `translate`. Plain notices that are not errors (Saved, Copied, Blocked, Sent) stay in the status line, and the call card keeps its own end words.
+Every error in the app is a pill in the bottom right (`Alerts.js`; `Ctx.Fail(Key or Problem)`, made in `App.js` on the page body and given to every screen and the profile and Account contexts; `Parts.Try` and `Parts.Say` send to it). Mistakes the person can fix themselves say so in plain Pascal Case words (a short or obvious password, passwords that differ, a missing name, the TOS not ticked, a wrong password, a taken username, too many files, slow down, no connection, a refused message). Anything else, which only support can untangle, reads `Sup Error E<N>. Ask Support.` and nothing more. Every error has a code either way, and the code is what the device log records.
 
-The codes start at E14 so they never collide with the Launcher's E1 to E13. `Alerts.Codes` is the one table (key, number, meaning); `Alerts.Which` maps a Firebase auth code, a driver code (`Denied`, `Slow`, `Blocked`, `Missing`) or the message text to a key. Each error is also logged on the device in `localStorage.SupAppErrors` (the last 50: time, code, meaning and the technical detail), for support.
+The pill matches the other pills verbatim, with no border: Upload Photo's shape (at least 36 px high, 8px 16px padding, 22 px radius, 500 14px/20px; it wraps past 360 px) in `--Pill5` on the auth pages and `#222` (the `.Pill` grey) elsewhere. They stack on top of each other like shadcn's toasts (Sonner): the newest in front (`D0`), older ones behind it, 10 px higher each and scaled .94 and .88, dimmed to .7 and .45 (`D1`, `D2`), three at most. Hovering the stack fans them out 44 px apart at full size and holds every timer; leaving gives each five seconds again. A new pill fades and scales in from .96 in front and the others step back on `--Curve` (.32 s). After 5 s (`Alerts.Life`) a pill just fades out where it is (`Gone`, opacity only), so a pill behind never comes forward as it leaves; one pushed out by a fourth does the same. A repeat of the same words already showing restarts its timer instead of stacking. Above the phone tab bar at 760 px and below. The stack's 10 px rise and the hover fan are the one vertical movement in the app, asked for to match shadcn; they move by `bottom`, not `translate`. Plain notices that are not errors (Saved, Copied, Blocked, Sent) stay in the status line, and the call card keeps its own end words.
 
-| Code | Meaning |
-| --- | --- |
-| E14 | Wrong username or password |
-| E15 | That username is taken |
-| E16 | The password is shorter than 6 characters |
-| E17 | The username is not 3 to 20 of a-z, 0-9 and _ |
-| E18 | No password was entered |
-| E19 | Too many sign in attempts |
-| E20 | No connection |
-| E21 | Sign in is turned off for this project |
-| E22 | The two passwords do not match |
-| E23 | The username was refused by the block list |
-| E24 | No name was entered on the profile step |
-| E25 | The Terms were not ticked on the profile step |
-| E26 | The Terms agreement could not be recorded |
-| E27 | The profile photo could not be saved |
-| E28 | The rules refused the request |
-| E29 | A rate limit was reached |
-| E30 | The text was refused by the block list |
-| E31 | The account could not be loaded |
-| E32 | More than 10 files in one message |
-| E33 | The file is empty |
-| E34 | The file is over 4 MB |
-| E35 | Already in a call |
-| E36 | This browser cannot make calls |
-| E37 | That Sup was already opened or unsent |
-| E38 | The picture could not be read |
-| E39 | Something asked for was not found |
-| E40 | Unexpected error |
+Obvious passwords (`Obvious` in `Screens.js`, sign up only): a short list of the most common passwords, anything containing the username, one character repeated, or a straight run of a-z0-9 forwards or backwards. Under 6 characters is caught before asking too.
+
+The codes start at E14 so they never collide with the Launcher's E1 to E13. `Alerts.Codes` is the one table (key, number, meaning, plain words or null); `Alerts.Which` maps a Firebase auth code, a driver code (`Denied`, `Slow`, `Blocked`, `Missing`) or the message text to a key. Each error is also logged on the device in `localStorage.SupAppErrors` (the last 50: time, code, meaning and the technical detail), for support.
+
+| Code | Meaning | Shows |
+| --- | --- | --- |
+| E14 | Wrong username or password | Wrong Username Or Password. |
+| E15 | That username is taken | That Username Is Taken. |
+| E16 | The password is shorter than 6 characters | Passwords Need At Least 6 Characters. |
+| E17 | The username is not 3 to 20 of a-z, 0-9 and _ | Usernames Are 3 To 20 Of a-z, 0-9 And _. |
+| E18 | No password was entered | Enter Your Password. |
+| E19 | Too many sign in attempts | Too Many Attempts. Try Again Later. |
+| E20 | No connection | No Connection. Try Again. |
+| E21 | Sign in is turned off for this project | Sup Error E21. Ask Support. |
+| E22 | The two passwords do not match | The Passwords Don't Match. |
+| E23 | The username was refused by the block list | Pick A Different Username. |
+| E24 | No name was entered on the profile step | Enter Your Name. |
+| E25 | The Terms were not ticked on the profile step | Agree To The TOS To Continue. |
+| E26 | The Terms agreement could not be recorded | Sup Error E26. Ask Support. |
+| E27 | The profile photo could not be saved | Sup Error E27. Ask Support. |
+| E28 | The rules refused the request | Sup Error E28. Ask Support. |
+| E29 | A rate limit was reached | Slow Down. Try Again In A Moment. |
+| E30 | The text or picture was refused by the block list | That Can't Be Sent. plus the reason (`Refusals` by kind; the self harm one points to 988 and findahelpline.com), or That Picture Isn't Allowed On Sup. |
+| E31 | The account could not be loaded | Sup Error E31. Ask Support. |
+| E32 | More than 10 files in one message | At Most 10 Files At Once. |
+| E33 | The file is empty | That File Is Empty. |
+| E34 | The file is over 4 MB | Files Can Be Up To 4 MB. |
+| E35 | Already in a call | You're Already In A Call. |
+| E36 | This browser cannot make calls | Calls Aren't Supported In This Browser. |
+| E37 | That Sup was already opened or unsent | That Sup Is Gone. |
+| E38 | The picture could not be read | Sup Error E38. Ask Support. |
+| E39 | Something asked for was not found | Sup Error E39. Ask Support. |
+| E40 | Unexpected error | Sup Error E40. Ask Support. |
+| E41 | The password is too easy to guess | Pick A Less Obvious Password. |
 
 Add a code at the end of `Alerts.Codes` and this table; never reuse a number. Tests: `Platform/SDK/Alerts.js` (no emulator), and the Account and profile cases in `Platform/SDK/App.js`.
 

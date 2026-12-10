@@ -55,6 +55,17 @@ const Screens = (function () {
     return H("div", {}, Toggle, Holder);
   };
 
+  const Common = ["password", "passw0rd", "password1", "123456", "1234567", "12345678", "123456789", "1234567890", "123123", "654321", "111111", "000000", "121212", "696969", "qwerty", "qwertyuiop", "qwerty123", "asdfgh", "zxcvbn", "qazwsx", "abc123", "letmein", "iloveyou", "admin", "welcome", "monkey", "dragon", "football", "baseball", "sunshine", "princess", "master", "login", "starwars", "whatever", "trustno1", "superman", "secret", "sup123", "supsup"];
+
+  const Obvious = function (Pass, Who) {
+    const Low = Pass.toLowerCase();
+    const Runs = "abcdefghijklmnopqrstuvwxyz0123456789";
+    if (Common.indexOf(Low) !== -1) return true;
+    if (Who && Low.indexOf(Who) !== -1) return true;
+    if (/^(.)\1+$/.test(Low)) return true;
+    return Runs.indexOf(Low) !== -1 || Runs.split("").reverse().join("").indexOf(Low) !== -1;
+  };
+
   const Domain = "@sup.invalid";
 
   const Login = function (Who) {
@@ -132,6 +143,14 @@ const Screens = (function () {
       }
       if (State.Up && !Guard.Check(Who, "Name").Ok) {
         Ctx.Fail("Name");
+        return;
+      }
+      if (State.Up && Pass.Input.value.length < 6) {
+        Ctx.Fail("Weak");
+        return;
+      }
+      if (State.Up && Obvious(Pass.Input.value, Who)) {
+        Ctx.Fail("Obvious");
         return;
       }
       if (Ctx.Fade) Ctx.Fade(true);

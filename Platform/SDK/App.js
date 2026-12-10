@@ -220,6 +220,10 @@ const Alerted = function (Run, Code) {
   return Shows(Run.BodyRef, "Sup Error E" + Code + ". Ask Support.");
 };
 
+const Told = function (Run, Text) {
+  return Until(function () { return All(Run.BodyRef, function (Item) { return String(Item.className).split(" ")[0] === "Pill7"; }).some(function (Item) { return Item.textContent === Text; }); }, "pill: " + Text, Run.BodyRef);
+};
+
 const Shows = function (Root, Text) {
   return Until(function () { return Root.textContent.includes(Text); }, "text: " + Text, Root);
 };
@@ -301,10 +305,10 @@ Test("usernames: sign up turns a username into a hidden login, refuses bad ones 
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
-  await Alerted(Run, 17);
+  await Told(Run, "Usernames Are 3 To 20 Of a-z, 0-9 And _.");
   Fill(Run.Root, "Username", Buffer.from("bjFnZ2Vy", "base64").toString());
   Submit(Run.Root);
-  await Alerted(Run, 23);
+  await Told(Run, "Pick A Different Username.");
   Assert.deepEqual(Run.State.Users, []);
   Fill(Run.Root, "Username", "@Ann_1");
   Submit(Run.Root);
@@ -732,10 +736,10 @@ Test("Account: sign up has no TOS, and the profile step after it needs a name an
   const Box = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; })[0];
   Assert.equal(Box.checked, false);
   Submit(Run.Root);
-  await Alerted(Run, 24);
+  await Told(Run, "Enter Your Name.");
   Fill(Run.Root, "Name", "Fox");
   Submit(Run.Root);
-  await Alerted(Run, 25);
+  await Told(Run, "Agree To The TOS To Continue.");
   Assert.equal(await Driver("fox").Get("Users/fox"), null);
   Assert.equal(await Driver("fox").Get("Users/fox/Terms/26.12.3"), null);
   Agree(Run.Root);
@@ -782,7 +786,7 @@ Test("Account: mismatched passwords are refused before any request, an error pil
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret13");
   Submit(Run.Root);
-  await Alerted(Run, 22);
+  await Told(Run, "The Passwords Don't Match.");
   await Until(function () { return Pills()[0].className === "Alert D0"; }, "pill open");
   Submit(Run.Root);
   await new Promise(function (Done) { setTimeout(Done, 60); });
@@ -794,14 +798,31 @@ Test("Account: mismatched passwords are refused before any request, an error pil
   Assert.deepEqual(Run.State.Users, ["kim@sup.invalid"]);
 });
 
-Test("Account: sign in failures are shown as a coded error pill", async function () {
+Test("Account: sign up refuses short and obvious passwords in plain words, before any request", async function () {
+  const Run = await Launch(null);
+  Fill(Run.Root, "Username", "kim");
+  Fill(Run.Root, "Password", "abc");
+  Fill(Run.Root, "Confirm Password", "abc");
+  Submit(Run.Root);
+  await Told(Run, "Passwords Need At Least 6 Characters.");
+  for (const Guess of ["password", "123456", "kim2024", "aaaaaaa", "qwerty"]) {
+    Fill(Run.Root, "Password", Guess);
+    Fill(Run.Root, "Confirm Password", Guess);
+    Submit(Run.Root);
+    await Told(Run, "Pick A Less Obvious Password.");
+  }
+  Assert.deepEqual(Run.State.Users, []);
+  Assert.ok(!Run.BodyRef.textContent.includes("Sup Error"));
+});
+
+Test("Account: sign in failures are shown as a plain error pill", async function () {
   const Run = await Launch(null);
   Run.State.Service.SignIn = async function () { const Problem = new Error("Firebase: Error (auth/invalid-credential)."); Problem.code = "auth/invalid-credential"; throw Problem; };
   Click(Run.Root, "Sign In", 0);
   Fill(Run.Root, "Username", "kim");
   Fill(Run.Root, "Password", "nope");
   Submit(Run.Root);
-  await Alerted(Run, 14);
+  await Told(Run, "Wrong Username Or Password.");
 });
 
 Test("with a fade set, a screen change fades the page out, swaps, then fades back in, and a second change meanwhile only updates what comes next", async function () {
@@ -893,7 +914,7 @@ Test("Account: pressing the button fades the screen at once, before the sign in 
   Problem.code = "auth/invalid-credential";
   Let(Problem);
   await Until(function () { return Run.Root.className === ""; }, "faded back in", Run.Root);
-  await Alerted(Run, 14);
+  await Told(Run, "Wrong Username Or Password.");
 });
 
 Test("Account: a successful sign in swaps straight away once the page is already faded out", async function () {

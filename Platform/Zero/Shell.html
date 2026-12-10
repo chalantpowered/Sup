@@ -576,7 +576,7 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Account input::placeholder, .Account textarea::placeholder { color: var(--Hint5); opacity: 1; }
 .Account input:focus::placeholder, .Account textarea:focus::placeholder { color: var(--Hint5); }
 .Account .Hidden2 { display: none; }
-.Alerts { position: fixed; right: 26px; bottom: 26px; z-index: 80; width: 300px; height: 36px; pointer-events: none; transition: height .32s var(--Curve); }
+.Alerts { position: fixed; right: 26px; bottom: 26px; z-index: 80; width: 360px; height: 36px; pointer-events: none; transition: height .32s var(--Curve); }
 .Alerts:has(.Alert) { pointer-events: auto; }
 .Alerts:hover { height: 124px; }
 .Alert { position: absolute; right: 0; bottom: 0; display: flex; justify-content: flex-end; opacity: 1; transition: bottom .32s var(--Curve), transform .32s var(--Curve), opacity .26s var(--Curve); }
@@ -586,7 +586,8 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Alerts:hover .Alert.D1 { bottom: 44px; transform: none; opacity: 1; }
 .Alerts:hover .Alert.D2 { bottom: 88px; transform: none; opacity: 1; }
 .Alert.Shut { opacity: 0; transform: scale(.96); }
-.Pill7 { height: 36px; display: flex; align-items: center; padding: 0 16px; border-radius: 22px; background: #222; color: #fff; font: 500 14px/20px var(--Font); letter-spacing: -.01em; white-space: nowrap; }
+.Alert.Gone { opacity: 0; pointer-events: none; }
+.Pill7 { min-height: 36px; max-width: min(360px, calc(100vw - 28px)); display: flex; align-items: center; padding: 8px 16px; border-radius: 22px; background: #222; color: #fff; font: 500 14px/20px var(--Font); letter-spacing: -.01em; }
 body:has(.Account) .Pill7 { background: var(--Pill5); }
 @media (max-width: 760px) { body.Home .Alerts { right: 14px; bottom: calc(64px + env(safe-area-inset-bottom) + 14px); } body:not(.Home) .Alerts { right: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); } }
 .Account .Tabs { border-radius: 22px; background: var(--Night); }
