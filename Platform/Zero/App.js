@@ -233,7 +233,7 @@ const App = (function () {
     };
 
     const Boot = async function () {
-      Frame(H("div", { Text: "Connecting…" }), false);
+      Frame(H("div"), false, true);
       Chosen = { Firebase: Setup.Firebase, Project: Setup.Firebase ? Setup.Firebase.projectId : null, Serial: 0, From: "Built-in", Name: null };
       if (!Setup.Emulator && Services.Pick) {
         try {

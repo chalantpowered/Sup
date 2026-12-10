@@ -25,7 +25,7 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
   - `Web.js` driver over the Firebase browser SDK; `Rest.js` driver over the Firestore REST API (tests, Node tools). Both give refusals `Code: "Denied"` (and `Missing`, `Failed`), which `Cloud.js` relies on; `Web.js` maps the SDK's `permission-denied` and `not-found` to them
   - `Arx.js`, `Alphabet.js` and `Realtime.js` the live lane and its text codecs, copied from the ARX repo (`chalantpowered/ARX`, its `Platform/Zero/`). Change them there and copy them over; see ARX below
   - `Voice.js` the call engine: Opus frames packed and sent over the live lane, plus the browser gear (microphone, speaker, ring tone). `Calls.js` the call card: ringing, accept, decline, mute, hang up
-  - The app (version 26.12.6), bundled into `Platform/Releases/26/12/6/Sup.html` by `Bundle.js`:
+  - The app (version 26.12.7), bundled into `Platform/Releases/26/12/7/Sup.html` by `Bundle.js`:
     - `Shell.html` page, styles and script order; plain on purpose
     - `Setup.js` the app's version, the opening marker key, and the Firebase config (`Firebase` is `null` until a project is chosen; `Emulator` is `{ Host, Auth, Firestore }` for local use)
     - `Remote.js` picks the backend project: signed `Project.json` from the mirrors, the saved copy, or the built-in one
@@ -48,7 +48,7 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
 
 ## Releases
 
-- Newest: 26.12.6 (messages no longer redraw on every update; the new Friends flow with Find). 26.12.5 removed the R and D dev hotkeys. 26.12.4 brought Photos, Reply, Add To Week, every notice a pill, calls off and the Team Sup welcome. The Launcher ships 26.12.6 inside it (`Shipped`). 26.12.4 and later are signed with the current key only, so a Launcher from before 26.12.3 never updates to them: replace it with a new `Launcher.html`.
+- Newest: 26.12.7 (no Connecting screen; the Launcher checks for an update during the first open's intro). 26.12.6 stopped messages redrawing on every update and brought the new Friends flow with Find. 26.12.5 removed the R and D dev hotkeys. 26.12.4 brought Photos, Reply, Add To Week, every notice a pill, calls off and the Team Sup welcome. The Launcher ships 26.12.7 inside it (`Shipped`). 26.12.4 and later are signed with the current key only, so a Launcher from before 26.12.3 never updates to them: replace it with a new `Launcher.html`.
 
 - Path is year, month, version: `Platform/Releases/26/12/1/Sup.html`.
 - Version counts within the month and restarts at 1 when the month changes. Next in November is `26/11/2`; December starts at `26/12/1`.
@@ -102,9 +102,9 @@ Motion: nothing in the app cuts. REDLINE's menu uses `transition: background .15
 
 ## Building the app
 
-- Set `Version` in `Setup.js`, then `node Platform/Zero/Bundle.js App 26.12.6` writes `Platform/Releases/26/12/6/Sup.html` (it refuses if `Setup.js` disagrees with the version asked for).
+- Set `Version` in `Setup.js`, then `node Platform/Zero/Bundle.js App 26.12.7` writes `Platform/Releases/26/12/7/Sup.html` (it refuses if `Setup.js` disagrees with the version asked for).
 - Then `node Platform/Zero/Publish.js Sign`, then `node Platform/Zero/Bundle.js` to put the new build inside the Launcher if it is the `Shipped` version.
-- The app has no connection until `Firebase` in `Setup.js` holds a real project config, with Email/Password sign in enabled and `Firestore.rules` and `Indexes.json` deployed. Until then it opens to "Not connected" and the version.
+- The app has no connection until `Firebase` in `Setup.js` holds a real project config, with Email/Password sign in enabled and `Firestore.rules` and `Indexes.json` deployed. Until then it opens to "Not connected" and the version. While it connects the page is blank (no Connecting text); the next screen fades in.
 - Every backend operation has a screen: profile and handle, blocks, direct and group chats, servers with channels, ranks, nicknames, invites, bans and ownership, the admin board, stacks (drafts, publishing, tags), forums with categories and moderation, files, reactions, comments, edits and soft deletes. Rule refusals show as error pills.
 - Test the app (needs the emulator; it runs the real screens on a small fake DOM against the real `Cloud.js` and rules, no browser): `node --test --test-concurrency=1 Platform/SDK/App.js` inside the emulator command below, together with `Cloud.js` and `Backend.js`.
 - Not covered by tests: `Link.js` and `Web.js` against the real Firebase SDK, real Firebase Auth, and everything about how it looks.
@@ -185,7 +185,7 @@ Every key is one Pascal word, grouped by what it controls. Groups are in priorit
 | Group | Keys | Controls |
 | --- | --- | --- |
 | `Motion` | `Blank`, `Appear`, `Fade`, `Dim`, `Ramp`, `Hold`, `Linger`, `Tail`, `Dissolve`, `Floor` | every fade and animation, in ms (see below) |
-| `Intro` | `Key`, `Wait` | the on-device marker for which opening has played, and how long a remote video may take to start (ms) |
+| `Intro` | `Key`, `Wait`, `Grace` | the on-device marker for which opening has played, how long a remote video may take to start (ms), and how long past the first open's intro an update may take to be ready (ms) |
 | top level | `Product`, `Shipped` | the name, and the version of the build embedded in the Launcher |
 | `Source` | `Repo`, `Branch`, `Manifest`, `Hosts`, `Key` | where releases come from and the public key that signs them |
 | `Net` | `Rounds`, `Backoff`, `Check`, `Connect`, `Stall`, `Asset`, `Reel`, `Watchdog`, `Limit` | retries and timeouts in ms, and the largest allowed release |
@@ -211,14 +211,14 @@ The stylesheet reads these as CSS variables (`--Appear`, `--Fade`, `--Dim`, `--R
 
 ## Intro and the first load
 
-The Launcher is shipped with the baseline build inside it (`Shipped`, 26.12.6). The signed manifest and the build are embedded in `Launcher.html`, and verified when used, exactly like a download: the manifest's signature against `Source.Key`, then the build's size and SHA-256 against the manifest.
+The Launcher is shipped with the baseline build inside it (`Shipped`, 26.12.7). The signed manifest and the build are embedded in `Launcher.html`, and verified when used, exactly like a download: the manifest's signature against `Source.Key`, then the build's size and SHA-256 against the manifest.
 
 **First load** (nothing in the browser's local storage under `SupOpening`):
 
 - The loading screen does not run at all. The intro plays and fades straight into the app.
-- The page opens the embedded build directly, with no network and no update check. The intro is the whole experience: its first frame is black and the logo fades in at once over 0.5 s, it plays silently for 10.5 s, then the last frame fades out over `Dissolve` while the app fades in underneath.
+- The intro is the whole experience: its first frame is black and the logo fades in at once over 0.5 s, it plays silently for 10.5 s, then the last frame fades out over `Dissolve` while the app fades in underneath.
+- While the intro plays, the launcher runs the normal update check in the background (`Engine.Run`, unseen: no bar, no version text). If a newer verified release is ready by the end of the intro, or within `Intro.Grace` (1.5 s) after it, that opens; otherwise the embedded build opens (`Engine.Local`). This matters where the browser never keeps local storage (a preview, a private window): every open there is a first open, and before 26.12.7 such a launcher never updated.
 - The build is saved to the device on the way, so the next load has it.
-- Any newer release is found on the next load, not this one.
 - If the embedded build is damaged (it does not match its signature), the loading screen appears after the intro with `Error E9`.
 
 **Every load after the first** runs the loading and update screen (see Opening below). The built-in animation never plays again.

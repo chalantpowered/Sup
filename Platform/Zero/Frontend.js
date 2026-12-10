@@ -294,12 +294,17 @@ const Frontend = (function () {
     if (Direct) {
       let Local = null;
       let Trouble = null;
-      try {
-        Local = await Engine.Local();
-      } catch (Problem) {
-        Trouble = Problem;
-      }
+      const Fresh = Engine.Run().catch(function () { return null; });
       await Opening;
+      const Late = await Promise.race([Fresh, Pause(Config.Intro.Grace).then(function () { return null; })]);
+      if (Late) Local = Late;
+      else {
+        try {
+          Local = await Engine.Local();
+        } catch (Problem) {
+          Trouble = Problem;
+        }
+      }
       if (Trouble || Failed) {
         Reveal();
         if (Trouble) Abort(Errors.Which(Trouble), Errors.Describe(Trouble));

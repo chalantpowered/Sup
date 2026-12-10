@@ -675,17 +675,27 @@ Test("first load: the intro fades in at once, then fades straight into the app w
   Assert.ok(Run.Veil.some(function (Item) { return Item.What === "mounted"; }));
 });
 
-Test("first load uses only the shipped build: no network check, no bar, no version text", async function () {
-  const Run = await Play({ First: true, Baseline: true });
-  Assert.equal(Run.Runs.length, 0);
+Test("first load checks for an update during the intro and opens it when it is ready in time, with no loading screen", async function () {
+  const Run = await Play({ First: true, Baseline: true, Result: { Version: "26.12.9", Origin: "Network" } });
+  Assert.equal(Run.Runs.length, 1);
+  Assert.equal(Run.Runs[0], 0);
+  Assert.equal(Run.Locals.length, 0);
+  Assert.equal(Marked(Run, "Cover", "Shown").length, 0);
+  Assert.equal(Run.Errors.length, 0);
+  Assert.ok(Run.Opened >= 10500);
+});
+
+Test("first load opens the shipped build when the update check has not answered by the end of the intro", async function () {
+  const Run = await Play({ First: true, Baseline: true, Hang: true, Result: { Version: "26.11.1", Origin: "Baseline" } });
+  Assert.equal(Run.Runs.length, 1);
   Assert.equal(Run.Locals.length, 1);
-  Assert.equal(Run.Locals[0], 0);
-  Assert.ok(Run.Bars.every(function (Item) { return Item.Width === undefined; }));
+  Assert.ok(Run.Locals[0] >= 10500 + 1500 && Run.Locals[0] <= 10500 + 1600);
+  Assert.equal(Marked(Run, "Cover", "Shown").length, 0);
   Assert.equal(Run.Errors.length, 0);
 });
 
-Test("first load with a damaged shipped build shows the loading screen and the error after the intro", async function () {
-  const Run = await Play({ First: true, Baseline: true, LocalFail: "Corrupt" });
+Test("first load with a damaged shipped build and no answer shows the loading screen and the error after the intro", async function () {
+  const Run = await Play({ First: true, Baseline: true, Fail: "Offline", LocalFail: "Corrupt" });
   const Shown = Marked(Run, "Cover", "Shown");
   Assert.equal(Shown.length, 1);
   Assert.ok(Shown[0].At >= 10500 && Shown[0].At <= 10530);

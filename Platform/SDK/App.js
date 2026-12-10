@@ -291,8 +291,8 @@ Test("signing up makes the profile at once, with the username as the name, recor
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
   await Landed(Run);
-  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.6");
-  Assert.equal(Signed.Data.Version, "26.12.6");
+  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.7");
+  Assert.equal(Signed.Data.Version, "26.12.7");
   Assert.ok(Signed.Data.At > 0);
   const Mine = (await Driver("zed").Get("Users/zed")).Data;
   Assert.equal(Mine.Name, "zed");
@@ -331,7 +331,7 @@ Test("an older account with no username picks one on a username page, and a take
   const Mine = (await Driver("bob").Get("Users/bob")).Data;
   Assert.equal(Mine.Handle, "bobby");
   Assert.equal(Mine.Name, "bobby");
-  Assert.equal((await Driver("bob").Get("Users/bob/Terms/26.12.6")).Data.Version, "26.12.6");
+  Assert.equal((await Driver("bob").Get("Users/bob/Terms/26.12.7")).Data.Version, "26.12.7");
 });
 
 Test("servers: found, channels, post, invite, join from discover, moderation", async function () {
@@ -588,7 +588,7 @@ Test("the app connects to the project the remote file picked, and Profile never 
   Click(Run.Root, "You");
   await Until(function () { return Named(Run.Root, "Settings").length === 1; }, "profile", Run.Root);
   Click(Run.Root, "About");
-  await Shows(Run.Root, "Sup 26.12.6");
+  await Shows(Run.Root, "Sup 26.12.7");
   Assert.ok(!/firebase|unifi|backend/i.test(Run.Root.textContent));
 });
 
@@ -619,7 +619,7 @@ Test("Account opens on Sign Up, on the left, and the tabs slide, fold the extras
   Click(Run.Root, "Sign Up");
   Assert.equal(Tabs[0].className, "Tab On");
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Fold Form"; }).length, 1);
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.6"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.7"));
   Assert.equal(All(Run.Root, function (Item) { return Item.textContent === "Account"; }).length, 0);
   ["Username", "Password", "Confirm Password"].forEach(function (Name) { Assert.equal(Input(Run.Root, Name).placeholder, Name); });
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Cap"; }).length, 0);
@@ -744,7 +744,7 @@ Test("Account: signing in does not record an agreement, and a failed sign up doe
   Fill(Run.Root, "Password", "secret12");
   Submit(Run.Root);
   await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "signed in", Run.Root);
-  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.6"), null);
+  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.7"), null);
 });
 
 Test("Account: pressing the button fades the screen at once, before the sign in answers, and a failure fades it back", async function () {
@@ -804,7 +804,7 @@ Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Photos
   Click(Run.Root, "Friends");
   await Shows(Run.Root, "No Friends Yet");
   Assert.equal(Buttons[0].className, "On");
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.6"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.7"));
 });
 
 Test("the Chats tab gets a green dot while a DM or GC has messages you have not opened, and loses it once you open them", async function () {

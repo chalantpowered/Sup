@@ -1,6 +1,6 @@
 const Setup = {
   Product: "Sup",
-  Version: "26.12.6",
+  Version: "26.12.7",
   Marker: "SupOpening",
   Home: "Chats",
   Calls: false,

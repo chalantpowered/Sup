@@ -13,10 +13,11 @@ const Config = {
   },
   Intro: {
     Key: "SupOpening",
-    Wait: 4000
+    Wait: 4000,
+    Grace: 1500
   },
   Product: "Sup",
-  Shipped: "26.12.6",
+  Shipped: "26.12.7",
   Source: {
     Repo: "chalantpowered/Sup",
     Branch: "main",
