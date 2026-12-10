@@ -1086,7 +1086,7 @@ Test("Camera fills the frame like Today, so the portrait frame gets a definite h
   Assert.equal(Run.BodyRef.className, "Home Flush");
 });
 
-Test("Messages: the inbox filters DMs and GCs with the Account's tabs, and each row is a name over the latest message", async function () {
+Test("Messages: the inbox has no filters or names under Sups, and each row is a name over the latest message", async function () {
   await Person("alice", "Alice");
   const Bob = await Person("bob", "Bob");
   await Person("carol", "Carol");
@@ -1095,17 +1095,12 @@ Test("Messages: the inbox filters DMs and GCs with the Account's tabs, and each 
   await Bob.Group("Crew", ["alice", "carol"]);
   const Run = await Launch("alice");
   await Until(function () { return Named(Run.Root, "Convo").length === 3; }, "two chats and Team Sup", Run.Root);
-  Assert.equal(All(Run.Root, function (Item) { return Item.className === "Tabs Chips6"; })[0].children.map(function (Item) { return Item.textContent; }).join(), "All,DMs,GCs");
+  Assert.equal(All(Run.Root, function (Item) { return String(Item.className).includes("Chips6"); }).length, 0);
   await Until(function () { return Named(Run.Root, "Prev").map(function (Item) { return Item.textContent; }).sort().join() === "No Messages Yet,No Messages Yet,psst"; }, "previews", Run.Root);
   Assert.equal(Named(Run.Root, "Prev").length, 3);
   Assert.equal(Named(Run.Root, "Age").length, 0);
-  Click(Run.Root, "GCs");
-  Assert.equal(Named(Run.Root, "Convo").length, 2);
-  Assert.ok(Named(Run.Root, "Convo")[0].textContent.includes("Crew"));
-  Assert.ok(Named(Run.Root, "Convo")[1].textContent.includes("Team Sup"));
-  Click(Run.Root, "DMs");
-  Assert.equal(Named(Run.Root, "Convo").length, 1);
-  Named(Run.Root, "Convo")[0].click();
+  Assert.equal(Named(Run.Root, "Name8").length, 0);
+  Named(Run.Root, "Convo").find(function (Row) { return Row.textContent.includes("psst"); }).click();
   await Until(function () { return Named(Run.Root, "Flow").length === 1 && Run.Root.textContent.includes("psst"); }, "opened", Run.Root);
 });
 

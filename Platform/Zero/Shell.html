@@ -621,11 +621,6 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Search6 { flex: 1; min-width: 0; height: 100%; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #fff; font-size: 14px; -webkit-appearance: none; appearance: none; }
 .Search6:focus { box-shadow: none; }
 .Search6::-webkit-search-cancel-button { display: none; }
-.Chips6 { margin: 0 6px; padding: 0; gap: 6px; background: none; justify-content: flex-start; }
-.Chips6 .Tab { flex: none; padding: 6px 14px; border-radius: 10px; background: #1f1f1f; color: #a3a3a3; font: 600 12px/18px var(--Font); letter-spacing: .06em; text-transform: uppercase; }
-.Chips6 .Tab:hover { background: #262626; color: #fff; }
-.Chips6 .Tab.On, .Chips6 .Tab.On:hover { background: #1f1f1f; color: var(--Accent); }
-.Chips6 .Tab::before { background: #173723; border-radius: 10px; }
 .Chats3 .Convos { gap: 2px; }
 .Chats3 .Convo { padding: 10px; gap: 12px; }
 .Chats3 .Convo:hover { background: #111b14; }
@@ -638,7 +633,6 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Story8:active { transform: scale(.96); transition: transform var(--Press); }
 .Ring8 .Halo8 { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--Accent); }
 .Ring8 .Halo8 .Face { width: 48px; height: 48px; border-radius: 50%; font-size: 24px; box-shadow: none; }
-.Name8 { max-width: 64px; color: #d4d4d4; font-size: 12px; line-height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .Face.Team8 { display: grid; place-items: center; background: var(--Pill5); }
 .Face.Team8 svg { display: block; width: 62%; height: 62%; }
 .Only8 { margin: 10px 14px 14px; padding: 12px; border-radius: 14px; background: #111b14; color: var(--Mute); font-size: 13px; line-height: 18px; text-align: center; }
@@ -657,6 +651,8 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Chats3 .Reply:focus-within { box-shadow: inset 0 0 0 1px #2e2e2e; }
 .Chats3 .Send { background: var(--Accent); color: #04140a; }
 .Chats3 .Send:hover { background: #3ae07a; }
+.Chats3 .Seek6, .Chats3 .Convo, .Chats3 .Icon6, .Chats3 .Back5, .Chats3 .Send, .Chats3 .Down, .Chats3 .Day2 span, .Chats3 .Only8, .Chats3 .Pill, .Chats3 .Go, .Chats3 .Chip2, .Chats3 .Emoji, .Chats3 .Item2, .Chats3 .Tabs, .Chats3 .Tab::before, .Chats3 input { border-radius: 999px; }
+.Chats3 .Reply, .Chats3 .Menu3 .Inner, .Chats3 .Quote2 { border-radius: 22px; }
 @media (max-width: 980px) {
   .Square.Back5 { display: grid; }
 }

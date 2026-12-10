@@ -117,13 +117,15 @@ Test("the app has no gradients anywhere: not in the styles and not in the screen
   }
 });
 
-Test("Chats is two separate panels: a title header with bare New Chat and Friends icons, search, uppercase chips, Sups as ringed circles, and a green selected row", function () {
+Test("Chats is two separate panels: a title header with bare New Chat and Friends icons, a pill search, Sups as ringed circles with no names or filter chips, and pill rows", function () {
   const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
   Assert.ok(/Class: "Icon6"[^}]*AriaLabel: "New Chat"[^}]*Icons\.Pencil/.test(Source));
   Assert.ok(/H\("h1", \{ Class: "Title6", Text: "Chats" \}\)/.test(Source));
   Assert.ok(/\.Chats3 \.Pane \{[^}]*background: var\(--Panel\); border-radius: 22px/.test(Page));
   Assert.ok(!/\.Chats3 \.(Inbox|Side2) \{[^}]*box-shadow: inset/.test(Page));
-  Assert.ok(/\.Chips6 \.Tab \{[^}]*text-transform: uppercase/.test(Page));
+  Assert.ok(!/Chips6|Name8/.test(Page));
+  Assert.ok(/\.Chats3 \.Seek6, \.Chats3 \.Convo, [^{]*\{ border-radius: 999px; \}/.test(Page));
+  Assert.ok(/\.Chats3 \.Reply, [^{]*\{ border-radius: 22px; \}/.test(Page));
   Assert.ok(/\.Ring8 \.Halo8 \{[^}]*border-radius: 50%[^}]*box-shadow: inset 0 0 0 2px var\(--Accent\)/.test(Page));
   Assert.ok(/\.Chats3 \.Convo\.On \{ background: var\(--Pill5\); \}/.test(Page));
   Assert.ok(/\.Icon6 \{[^}]*background: none/.test(Page));
@@ -154,7 +156,7 @@ Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls
   Assert.ok(Found.length > 30);
   for (const Each of Found) {
     const Pill = /^\.Account /.test(Each.Selector);
-    Assert.ok(["0", "22px", "14px", "12px", "10px", "7px", "50%"].concat(Pill ? ["40px", "18px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
+    Assert.ok(["0", "999px", "22px", "14px", "12px", "10px", "7px", "50%"].concat(Pill ? ["40px", "18px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
     if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring|Me8/.test(Each.Selector), Each.Selector);
   }
   Assert.ok(/\.Face \{[^}]*border-radius: 7px/.test(Page));

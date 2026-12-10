@@ -109,25 +109,14 @@ const Messages = (function () {
 
   const Make = function (Ctx, Start) {
     const Seen = Ctx.Seen || { Get: function () { return 0; }, Mark: function () {} };
-    const State = { Rows: [], Filter: "All", Id: null, Stop: null, Group: false, Last: {} };
+    const State = { Rows: [], Id: null, Stop: null, Group: false, Last: {} };
     const Root = H("div", { Class: "Chats3 Mail" });
 
-    const Tabs = [["All", "All"], ["DM", "DMs"], ["GC", "GCs"]].map(function (Pair) {
-      return H("button", { Class: "Tab" + (Pair[0] === "All" ? " On" : ""), Type: "button", Text: Pair[1] });
-    });
-    Tabs.forEach(function (Tab, Index) {
-      Tab.addEventListener("click", function () {
-        State.Filter = ["All", "DM", "GC"][Index];
-        Tabs.forEach(function (Each) { Each.className = Each === Tab ? "Tab On" : "Tab"; });
-        Draw();
-      });
-    });
     const Plus = H("button", { Class: "Icon6", Type: "button", AriaLabel: "New Chat", Html: Icons.Pencil });
     const Pals = H("button", { Class: "Icon6", Type: "button", AriaLabel: "Friends", Html: Icons.Contacts, Click: function () { Ctx.Go("Contacts"); } });
     const Top = H("div", { Class: "Top6" }, H("h1", { Class: "Title6", Text: "Chats" }), Pals, Plus);
     const Search = H("input", { Class: "Search6", Type: "search", Placeholder: "Search", AriaLabel: "Search" });
     const Seek = H("label", { Class: "Seek6" }, H("span", { Class: "Lens6", Html: Icons.Search }), Search);
-    const Strip = H("div", { Class: "Tabs Chips6" }, Tabs);
 
     const DM = H("button", { Class: "Tab On", Type: "button", Text: "DM" });
     const GC = H("button", { Class: "Tab", Type: "button", Text: "GC" });
@@ -189,13 +178,13 @@ const Messages = (function () {
               }
               Sups.Show(Ctx, Viewer, Seen, Close);
             });
-          } }, H("span", { Class: "Halo8" }, Parts.Face(Ctx, Person.Author)), H("span", { Class: "Name8" }, Parts.Who(Ctx, Person.Author, true)));
+          } }, H("span", { Class: "Halo8" }, Parts.Face(Ctx, Person.Author)));
         }));
         Stories.className = People.length ? "Stories8 Fold" : "Stories8 Fold Shut";
       }).catch(function () {});
     };
     Ring();
-    const Inbox = H("section", { Class: "Pane Inbox" }, Top, Form, Seek, Strip, Stories, Rows);
+    const Inbox = H("section", { Class: "Pane Inbox" }, Top, Form, Seek, Stories, Rows);
     const Holder = H("section", { Class: "Pane Thread" });
     const Card = H("section", { Class: "Pane Side2" });
     const Drawer = H("div", { Class: "Drawer" }, Card);
@@ -222,8 +211,7 @@ const Messages = (function () {
     Search.addEventListener("input", Sift);
 
     const Draw = function () {
-      const Kept = State.Rows.filter(function (Row) { return State.Filter === "All" || (State.Filter === "DM") === (Row.Data.Kind === "Direct"); });
-      Dom.Fill(Rows, Kept.map(function (Row) {
+      Dom.Fill(Rows, State.Rows.map(function (Row) {
         const Line = H("span", { Class: "Prev", Text: Row.Id in State.Last ? Brief(State.Last[Row.Id]) : "" });
         if (!(Row.Id in State.Last)) {
           Ctx.Cloud.Messages(Ctx.Cloud.Places.Chat(Row.Id), 1).then(function (Found) {
@@ -238,7 +226,7 @@ const Messages = (function () {
             H("span", { Class: "Line6" }, H("span", { Class: "Big" }, Name(Ctx, Row.Data)), H("span", { Class: "When6", Text: When(Row) })),
             H("span", { Class: "Line6" }, Line, Unread ? H("span", { Class: "Dot6", AriaLabel: "Unread" }) : null)));
       }));
-      if (!Kept.length) Rows.appendChild(H("div", { Class: "Hollow", Text: State.Rows.length ? "Nothing Here" : "No Chats Yet" }));
+      if (!State.Rows.length) Rows.appendChild(H("div", { Class: "Hollow", Text: "No Chats Yet" }));
       Sift();
     };
 
