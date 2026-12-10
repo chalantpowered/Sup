@@ -285,7 +285,7 @@ There is no error screen. No card, no buttons, no log viewer. When something fai
 - No gradients in the app: flat colors only (faces, tiles, overlays, the clock, the grip). A test in `Platform/SDK/Shell.js` fails on the word `gradient` in the app's styles and screens. The 3D waves are drawn in solid colors on a canvas and are not gradients.
 - Chats are called DMs and GCs everywhere on screen (the data kinds stay `Direct` and `Group`). Not Solos and Squads.
 
-Center rule: every animation in Sup.html grows from the center. There is no sideways or vertical movement anywhere (no `translate` in `Shell.html`, enforced by `Shell.js`); entrances, the TOS sheet and folds scale from the center, the tab highlight fades and scales in behind the active tab instead of sliding, and `transform-origin: center` is set globally.
+Center rule: every animation in Sup.html grows from the center. There is no sideways or vertical movement anywhere (no `translate` in `Shell.html`, enforced by `Shell.js`); entrances and folds scale from the center, the tab highlight fades and scales in behind the active tab instead of sliding, and `transform-origin: center` is set globally.
 
 Panel changes (tab highlight, folds, button word) use `--Curve: cubic-bezier(.65, 0, .35, 1)`, slow-fast-slow, at .24 to .26 s.
 
