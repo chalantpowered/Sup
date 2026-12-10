@@ -25,7 +25,7 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
   - `Web.js` driver over the Firebase browser SDK; `Rest.js` driver over the Firestore REST API (tests, Node tools). Both give refusals `Code: "Denied"` (and `Missing`, `Failed`), which `Cloud.js` relies on; `Web.js` maps the SDK's `permission-denied` and `not-found` to them
   - `Arx.js`, `Alphabet.js` and `Realtime.js` the live lane and its text codecs, copied from the ARX repo (`chalantpowered/ARX`, its `Platform/Zero/`). Change them there and copy them over; see ARX below
   - `Voice.js` the call engine: Opus frames packed and sent over the live lane, plus the browser gear (microphone, speaker, ring tone). `Calls.js` the call card: ringing, accept, decline, mute, hang up
-  - The app (version 26.12.3), bundled into `Platform/Releases/26/12/3/Sup.html` by `Bundle.js`:
+  - The app (version 26.12.4), bundled into `Platform/Releases/26/12/4/Sup.html` by `Bundle.js`:
     - `Shell.html` page, styles and script order; plain on purpose
     - `Setup.js` the app's version, the opening marker key, and the Firebase config (`Firebase` is `null` until a project is chosen; `Emulator` is `{ Host, Auth, Firestore }` for local use)
     - `Remote.js` picks the backend project: signed `Project.json` from the mirrors, the saved copy, or the built-in one
@@ -47,6 +47,8 @@ The product is called **Sup** for now. The product name lives in one place, `Pro
 - `Docs/Overview.md` the full manual
 
 ## Releases
+
+- Newest: 26.12.4 (Photos, Reply, Add To Week, every notice a pill, calls off, the Team Sup welcome). The Launcher still ships 26.12.3 inside it (`Shipped`) and updates to 26.12.4 on its next start.
 
 - Path is year, month, version: `Platform/Releases/26/12/1/Sup.html`.
 - Version counts within the month and restarts at 1 when the month changes. Next in November is `26/11/2`; December starts at `26/12/1`.
@@ -100,7 +102,7 @@ Motion: nothing in the app cuts. REDLINE's menu uses `transition: background .15
 
 ## Building the app
 
-- Set `Version` in `Setup.js`, then `node Platform/Zero/Bundle.js App 26.12.3` writes `Platform/Releases/26/12/3/Sup.html` (it refuses if `Setup.js` disagrees with the version asked for).
+- Set `Version` in `Setup.js`, then `node Platform/Zero/Bundle.js App 26.12.4` writes `Platform/Releases/26/12/4/Sup.html` (it refuses if `Setup.js` disagrees with the version asked for).
 - Then `node Platform/Zero/Publish.js Sign`, then `node Platform/Zero/Bundle.js` to put the new build inside the Launcher if it is the `Shipped` version.
 - The app has no connection until `Firebase` in `Setup.js` holds a real project config, with Email/Password sign in enabled and `Firestore.rules` and `Indexes.json` deployed. Until then it opens to "Not connected" and the version.
 - Every backend operation has a screen: profile and handle, blocks, direct and group chats, servers with channels, ranks, nicknames, invites, bans and ownership, the admin board, stacks (drafts, publishing, tags), forums with categories and moderation, files, reactions, comments, edits and soft deletes. Rule refusals show as error pills.
