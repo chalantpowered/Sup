@@ -912,6 +912,42 @@ Test("Camera: take, edit, Send To, and the other person has it waiting", async f
   Assert.equal(Gear.Log.Composed, 0);
 });
 
+Test("Send A Sup in a chat opens the camera over the thread, Send goes straight to that chat and closes back to it; Close Camera and Esc close it too", async function () {
+  await Person("alice", "Alice");
+  const Bob = await Person("bob", "Bob");
+  const Chat = await Bob.Direct("alice");
+  await Bob.Send(Bob.Places.Chat(Chat), "hey");
+  const Gear = Camera();
+  const Run = await Launch("alice", { Home: "Chats", Gear: Gear });
+  await Until(function () { return Named(Run.Root, "Flow").length === 1; }, "thread", Run.Root);
+  Click(Run.Root, "Send A Sup");
+  await Until(function () { return Named(Run.Root, "Snap8").length === 1 && Named(Run.Root, "Stage")[0] && Mode(Run.Root) === "Stage Aim"; }, "camera over the chat", Run.Root);
+  Assert.equal(Named(Run.Root, "Flow").length, 1);
+  Assert.ok(!Named(Run.Root, "Booth").length);
+  Click(Run.Root, "Take A Sup");
+  await Until(function () { return Mode(Run.Root) === "Stage Edit"; }, "editing", Run.Root);
+  Assert.ok(Named(Run.Root, "Pill").some(function (Item) { return Item.className === "Pill More2" && Item.textContent === "Send To"; }));
+  Named(Named(Run.Root, "Snap8")[0], "Pill").find(function (Item) { return Item.className === "Pill Hot Big2 Next"; }).click();
+  await Until(function () { return Named(Run.Root, "Snap8").every(function (Item) { return Item.className === "Snap8"; }); }, "closed", Run.Root);
+  await Until(function () { return !Named(Run.Root, "Snap8").length; }, "removed", Run.Root);
+  Assert.equal(Named(Run.Root, "Flow").length, 1);
+  Assert.equal(Gear.Log.Stopped, 1);
+  const Mail = await Bob.Waiting();
+  Assert.equal(Mail.length, 1);
+  Assert.equal(Mail[0].Chat, Chat);
+  Click(Run.Root, "Send A Sup");
+  await Until(function () { return Named(Run.Root, "Stage")[0] && Mode(Run.Root) === "Stage Aim"; }, "again", Run.Root);
+  Click(Run.Root, "Close Camera");
+  await Until(function () { return !Named(Run.Root, "Snap8").length; }, "closed by Close", Run.Root);
+  Assert.equal(Gear.Log.Stopped, 2);
+  Click(Run.Root, "Send A Sup");
+  await Until(function () { return Named(Run.Root, "Stage")[0] && Mode(Run.Root) === "Stage Aim"; }, "third", Run.Root);
+  Fire(Named(Run.Root, "Snap8")[0], "keydown", { key: "Escape" });
+  await Until(function () { return !Named(Run.Root, "Snap8").length; }, "closed by Esc", Run.Root);
+  Assert.equal(Gear.Log.Stopped, 3);
+  Assert.equal((await Bob.Waiting()).length, 1);
+});
+
 Test("Camera: the frame is portrait, the shutter blinks black, and one primary take button is shown while aiming", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Home: "Sups", Gear: Camera() });

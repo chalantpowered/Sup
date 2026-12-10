@@ -270,7 +270,30 @@ const Messages = (function () {
       Draw();
     };
 
+    const Unsnap = function () {
+      const Open = State.Lens;
+      if (!Open) return;
+      State.Lens = null;
+      Open.Lens.Stop();
+      Open.Over.className = "Snap8";
+      setTimeout(function () { if (Array.prototype.indexOf.call(Holder.children, Open.Over) >= 0) Holder.removeChild(Open.Over); }, 260);
+    };
+
+    const Snap = function (Id) {
+      if (State.Lens) return;
+      const Over = H("div", { Class: "Snap8", TabIndex: -1, AriaLabel: "Camera", Role: "dialog" });
+      const Lens = Sups.Lens(Ctx, { Preset: Id, Done: function () { Unsnap(); } });
+      State.Lens = { Over: Over, Lens: Lens };
+      Over.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Unsnap(); });
+      Over.addEventListener("click", function (Event) { if (Event.target === Over) Unsnap(); });
+      Over.appendChild(Lens.Stage);
+      Holder.appendChild(Over);
+      if (Over.focus) Over.focus();
+      setTimeout(function () { if (State.Lens && State.Lens.Over === Over) Over.className = "Snap8 Open"; }, 20);
+    };
+
     const Halt = function () {
+      Unsnap();
       if (State.Stop) State.Stop();
       State.Stop = null;
       if (State.Id) Seen.Mark(State.Id);
@@ -429,7 +452,7 @@ const Messages = (function () {
       const Tray = H("div", { Class: "Fold Shut Tray" }, H("div", { Class: "Inner Glyphs" }, Parts.Glyphs.concat(Emojis).filter(function (Each, Index, All) { return All.indexOf(Each) === Index; }).map(function (Each) {
         return H("button", { Class: "Glyph", Type: "button", Text: Each, AriaLabel: "Insert " + Each, Click: function () { Box.value += Each; Grow(); if (Box.focus) Box.focus(); } });
       })));
-      const Shoot = Everyone || !May("Sups") ? null : H("button", { Class: "Pick2", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Ctx.Go("Sups", Id); } });
+      const Shoot = Everyone || !May("Sups") ? null : H("button", { Class: "Pick2", Type: "button", AriaLabel: "Send A Sup", Html: Icons.Camera, Click: function () { Snap(Id); } });
       const Bar = H("div", { Class: "Reply Bar2" }, Smiley, May("Files") ? Clip : null, Shoot, Box, Send);
       const Mine = function (Row) { return Row.Data.Author === Ctx.Me; };
       const Rows = function () { return State2.Rows.slice().reverse().concat(State2.Pending); };
