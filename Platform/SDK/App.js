@@ -699,8 +699,6 @@ Test("Account opens on Sign Up, on the left, and the tabs slide, fold the extras
   ["Username", "Password", "Confirm Password"].forEach(function (Name) { Assert.equal(Input(Run.Root, Name).placeholder, Name); });
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Cap"; }).length, 0);
   Assert.deepEqual(All(Run.Root, function (Item) { return Item.tagName === "CANVAS"; }).map(function (Item) { return Item.className.split(" ")[0] + (Item.className.split(" ")[1] ? " " + Item.className.split(" ")[1] : ""); }).sort(), ["Logo5"]);
-  Assert.equal(All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Pass5"; }).length, 1);
-  Assert.ok(Run.Root.textContent.includes("Sup Pass"));
   Assert.equal(All(Run.Root, function (Item) { return Item.ariaLabel === "Welcome to Sup"; }).length, 1);
 });
 
@@ -708,7 +706,7 @@ Test("Account: spacing is one even gap, because the folds are the only things th
   const Run = await Launch(null);
   const Card = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Card"; })[0];
   const Kinds = Card.children.map(function (Item) { return String(Item.className).split(" ")[0]; });
-  Assert.deepEqual(Kinds, ["Tabs", "Pass5", "Or5", "Field", "Field", "Fold", "Fold", "Go"]);
+  Assert.deepEqual(Kinds, ["Tabs", "Field", "Field", "Fold", "Fold", "Go"]);
   const Sheet = Fs.readFileSync(Path.join(Zero, "Shell.html"), "utf8");
   Assert.ok(/\.Card \{[^}]*display: flex; flex-direction: column; gap: 12px/.test(Sheet));
   Assert.ok(/\.Card \.Field \{ margin: 0; \}/.test(Sheet));

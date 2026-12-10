@@ -83,17 +83,6 @@ const Screens = (function () {
     return Text.slice(-Domain.length) === Domain ? Text.slice(0, -Domain.length) : null;
   };
 
-  const Waves = function (Ctx) {
-    const Top = H("canvas", { Class: "Wave Top" });
-    const Low = H("canvas", { Class: "Wave Low" });
-    if (Ctx.Stops && typeof Mark !== "undefined") {
-      const Win = typeof window !== "undefined" ? window : null;
-      Ctx.Stops.push(Mark.Mount(Top, Win, "Top"));
-      Ctx.Stops.push(Mark.Mount(Low, Win, "Low"));
-    }
-    return [Top, Low];
-  };
-
   const Teller = function () {
     const Note = H("div", { Class: "Note" });
     const Said = H("div", { Class: "Fold Said Shut" }, H("div", { Class: "Inner" }, Note));
@@ -189,8 +178,6 @@ const Screens = (function () {
       }
     };
     const Go = H("button", { Class: "Go", Click: Run }, Word, Other);
-    const Badge = "<svg viewBox=\"0 0 40 24\" fill=\"none\" stroke=\"#000\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"1.5\" y=\"1.5\" width=\"37\" height=\"21\" rx=\"10.5\" stroke-width=\"3\"/><path d=\"M23.2,7.4 C22.6,6.2 19.9,6.5 18.9,8.4 C18.1,10 19.1,10.8 20.3,11.6 C21.9,12.7 22.6,14.1 21.5,16.2 C20.5,18.2 17.9,19.2 16.5,18.4\" stroke-width=\"2.6\"/></svg>";
-    const Key = H("button", { Class: "Pass5", Type: "button", Click: function () { Tell("Sup Pass Is Coming Soon."); } }, H("span", { Class: "Badge6", Html: Badge }), H("span", { Text: "Sup Pass" }));
     In.addEventListener("click", function () { Mode(false); });
     Up.addEventListener("click", function () { Mode(true); });
     [Mail.Input, Pass.Input, Again.Input].forEach(function (Box) {
@@ -202,8 +189,6 @@ const Screens = (function () {
           H("h1", { Class: "Hello5 Rise", AriaLabel: "Welcome to Sup" }, Logo),
           H("div", { Class: "Card Rise" },
             H("div", { Class: "Tabs" }, Up, In),
-            Key,
-            H("div", { Class: "Or5" }, H("span", { Text: "or" })),
             Mail.Element,
             Pass.Element,
             Form,
@@ -332,7 +317,7 @@ const Screens = (function () {
           } }, H("span", { Class: "Word On", Text: "Pick Another Username" })));
       }).catch(function () {});
     }
-    return H("div", { Class: "Account Profile5" }, Waves(Ctx), H("div", { Class: "Middle" }, Card), Terms_.Modal);
+    return H("div", { Class: "Account Profile5" }, H("div", { Class: "Middle" }, Card), Terms_.Modal);
   };
 
   const Chats = function (Ctx) {
