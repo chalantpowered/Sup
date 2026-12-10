@@ -167,7 +167,7 @@ const Profiled = async function () {
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
-  await Shows(Run.Root, "Create Your Profile");
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
   return Run;
 };
 
@@ -282,7 +282,7 @@ Test("signed out shows sign in, and signing in leads to profile setup for a new 
   Fill(Run.Root, "Confirm Password", "secret12");
   Assert.ok(!Run.Root.textContent.includes("TOS"));
   Submit(Run.Root);
-  await Shows(Run.Root, "Create Your Profile");
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
   Assert.equal(await Driver("zed").Get("Users/zed/Terms/26.12.3"), null);
   Assert.ok(Run.Root.textContent.includes("@zed"));
   Assert.throws(function () { Input(Run.Root, "Username"); });
@@ -312,7 +312,7 @@ Test("usernames: sign up turns a username into a hidden login, refuses bad ones 
   Assert.deepEqual(Run.State.Users, []);
   Fill(Run.Root, "Username", "@Ann_1");
   Submit(Run.Root);
-  await Shows(Run.Root, "Create Your Profile");
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
   Assert.deepEqual(Run.State.Users, ["ann_1@sup.invalid"]);
   Assert.ok(Run.Root.textContent.includes("@ann_1"));
 });
@@ -320,7 +320,7 @@ Test("usernames: sign up turns a username into a hidden login, refuses bad ones 
 Test("an older account picks a username on the profile step, and a taken one is reported in a pill", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("bob");
-  await Shows(Run.Root, "Create Your Profile");
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
   Fill(Run.Root, "Username", "alice");
   Fill(Run.Root, "Name", "Bob");
   Agree(Run.Root);
@@ -730,7 +730,7 @@ Test("Account: sign up has no TOS, and the profile step after it needs a name an
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
-  await Shows(Run.Root, "Create Your Profile");
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
   Assert.deepEqual(Run.State.Users, ["fox@sup.invalid"]);
   Assert.ok(Run.Root.textContent.includes("I Agree To The TOS."));
   const Box = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; })[0];
@@ -757,19 +757,21 @@ Test("Profile step: a picked photo shows at once, Remove takes it back, and the 
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
-  await Shows(Run.Root, "Create Your Profile");
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
   const Picker = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "file"; })[0];
   const Pick = function () { Picker.files = [{ name: "me.jpg", type: "image/jpeg" }]; Fire(Picker, "change"); };
-  Assert.equal(Named(Run.Root, "Drop5")[0].className, "Drop5 Gone5");
+  const Says = function () { return All(Named(Run.Root, "Pick5")[0], function (Item) { return Item.className === "Word On"; })[0].textContent; };
+  Assert.equal(Says(), "Upload Photo");
+  Assert.equal(Named(Run.Root, "Clear5")[0].className, "Clear5 Gone5");
   Pick();
-  await Shows(Run.Root, "Replace Photo");
-  Assert.equal(Named(Run.Root, "Drop5")[0].className, "Drop5");
+  await Until(function () { return Says() === "Replace Photo"; }, "replace");
+  Assert.equal(Named(Run.Root, "Clear5")[0].className, "Clear5");
   Assert.equal(All(Named(Run.Root, "Face5")[0], function (Item) { return Item.tagName === "IMG"; }).length, 1);
   Click(Run.Root, "Remove");
-  await Shows(Run.Root, "Upload Photo");
+  await Until(function () { return Says() === "Upload Photo"; }, "upload");
   Assert.equal(All(Named(Run.Root, "Face5")[0], function (Item) { return Item.tagName === "IMG"; }).length, 0);
   Pick();
-  await Shows(Run.Root, "Replace Photo");
+  await Until(function () { return Says() === "Replace Photo"; }, "replace again");
   Fill(Run.Root, "Name", "Pix");
   Agree(Run.Root);
   Submit(Run.Root);
@@ -794,7 +796,7 @@ Test("Account: mismatched passwords are refused before any request, an error pil
   Assert.deepEqual(Run.State.Users, []);
   Fill(Run.Root, "Confirm Password", "secret12");
   Input(Run.Root, "Confirm Password").Listeners.keydown.forEach(function (Work) { Work({ key: "Enter" }); });
-  await Shows(Run.Root, "Create Your Profile");
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "profile step", Run.Root);
   Assert.deepEqual(Run.State.Users, ["kim@sup.invalid"]);
 });
 
@@ -926,7 +928,7 @@ Test("Account: a successful sign in swaps straight away once the page is already
   const Before = Date.now();
   Submit(Run.Root);
   Assert.equal(Run.Root.className, "Out");
-  await Until(function () { return Run.Root.className === "" && Run.Root.textContent.includes("Create Your Profile"); }, "signed in screen", Run.Root);
+  await Until(function () { return Run.Root.className === "" && All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 1; }, "signed in screen", Run.Root);
   Assert.ok(Date.now() - Before < 300);
 });
 
@@ -1669,7 +1671,7 @@ Test("signing up with a username whose handle an older account holds says so and
   Submit(Run.Root);
   await Shows(Run.Root, "@olduid Is Already Taken.");
   Click(Run.Root, "Pick Another Username");
-  await Until(function () { return Named(Run.Root, "Account").length === 1 && !Run.Root.textContent.includes("Create Your Profile"); }, "back to sign up", Run.Root);
+  await Until(function () { return Named(Run.Root, "Account").length === 1 && All(Run.Root, function (Item) { return String(Item.className).split(" ").indexOf("Profile5") !== -1; }).length === 0; }, "back to sign up", Run.Root);
   Assert.ok(Input(Run.Root, "Confirm Password"));
   Assert.ok(!Run.Root.textContent.includes("Is Already Taken"));
   Assert.equal(Run.State.Dropped, 1);

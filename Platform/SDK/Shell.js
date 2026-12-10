@@ -162,7 +162,7 @@ Test("every corner sits on one radius scale: 22 surfaces, 14 groups, 12 controls
   for (const Each of Found) {
     const Pill = /^\.Account /.test(Each.Selector);
     Assert.ok(["0", "22px", "14px", "12px", "10px", "7px", "50%"].concat(Pill ? ["40px", "18px"] : []).includes(Each.Value), Each.Selector + " " + Each.Value);
-    if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring|^\.Account \.(Tick|Face5)$/.test(Each.Selector), Each.Selector);
+    if (Each.Value === "50%") Assert.ok(/Dial|Pin|Shutter|Ring|^\.Account \.(Tick|Face5|Clear5)$/.test(Each.Selector), Each.Selector);
   }
   Assert.ok(/\.Face \{[^}]*border-radius: 7px/.test(Page));
   Assert.ok(!/Circle/.test(Page));

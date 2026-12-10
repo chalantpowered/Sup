@@ -190,19 +190,23 @@ const Screens = (function () {
     const Seed = Ctx.Me || Known || "";
     const Face = H("span", { Class: "Face5 Hue" + Parts.Hue(Seed), Text: Parts.Glyph(Seed) });
     const Picker = H("input", { Type: "file", Accept: "image/*", Class: "Hidden2" });
-    const Upload = H("button", { Class: "Pick5", Type: "button", Text: "Upload Photo" });
-    const Remove = H("button", { Class: "Drop5 Gone5", Type: "button", Text: "Remove" });
+    const Fresh = H("span", { Class: "Word On", Text: "Upload Photo" });
+    const Again = H("span", { Class: "Word", Text: "Replace Photo" });
+    const Upload = H("button", { Class: "Pick5", Type: "button" }, Fresh, Again);
+    const Remove = H("button", { Class: "Clear5 Gone5", Type: "button", AriaLabel: "Remove", Html: Icons.Close });
     const Show = function (Bytes) {
       if (!Bytes) {
         Dom.Fill(Face, Parts.Glyph(Seed));
-        Upload.textContent = "Upload Photo";
-        Remove.className = "Drop5 Gone5";
+        Fresh.className = "Word On";
+        Again.className = "Word";
+        Remove.className = "Clear5 Gone5";
         return;
       }
       const Url = typeof URL !== "undefined" && URL.createObjectURL && typeof Blob !== "undefined" ? URL.createObjectURL(new Blob([Bytes], { type: "image/jpeg" })) : "";
       Dom.Fill(Face, H("img", { Src: Url, Alt: "" }));
-      Upload.textContent = "Replace Photo";
-      Remove.className = "Drop5";
+      Fresh.className = "Word";
+      Again.className = "Word On";
+      Remove.className = "Clear5";
     };
     Upload.addEventListener("click", function () { Picker.click(); });
     Face.addEventListener("click", function () { Picker.click(); });
@@ -270,14 +274,12 @@ const Screens = (function () {
     [Name.Input].concat(Handle ? [Handle.Input] : []).forEach(function (Box) {
       Box.addEventListener("keydown", function (Event) { if (Event.key === "Enter") Run(); });
     });
+    const Me = H("section", { Class: "Me5 Rise", AriaLabel: "Create Your Profile" },
+      H("div", { Class: "Frame5" }, Face, Remove),
+      Known ? H("div", { Class: "Handle5", Text: "@" + Known }) : null,
+      Upload,
+      Picker);
     const Card = H("div", { Class: "Card Rise" },
-      H("h1", { Class: "Title5", Text: "Create Your Profile" }),
-      H("div", { Class: "Me5" },
-        Face,
-        H("div", { Class: "Who5" },
-          H("div", { Class: "Handle5", Text: Known ? "@" + Known : "Your Photo" }),
-          H("div", { Class: "Row5" }, Upload, Remove))),
-      Picker,
       Handle ? Handle.Element : null,
       Name.Element,
       Bio.Element,
@@ -286,8 +288,8 @@ const Screens = (function () {
     if (Known) {
       Ctx.Cloud.Find(Known).then(function (Owner) {
         if (!Owner || Owner === Ctx.Me) return;
+        Me.className = "Me5 Gone5";
         Dom.Fill(Card,
-          H("h1", { Class: "Title5", Text: "Create Your Profile" }),
           H("div", { Class: "Note", Text: "@" + Known + " Is Already Taken." }),
           H("button", { Class: "Go", Click: function () {
             const Gone = Ctx.Link.Drop ? Ctx.Link.Drop() : Ctx.Link.SignOut();
@@ -295,7 +297,7 @@ const Screens = (function () {
           } }, H("span", { Class: "Word On", Text: "Pick Another Username" })));
       }).catch(function () {});
     }
-    return H("div", { Class: "Account Profile5" }, H("div", { Class: "Middle" }, Card), Terms_.Modal);
+    return H("div", { Class: "Account Profile5" }, H("div", { Class: "Middle" }, H("div", { Class: "Stack5" }, Me, Card)), Terms_.Modal);
   };
 
   const Chats = function (Ctx) {

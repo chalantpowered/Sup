@@ -597,10 +597,10 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Account .Go, .Account .Done { border-radius: 22px; }
 .Account .Card > .Go { margin-top: 8px; }
 .Account .Done { background: var(--Night); }
-.Account .Check { padding-left: 8px; }
+.Account .Check { justify-content: center; padding: 0; }
 .Account .Check input { left: 8px; }
-.Account .Tick { border-radius: 50%; background: var(--Night); box-shadow: inset 0 0 0 2px var(--Edge5); }
-.Account .Note { padding: 0 20px; }
+.Account .Tick { border-radius: 50%; background: var(--Night); box-shadow: none; }
+.Account .Note { padding: 0 20px; text-align: center; }
 .Account .Sheet { border-radius: 40px; background: var(--Panel5); }
 .Account .Body { padding: 28px 26px 18px; }
 .Stack5 { display: flex; flex-direction: column; align-items: center; gap: 28px; width: 460px; max-width: 100%; padding-bottom: 0; transition: padding-bottom .26s var(--Curve); }
@@ -612,20 +612,19 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 @media (max-height: 600px) { .Hello5 { display: none; } .Stack5.In5 { padding-bottom: 0; } }
 .Account.Profile5 { overflow-y: auto; overscroll-behavior: none; }
 .Profile5 .Middle { height: auto; min-height: 100%; }
-.Title5 { margin: 6px 8px 2px; font: 500 20px/26px var(--Font); letter-spacing: -.02em; color: #fff; }
-.Me5 { display: flex; align-items: center; gap: 14px; padding: 0 4px; }
-.Account .Face5 { flex: none; width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 34px; line-height: 1; cursor: pointer; transition: transform var(--Release); }
+.Me5 { display: flex; flex-direction: column; align-items: center; gap: 12px; transition: opacity .26s var(--Curve); }
+.Me5.Gone5 { opacity: 0; pointer-events: none; }
+.Frame5 { position: relative; }
+.Account .Face5 { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 48px; line-height: 1; cursor: pointer; transition: transform var(--Release); }
 .Face5:active { transform: scale(.96); transition: transform var(--Press); }
 .Face5 img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.Who5 { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.Handle5 { color: #fff; font-weight: 500; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.Row5 { display: flex; gap: 6px; }
-.Account .Pick5, .Account .Drop5 { height: 36px; padding: 0 16px; border-radius: 22px; font-weight: 500; white-space: nowrap; }
-.Pick5 { background: var(--Pill5); color: #fff; }
-.Pick5:hover { background: #203024; }
-.Drop5 { background: transparent; color: var(--Mute); opacity: 1; transition: color var(--Soft), opacity var(--Swap), transform var(--Release); }
-.Drop5:hover { background: transparent; color: #fff; }
-.Drop5.Gone5 { opacity: 0; pointer-events: none; }
+.Account .Clear5 { position: absolute; top: 2px; right: 2px; width: 28px; height: 28px; padding: 0; border-radius: 50%; display: grid; place-items: center; background: var(--Pill5); color: #fff; opacity: 1; transform: scale(1); transition: opacity .22s var(--Curve), transform .26s var(--Curve), background var(--Soft); }
+.Clear5 svg { display: block; width: 14px; height: 14px; }
+.Account .Clear5:hover { background: #203024; }
+.Account .Clear5.Gone5 { opacity: 0; transform: scale(.6); pointer-events: none; }
+.Handle5 { color: #fff; font-weight: 500; font-size: 15px; line-height: 20px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.Account .Pick5 { position: relative; display: grid; height: 36px; padding: 0 16px; border-radius: 22px; font-weight: 500; white-space: nowrap; background: var(--Pill5); color: #fff; }
+.Account .Pick5:hover { background: #203024; }
 #Small { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; box-sizing: border-box; color: #fff; font: 500 16px/24px var(--Font); letter-spacing: -.01em; opacity: 0; pointer-events: none; transition: opacity .3s ease; z-index: 5; }
 @media (max-width: 319px), (max-height: 419px) { #Root { opacity: 0 !important; pointer-events: none; transition: opacity .3s ease; } #Small { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .Rise, .Tile, .Fresh { animation: none; } .Fold, .Inner, .Tab, .Tab::before, .Wave { transition: none; } }
