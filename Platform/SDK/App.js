@@ -1103,12 +1103,14 @@ Test("Profile: two panes like Messages, you on the left with the sections under 
   Assert.ok(Run.Root.textContent.includes("Sign out"));
 });
 
-Test("Camera: both free columns hold a wave canvas, and they are drawn by the same Mark as the Account", async function () {
+Test("Camera: the deck holds the frame alone, with no waves", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("alice", { Home: "Sups", Gear: Camera() });
-  await Until(function () { return Named(Run.Root, "Rule").length === 2; }, "rule columns", Run.Root);
-  const Kinds = Named(Run.Root, "Rule").map(function (Item) { return Item.children[0].className; });
-  Assert.equal(JSON.stringify(Kinds), JSON.stringify(["Wave Top", "Wave Low"]));
+  await Until(function () { return Named(Run.Root, "Deck").length === 1; }, "deck", Run.Root);
+  const Deck = Named(Run.Root, "Deck")[0];
+  Assert.equal(Deck.children.length, 1);
+  Assert.ok(Deck.children[0].className.startsWith("Stage"));
+  Assert.equal(Named(Run.Root, "Wave").length, 0);
 });
 
 Test("Camera fills the frame like Today, so the portrait frame gets a definite height, and Contacts sits flush like Messages", async function () {
@@ -1132,7 +1134,7 @@ Test("Messages: the inbox has no filters or names under Sups, and each row is a 
   const Run = await Launch("alice");
   await Until(function () { return Named(Run.Root, "Convo").length === 3; }, "two chats and Team Sup", Run.Root);
   Assert.equal(All(Run.Root, function (Item) { return String(Item.className).includes("Chips6"); }).length, 0);
-  await Until(function () { return Named(Run.Root, "Prev").map(function (Item) { return Item.textContent; }).sort().join() === "No Messages Yet,No Messages Yet,psst"; }, "previews", Run.Root);
+  await Until(function () { return Named(Run.Root, "Prev").map(function (Item) { return Item.textContent; }).sort().join() === "No Messages Yet,Welcome to Sup 👋,psst"; }, "previews", Run.Root);
   Assert.equal(Named(Run.Root, "Prev").length, 3);
   Assert.equal(Named(Run.Root, "Age").length, 0);
   Assert.equal(Named(Run.Root, "Name8").length, 0);
@@ -1158,7 +1160,10 @@ Test("Messages opens the latest chat by itself, shows waiting Sups as ringed cir
   Click(Named(Run.Root, "Viewer")[0], "Close");
   await Until(function () { return Named(Run.Root, "Story8").length === 0 && Named(Run.Root, "Stories8")[0].className === "Stories8 Fold Shut"; }, "story gone", Run.Root);
   Named(Run.Root, "Convo").find(function (Row) { return Row.textContent.includes("Team Sup"); }).click();
-  await Until(function () { return Named(Run.Root, "Only8").length === 1 && Run.Root.textContent.includes("Updates From Sup Show Up Here"); }, "team read only", Run.Root);
+  await Until(function () { return Named(Run.Root, "Only8").length === 1 && Named(Run.Root, "Msg").length === 5; }, "team read only", Run.Root);
+  Assert.ok(Named(Run.Root, "Msg").every(function (Item) { return Item.className.includes("Hello8"); }));
+  Assert.ok(Run.Root.textContent.includes("Welcome to Sup") && Run.Root.textContent.includes("up to 25"));
+  Assert.equal(Named(Run.Root, "Acts").length, 0);
   Assert.equal(All(Run.Root, function (Item) { return Item.tagName === "TEXTAREA"; }).length, 0);
   Assert.ok(All(Run.Root, function (Item) { return Item.className === "Face Team8"; }).length >= 2);
   const Boss = await Launch("bob", { Home: "Chats" });
@@ -1236,7 +1241,8 @@ Test("GC Info: the owner flips who can send and makes an admin from the panel, a
   await Until(function () { return Named(Run.Root, "Flow").length === 1; }, "open", Run.Root);
   Click(Run.Root, "Details");
   await Until(function () { return Run.Root.textContent.includes("Members Can") && Run.Root.textContent.includes("Admins Can"); }, "toggles", Run.Root);
-  Assert.equal(All(Run.Root, function (Item) { return Item.className === "Switch8 On" || Item.className === "Switch8"; }).length, 20);
+  Assert.equal(All(Run.Root, function (Item) { return Item.className === "Switch8 On" || Item.className === "Switch8"; }).length, 18);
+  Assert.ok(!Run.Root.textContent.includes("Start Calls"));
   Click(Run.Root, "Members Can Send Messages");
   await Stored(function (Data) { return (Data.Perms || {}).Send === "Admins"; }, "send for admins");
   const Bob = await Launch("bob", { Home: "Chats" });
@@ -1572,7 +1578,7 @@ Test("Voice calls in a GC: everyone rings, the chat shows the call with Join, an
   const Chat = await Alice.Group("Trio", ["bob", "carol"]);
   const Call = await Alice.Ring(Chat);
   const Cara = Phone();
-  const Run = await Launch("carol", { Home: "Chats", Phone: Cara });
+  const Run = await Launch("carol", { Home: "Chats", Phone: Cara, Calls: true });
   const Card = function () { return Named(Run.BodyRef, "Call4")[0]; };
   await Until(function () { return Card().textContent.includes("Incoming GC Call") && Card().textContent.includes("Trio"); }, "gc ring", Run.BodyRef);
   Click(Run.BodyRef, "Decline");

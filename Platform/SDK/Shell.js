@@ -82,11 +82,11 @@ Test("Sups: the screen styles, the viewer fades and scales from the center, noth
   Assert.ok(!/translate/.test(Page));
 });
 
-Test("Camera: the free space beside the frame carries the Account's 3D waves, clipped inside their columns so they never touch the frame", function () {
-  Assert.ok(/\.Deck \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto minmax\(0, 1fr\)/.test(Page));
-  Assert.ok(/\.Rule \{[^}]*overflow: clip[^}]*pointer-events: none/.test(Page));
-  Assert.ok(/\.Rule \.Wave\.Top \{[^}]*right: 24px/.test(Page));
-  Assert.ok(/\.Rule \.Wave\.Low \{[^}]*left: 24px/.test(Page));
+Test("Camera: the frame alone, centered in the studio, with no waves beside it", function () {
+  const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Sups.js"), "utf8");
+  Assert.ok(/\.Deck \{[^}]*display: flex; align-items: center; justify-content: center/.test(Page));
+  Assert.ok(!/\.Rule \{/.test(Page));
+  Assert.ok(!/Wave/.test(Source));
   Assert.ok(!/translate/.test(Page));
 });
 

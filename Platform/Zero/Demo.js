@@ -56,7 +56,7 @@ const Demo = (function () {
         Message("m9", "lena", "Coffee Friday?", 1500)
       ],
       Team: [
-        Message("t1", "team", "Welcome to Sup. Updates from us show up here.", 2880)
+        Message("t1", "team", "New: send a Sup from any chat with the camera button next to the message box.", 2880)
       ]
     };
     const Book = ["maya", "theo", "jon", "ravi", "lena"].map(function (Uid) { return { Id: Uid, Data: { Nick: Uid === "jon" ? "Jonny" : "", Note: "", At: Ago(9000) } }; });

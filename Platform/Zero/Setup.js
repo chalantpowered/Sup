@@ -3,6 +3,7 @@ const Setup = {
   Version: "26.12.3",
   Marker: "SupOpening",
   Home: "Chats",
+  Calls: false,
   Wait: 3000,
   Minimum: { Wide: 320, High: 420 },
   Saved: "SupProject",

@@ -103,8 +103,16 @@ const Messages = (function () {
     return Date.now() - At < 6 * 86400000 ? Then.toLocaleDateString([], { weekday: "short" }) : Then.toLocaleDateString([], { month: "short", day: "numeric" });
   };
 
-  const Brief = function (Row) {
-    if (!Row) return "No Messages Yet";
+  const Welcome = [
+    "Welcome to Sup 👋",
+    "Sup is for you and your people. A DM is you and one friend, and a GC is a group of up to " + Model.Limits.Members + ".",
+    "Add friends by their username: tap the people button next to New Chat.",
+    "Tap the camera to send a Sup, a photo that disappears once it's been seen. Send one from any chat with the camera button next to the message box.",
+    "React, reply, edit and send files right in the chat. Updates from Sup show up here."
+  ];
+
+  const Brief = function (Row, Kind) {
+    if (!Row) return Kind === "Team" ? Welcome[0] : "No Messages Yet";
     if (Row.Data.Deleted) return "This Message Was Deleted";
     return Row.Data.Text || "Attachment";
   };
@@ -214,11 +222,11 @@ const Messages = (function () {
 
     const Draw = function () {
       Dom.Fill(Rows, State.Rows.map(function (Row) {
-        const Line = H("span", { Class: "Prev", Text: Row.Id in State.Last ? Brief(State.Last[Row.Id]) : "" });
+        const Line = H("span", { Class: "Prev", Text: Row.Id in State.Last ? Brief(State.Last[Row.Id], Row.Data.Kind) : "" });
         if (!(Row.Id in State.Last)) {
           Ctx.Cloud.Messages(Ctx.Cloud.Places.Chat(Row.Id), 1).then(function (Found) {
             State.Last[Row.Id] = Found[0] || null;
-            Line.textContent = Brief(State.Last[Row.Id]);
+            Line.textContent = Brief(State.Last[Row.Id], Row.Data.Kind);
           }).catch(function () {});
         }
         const Unread = Row.Id !== State.Id && Boolean(Row.Data.Last) && Stamp(Row) > Seen.Get(Row.Id);
@@ -300,6 +308,7 @@ const Messages = (function () {
     };
     Ctx.Stops.push(Halt);
 
+    const Acts = Model.Acts.filter(function (Name2) { return Name2 !== "Calls" || Boolean(Ctx.Calls); });
     const Titles = { Send: "Send Messages", React: "React", Files: "Send Files", Sups: "Send Sups", Calls: "Start Calls", Add: "Add People", Remove: "Remove People", Edit: "Edit Name And Photo", Delete: "Delete Anyone's Messages", Promote: "Make Admins" };
 
     const Info = function (Id, Data) {
@@ -414,11 +423,11 @@ const Messages = (function () {
           });
           return H("div", { Class: "Line Rule2 Toggle8" }, H("span", { Class: "Grow", Text: Titles[Name2] }), Knob);
         };
-        Parts2.push(Block("Members Can", H("div", { Class: "Blocks" }, Model.Acts.map(function (Name2) { return Switch("Members", Name2); })), "Turning One On Here Turns It On For Admins Too."));
-        Parts2.push(Block("Admins Can", H("div", { Class: "Blocks" }, Model.Acts.map(function (Name2) { return Switch("Admins", Name2); })), "You Can Always Do Everything. Only You Change Permissions."));
+        Parts2.push(Block("Members Can", H("div", { Class: "Blocks" }, Acts.map(function (Name2) { return Switch("Members", Name2); })), "Turning One On Here Turns It On For Admins Too."));
+        Parts2.push(Block("Admins Can", H("div", { Class: "Blocks" }, Acts.map(function (Name2) { return Switch("Admins", Name2); })), "You Can Always Do Everything. Only You Change Permissions."));
       } else {
         const Word = { Everyone: "Everyone", Admins: "Admins", Owner: "Owner" };
-        Parts2.push(Block("Permissions", H("div", { Class: "Blocks" }, Model.Acts.map(function (Name2) { return Rule(Titles[Name2], Word[Model.Allowed(Data, Name2)]); }).concat([Rule("Change Permissions", "Owner"), Rule("Leave", "Everyone But The Owner")])), Role(Ctx.Me) === "Admin" ? "You're An Admin Here." : null));
+        Parts2.push(Block("Permissions", H("div", { Class: "Blocks" }, Acts.map(function (Name2) { return Rule(Titles[Name2], Word[Model.Allowed(Data, Name2)]); }).concat([Rule("Change Permissions", "Owner"), Rule("Leave", "Everyone But The Owner")])), Role(Ctx.Me) === "Admin" ? "You're An Admin Here." : null));
       }
       if (Group && !Owner) Parts2.push(H("div", { Class: "Row Ends" }, Pill("Leave GC", function () { Parts.Try(Ctx, function () { return Ctx.Cloud.Leave(Id); }, function () { Slide(false); Ctx.Go("Chats"); }); }, true)));
       Dom.Fill(Card, H("div", { Class: "Body2" }, Parts2));
@@ -657,8 +666,14 @@ const Messages = (function () {
           }
           Out.push(Item);
         });
+        if (Data.Kind === "Team") Out.unshift(H("div", { Class: "Day2" }, H("span", { Text: "Welcome" })), Welcome.map(function (Text, Index) {
+          const Last = Index === Welcome.length - 1;
+          return H("div", { Class: "Msg Hello8" + (Index ? "" : " Head2") },
+            Index ? null : H("div", { Class: "Sender Ink" + Parts.Hue("Team") }, H("span", { Text: "Team Sup" })),
+            H("div", { Class: "Lane" }, H("span", { Class: "Slot" }, Last ? Parts.Room(Ctx, Id, Data) : null), H("div", { Class: "Stack3" }, H("div", { Class: "Bub" + (Index ? "" : " First") + (Last ? " Last" : "") }, H("div", { Class: "Body3", Text: Text })))));
+        }));
         Dom.Fill(Stream, Out);
-        if (!List.length) Stream.appendChild(H("div", { Class: "Hollow", Text: Data.Kind === "Team" ? "Updates From Sup Show Up Here" : "No Messages Yet" }));
+        if (!List.length && Data.Kind !== "Team") Stream.appendChild(H("div", { Class: "Hollow", Text: "No Messages Yet" }));
         const Flag = All2(Stream).find(function (Item) { return Item.className === "Day2 New2"; });
         if (Flag && !State2.Placed && typeof Flag.offsetTop === "number") {
           State2.Placed = true;
@@ -689,7 +704,7 @@ const Messages = (function () {
           Show();
           Draw();
         }, function (Problem) { Parts.Say(Ctx, Problem); }));
-        if (Ctx.Cloud.Calls && !Everyone) Stops.push(Ctx.Cloud.Calls(Id, function (Rows) { Ongoing(Rows); }, function () {}));
+        if (Ctx.Calls && Ctx.Cloud.Calls && !Everyone) Stops.push(Ctx.Cloud.Calls(Id, function (Rows) { Ongoing(Rows); }, function () {}));
         if (Ctx.Cloud.Reads) Stops.push(Ctx.Cloud.Reads(Id, function (Found) {
           Found.forEach(function (Row) { State2.Reads[Row.Id] = Row.Data.At || 0; });
           Show();

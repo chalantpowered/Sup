@@ -163,12 +163,8 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Top3 .Words { margin: 0; font: 600 22px/28px var(--Font); letter-spacing: -.02em; }
 .Roster > .Cap { margin: 4px 2px 0; font: 500 11px/12px var(--Font); text-transform: uppercase; letter-spacing: .02em; color: var(--Mute); }
 @media (max-width: 980px) { .Booth { grid-template-rows: auto minmax(560px, 1fr); } .Stage { height: auto; width: min(100%, 420px); margin: 0 auto; } }
-.Deck { height: 100%; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; }
-.Rule { position: relative; height: 100%; overflow: hidden; overflow: clip; pointer-events: none; }
-.Rule .Wave { position: absolute; }
-.Rule .Wave.Top { left: auto; right: 24px; top: calc(var(--W) * -.3); }
-.Rule .Wave.Low { right: auto; left: 24px; bottom: calc(var(--W) * -.2); }
-@media (max-width: 980px) { .Deck { display: block; } .Rule { display: none; } }
+.Deck { height: 100%; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; }
+@media (max-width: 980px) { .Deck { display: block; } }
 .Stage { position: relative; height: 100%; max-width: 100%; aspect-ratio: 9 / 16; border-radius: 22px; background: #000; overflow: hidden; animation: Bloom .6s var(--Ease) both; }
 .Screen { position: absolute; inset: 0; }
 .Lens { display: block; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }

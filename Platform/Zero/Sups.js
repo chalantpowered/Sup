@@ -455,18 +455,10 @@ const Sups = (function () {
       }) : H("div", { Class: "Hollow2", Text: "No Sups Waiting" }));
     }).catch(function (Problem) { Say(Ctx, Problem); });
 
-    const Above = H("canvas", { Class: "Wave Top" });
-    const Below = H("canvas", { Class: "Wave Low" });
-    if (typeof Mark !== "undefined") {
-      const Win = typeof window !== "undefined" ? window : null;
-      Ctx.Stops.push(Mark.Mount(Above, Win, "Top"));
-      Ctx.Stops.push(Mark.Mount(Below, Win, "Low"));
-    }
-
     const Head = H("div", { Class: "Top6" }, H("h1", { Class: "Title6", Text: "Camera" }));
     return H("div", { Class: "Booth Mail" },
       H("section", { Class: "Pane Roster" }, Head, H("div", { Class: "Cap", Text: "Waiting For You" }), Waiting),
-      H("section", { Class: "Pane Studio" }, H("div", { Class: "Deck" }, H("div", { Class: "Rule" }, Above), Stage, H("div", { Class: "Rule" }, Below))),
+      H("section", { Class: "Pane Studio" }, H("div", { Class: "Deck" }, Stage)),
       Viewer);
   };
 

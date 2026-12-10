@@ -121,7 +121,7 @@ const App = (function () {
 
     const Build = function (User, Profile, Admin) {
       const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); }, Vet: function (Kind, Value) { return Kind !== "Keys" || Guard.Lane(Value); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Fail: Fail, Notify: Notify, Route: null, Gear: Services.Gear };
-      Made.Calls = Calls.Create(Made, Page, Services.Phone || Voice.Gear);
+      Made.Calls = Setup.Calls ? Calls.Create(Made, Page, Services.Phone || Voice.Gear) : null;
       Made.Mine = function () { if (Ctx === Made) Own(); };
       const Key = "SupSeen:" + User.Uid;
       const Marks = {};
