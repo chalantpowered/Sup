@@ -8,7 +8,7 @@
 <style>
 * { scrollbar-width: none; -ms-overflow-style: none; }
 *::-webkit-scrollbar { display: none; }
-:root { --Font: Geist, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --Bg: #0c0c0c; --Panel: #161616; --Deep: #0f0f0f; --Well: #0a0a0a; --Text: #fff; --Mute: #737373; --Line: #222; --Accent: #25D366; --Night: #040a06; --Panel5: #0b130d; --Pill5: #18241b; --Edge5: #1c2a20; --Ease: cubic-bezier(.2, .8, .2, 1); --Press: .12s cubic-bezier(.4, 0, .2, 1); --Release: .3s cubic-bezier(.22, 1, .36, 1); --Soft: .2s ease; --Swap: .22s ease; --Curve: cubic-bezier(.65, 0, .35, 1); }
+:root { --Font: Geist, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; --Bg: #0c0c0c; --Panel: #161616; --Deep: #0f0f0f; --Well: #0a0a0a; --Text: #fff; --Mute: #737373; --Line: #222; --Accent: #25D366; --Night: #040a06; --Panel5: #0b130d; --Pill5: #18241b; --Edge5: #1c2a20; --Hint5: #213927; --Ease: cubic-bezier(.2, .8, .2, 1); --Press: .12s cubic-bezier(.4, 0, .2, 1); --Release: .3s cubic-bezier(.22, 1, .36, 1); --Soft: .2s ease; --Swap: .22s ease; --Curve: cubic-bezier(.65, 0, .35, 1); }
 html, body { margin: 0; background: var(--Bg); color: var(--Text); font: 400 14px/20px var(--Font); -webkit-font-smoothing: antialiased; }
 #Root { max-width: 880px; margin: 0 auto; padding: 12px; transition: opacity .18s ease; }
 #Root.Out { opacity: 0; pointer-events: none; }
@@ -573,9 +573,17 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 .Account .Card { border-radius: 40px; background: var(--Panel5); }
 .Account input, .Account textarea { display: block; width: 100%; box-sizing: border-box; border-radius: 22px; padding: 12px 20px; background: var(--Night); }
 .Account textarea { resize: none; min-height: 92px; }
-.Account input::placeholder, .Account textarea::placeholder { color: var(--Panel5); opacity: 1; }
-.Account input:focus::placeholder, .Account textarea:focus::placeholder { color: var(--Panel5); }
+.Account input::placeholder, .Account textarea::placeholder { color: var(--Hint5); opacity: 1; }
+.Account input:focus::placeholder, .Account textarea:focus::placeholder { color: var(--Hint5); }
 .Account .Hidden2 { display: none; }
+.Alerts { position: fixed; right: 26px; bottom: 26px; z-index: 80; display: flex; flex-direction: column; align-items: flex-end; pointer-events: none; }
+.Alert { display: grid; grid-template-rows: 1fr; margin-top: 8px; opacity: 1; transition: grid-template-rows .26s var(--Curve), margin-top .26s var(--Curve), opacity .26s var(--Curve); }
+.Alert.Shut { grid-template-rows: 0fr; margin-top: 0; opacity: 0; }
+.Lift7 { min-height: 0; display: flex; justify-content: flex-end; transition: transform .26s var(--Curve); }
+.Alert.Shut .Lift7 { transform: scale(.96); }
+.Pill7 { padding: 11px 18px; border-radius: 22px; background: #161616; box-shadow: inset 0 0 0 1px #222; color: #fff; font-size: 13px; font-weight: 500; white-space: nowrap; }
+body:has(.Account) .Pill7 { background: var(--Panel5); box-shadow: inset 0 0 0 1px var(--Edge5); }
+@media (max-width: 760px) { body.Home .Alerts { right: 14px; bottom: calc(64px + env(safe-area-inset-bottom) + 14px); } body:not(.Home) .Alerts { right: 14px; bottom: calc(env(safe-area-inset-bottom) + 14px); } }
 .Account .Tabs { border-radius: 22px; background: var(--Night); }
 .Account .Tab::before { border-radius: 18px; background: var(--Pill5); }
 .Account .Go, .Account .Done { border-radius: 22px; }
@@ -687,6 +695,7 @@ html:has(.Account), body:has(.Account) { background: var(--Night); }
 <script src="Terms.js"></script>
 <script src="Icons.js"></script>
 <script src="Parts.js"></script>
+<script src="Alerts.js"></script>
 <script src="Voice.js"></script>
 <script src="Calls.js"></script>
 <script src="Demo.js"></script>

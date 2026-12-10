@@ -412,7 +412,7 @@ const Sups = (function () {
           try {
             const Seen = await Ctx.Cloud.Peek(Row.Chat, Row.Id);
             if (!Seen) {
-              Ctx.Say("That Sup Is Gone");
+              Ctx.Fail("Gone");
               Ctx.Redo();
               return;
             }

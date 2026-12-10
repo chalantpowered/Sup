@@ -55,23 +55,6 @@ const Screens = (function () {
     return H("div", {}, Toggle, Holder);
   };
 
-  const Friendly = function (Problem) {
-    const Code = (Problem && (Problem.code || Problem.Code)) || "";
-    const Words = {
-      "auth/invalid-credential": "Wrong Username Or Password.",
-      "auth/wrong-password": "Wrong Username Or Password.",
-      "auth/user-not-found": "Wrong Username Or Password.",
-      "auth/email-already-in-use": "That Username Is Taken.",
-      "auth/weak-password": "Choose A Password Of At Least 6 Characters.",
-      "auth/invalid-email": "That Username Does Not Look Right.",
-      "auth/missing-password": "Enter Your Password.",
-      "auth/too-many-requests": "Too Many Attempts. Try Again Later.",
-      "auth/network-request-failed": "No Connection.",
-      "auth/operation-not-allowed": "Sign In Is Not Available Right Now."
-    };
-    return Words[Code] || Parts.Plain(Problem && Problem.message);
-  };
-
   const Domain = "@sup.invalid";
 
   const Login = function (Who) {
@@ -81,20 +64,6 @@ const Screens = (function () {
   const Named = function (Email) {
     const Text = String(Email || "");
     return Text.slice(-Domain.length) === Domain ? Text.slice(0, -Domain.length) : null;
-  };
-
-  const Teller = function () {
-    const Note = H("div", { Class: "Note" });
-    const Said = H("div", { Class: "Fold Said Shut" }, H("div", { Class: "Inner" }, Note));
-    const Tell = function (Text) {
-      if (Text) {
-        Note.textContent = Text;
-        Said.className = "Fold Said";
-      } else {
-        Said.className = "Fold Said Shut";
-      }
-    };
-    return { Element: Said, Tell: Tell };
   };
 
   const Law = function (Ctx) {
@@ -133,8 +102,6 @@ const Screens = (function () {
     const Logo = H("canvas", { Class: "Logo5" });
     if (Ctx.Stops && typeof Mark !== "undefined") Ctx.Stops.push(Mark.Mount(Logo, typeof window !== "undefined" ? window : null, "Logo"));
     const State = { Up: true };
-    const Said = Teller();
-    const Tell = Said.Tell;
     const Mail = Field("Username", { Type: "text", Bare: true });
     const Pass = Field("Password", { Type: "password", Bare: true });
     const Again = Field("Confirm Password", { Type: "password", Bare: true });
@@ -152,21 +119,19 @@ const Screens = (function () {
       Form.className = Up_ ? "Fold Form" : "Fold Form Shut";
       Word.className = Up_ ? "Word" : "Word On";
       Other.className = Up_ ? "Word On" : "Word";
-      Tell("");
     };
     const Run = async function () {
-      Tell("");
       if (State.Up && Pass.Input.value !== Again.Input.value) {
-        Tell("The Passwords Do Not Match.");
+        Ctx.Fail("Mismatch");
         return;
       }
       const Who = Mail.Input.value.trim().replace(/^@/, "").toLowerCase();
       if (!Shape.Limits.Handle.test(Who)) {
-        Tell("Usernames Are 3 To 20 Of a-z, 0-9 And _.");
+        Ctx.Fail("Shape");
         return;
       }
       if (State.Up && !Guard.Check(Who, "Name").Ok) {
-        Tell("Pick A Different Username.");
+        Ctx.Fail("Name");
         return;
       }
       if (Ctx.Fade) Ctx.Fade(true);
@@ -174,7 +139,7 @@ const Screens = (function () {
         await (State.Up ? Ctx.Link.SignUp(Login(Who), Pass.Input.value) : Ctx.Link.SignIn(Login(Who), Pass.Input.value));
       } catch (Problem) {
         if (Ctx.Fade) Ctx.Fade(false);
-        Tell(Friendly(Problem));
+        Ctx.Fail(Problem);
       }
     };
     const Go = H("button", { Class: "Go", Click: Run }, Word, Other);
@@ -192,7 +157,6 @@ const Screens = (function () {
             Mail.Element,
             Pass.Element,
             Form,
-            Said.Element,
             Go))));
   };
 
@@ -200,8 +164,6 @@ const Screens = (function () {
     const Known = Named(Ctx.User && Ctx.User.Email);
     const Tools = Ctx.Gear || {};
     const State = { Bytes: null, Hash: null, Agreed: false, Busy: false };
-    const Said = Teller();
-    const Tell = Said.Tell;
     const Handle = Known ? null : Field("Username", { Type: "text", Bare: true });
     const Name = Field("Name", { Type: "text", Bare: true });
     const Bio = Field("Bio", { Tag: "textarea", Bare: true, Rows: 3 });
@@ -234,30 +196,28 @@ const Screens = (function () {
     Picker.addEventListener("change", async function () {
       const File = Picker.files && Picker.files[0];
       if (!File) return;
-      Tell("");
       try {
         const Bytes = Tools.Square ? await Tools.Square(File) : await Settings.Square(File);
         State.Hash = typeof createImageBitmap === "function" ? await Guard.Fingerprint(new Blob([Bytes])).catch(function () { return null; }) : null;
         State.Bytes = Bytes;
         Show(Bytes);
       } catch (Problem) {
-        Tell(Parts.Plain(Problem && Problem.message));
+        Ctx.Fail("Picture");
       }
     });
     const Run = async function () {
       if (State.Busy) return;
-      Tell("");
       const Who = Known || Handle.Input.value.trim().replace(/^@/, "").toLowerCase();
       if (!Known && !Shape.Limits.Handle.test(Who)) {
-        Tell("Usernames Are 3 To 20 Of a-z, 0-9 And _.");
+        Ctx.Fail("Shape");
         return;
       }
       if (!Name.Input.value.trim()) {
-        Tell("Enter Your Name.");
+        Ctx.Fail("Nameless");
         return;
       }
       if (!Terms_.Tick.checked) {
-        Tell("Agree To The TOS To Continue.");
+        Ctx.Fail("Unagreed");
         return;
       }
       State.Busy = true;
@@ -266,7 +226,7 @@ const Screens = (function () {
         try {
           await Ctx.Cloud.Agree(Ctx.Version);
         } catch (Problem) {
-          Ctx.Say("Could Not Record The Agreement.");
+          Ctx.Fail("Agreement");
         }
         State.Agreed = true;
       }
@@ -275,14 +235,14 @@ const Screens = (function () {
       } catch (Problem) {
         State.Busy = false;
         if (Ctx.Fade) Ctx.Fade(false);
-        Tell(Parts.Plain(Problem && Problem.message));
+        Ctx.Fail(Problem);
         return;
       }
       if (State.Bytes) {
         try {
           await Ctx.Cloud.Picture(State.Bytes, "image/jpeg", State.Hash);
         } catch (Problem) {
-          Ctx.Say("Could Not Save The Photo.");
+          Ctx.Fail("Photo");
         }
       }
       return Ctx.Restart();
@@ -303,7 +263,6 @@ const Screens = (function () {
       Name.Element,
       Bio.Element,
       Terms_.Line,
-      Said.Element,
       Go);
     if (Known) {
       Ctx.Cloud.Find(Known).then(function (Owner) {

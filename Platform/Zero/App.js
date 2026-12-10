@@ -25,6 +25,9 @@ const App = (function () {
       Status.textContent = Text;
     };
 
+    const Alarm = Alerts.Create(Page, Win);
+    const Fail = Alarm.Raise;
+
     const Back = function () {
       Trail.pop();
       const Last = Trail.pop();
@@ -105,7 +108,7 @@ const App = (function () {
     };
 
     const Build = function (User, Profile, Admin) {
-      const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); }, Vet: function (Kind, Value) { return Kind !== "Keys" || Guard.Lane(Value); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Route: null, Gear: Services.Gear };
+      const Made = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Arx: Arx.Create({ Me: User.Uid, Connect: function () { return Service.Live(); }, Vet: function (Kind, Value) { return Kind !== "Keys" || Guard.Lane(Value); } }), Me: User.Uid, Profile: Profile, Admin: Admin, People: {}, Stops: [], Version: Setup.Version, Project: Chosen, Say: Say, Fail: Fail, Route: null, Gear: Services.Gear };
       Made.Calls = Calls.Create(Made, Page, Services.Phone || Voice.Gear);
       const Key = "SupSeen:" + User.Uid;
       const Marks = {};
@@ -179,7 +182,7 @@ const App = (function () {
       const Mine = ++Turn;
       try {
         Retire();
-        const Lite = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Me: User.Uid, User: User, Say: Say, Stops: [], People: {}, Version: Setup.Version, Fade: Fader, Gear: Services.Gear };
+        const Lite = { Link: Service, Cloud: Cloud.Create(Service.Driver(User.Uid)), Me: User.Uid, User: User, Say: Say, Fail: Fail, Stops: [], People: {}, Version: Setup.Version, Fade: Fader, Gear: Services.Gear };
         const Profile = await Lite.Cloud.Person(User.Uid);
         if (Mine !== Turn) return;
         if (!Profile) {
@@ -195,7 +198,7 @@ const App = (function () {
         Ctx.Go(Setup.Home || "Chats");
       } catch (Problem) {
         if (Mine !== Turn) return;
-        Say("Could not load your account. " + Parts.Plain(Problem.message));
+        Fail("Account");
       }
     };
 
@@ -222,7 +225,7 @@ const App = (function () {
         if (!User) {
           Turn++;
           Retire();
-          const Lite = { Link: Service, Say: Say, Stops: [], People: {}, Version: Setup.Version, Fade: Fader };
+          const Lite = { Link: Service, Say: Say, Fail: Fail, Stops: [], People: {}, Version: Setup.Version, Fade: Fader };
           Ctx = Lite;
           Frame(Screens.Account(Lite), false, true);
           return;

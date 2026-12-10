@@ -12,7 +12,8 @@ const Parts = (function () {
   };
 
   const Say = function (Ctx, Problem) {
-    Ctx.Say(Plain(Problem && (Problem.message || Problem.Code || Problem.code)));
+    if (Ctx.Fail) Ctx.Fail(Problem);
+    else Ctx.Say(Plain(Problem && (Problem.message || Problem.Code || Problem.code)));
   };
 
   const Try = async function (Ctx, Work, After) {
@@ -194,9 +195,9 @@ const Parts = (function () {
     };
     const Add = function (Given) {
       Array.from(Given || []).forEach(function (File) {
-        if (List.length >= Limits.Files) return Ctx.Say("At Most " + Limits.Files + " Files At Once");
-        if (!File.size) return Ctx.Say("That File Is Empty");
-        if (File.size > Limits.File && !/^image\/(jpeg|png|webp)$/.test(File.type || "")) return Ctx.Say("Files Can Be Up To 4 MB");
+        if (List.length >= Limits.Files) return Ctx.Fail("Files");
+        if (!File.size) return Ctx.Fail("Hollow");
+        if (File.size > Limits.File && !/^image\/(jpeg|png|webp)$/.test(File.type || "")) return Ctx.Fail("Heavy");
         List.push(File);
       });
       Clean();

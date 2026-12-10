@@ -10,7 +10,7 @@ const Glyphs = require("../Zero/Icons.js");
 const Host = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8181";
 const Project = "demo-sup";
 const Zero = Path.join(__dirname, "..", "Zero");
-const Order = ["Setup", "Guard", "Model", "Cloud", "Alphabet", "Arx", "Dom", "Mark", "Terms", "Icons", "Parts", "Voice", "Calls", "Demo", "Sups", "Messages", "Settings", "Contacts", "Screens", "App"];
+const Order = ["Setup", "Guard", "Model", "Cloud", "Alphabet", "Arx", "Dom", "Mark", "Terms", "Icons", "Parts", "Alerts", "Voice", "Calls", "Demo", "Sups", "Messages", "Settings", "Contacts", "Screens", "App"];
 const Started = [];
 
 const Segment = function (Data) {
@@ -216,6 +216,10 @@ const Until = async function (Check, What, Root) {
   }
 };
 
+const Alerted = function (Run, Code) {
+  return Shows(Run.BodyRef, "Sup Error E" + Code + ". Ask Support.");
+};
+
 const Shows = function (Root, Text) {
   return Until(function () { return Root.textContent.includes(Text); }, "text: " + Text, Root);
 };
@@ -297,10 +301,10 @@ Test("usernames: sign up turns a username into a hidden login, refuses bad ones 
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
-  await Shows(Run.Root, "Usernames Are 3 To 20 Of a-z, 0-9 And _.");
+  await Alerted(Run, 17);
   Fill(Run.Root, "Username", Buffer.from("bjFnZ2Vy", "base64").toString());
   Submit(Run.Root);
-  await Shows(Run.Root, "Pick A Different Username.");
+  await Alerted(Run, 23);
   Assert.deepEqual(Run.State.Users, []);
   Fill(Run.Root, "Username", "@Ann_1");
   Submit(Run.Root);
@@ -309,7 +313,7 @@ Test("usernames: sign up turns a username into a hidden login, refuses bad ones 
   Assert.ok(Run.Root.textContent.includes("@ann_1"));
 });
 
-Test("an older account picks a username on the profile step, and a taken one is reported in the note", async function () {
+Test("an older account picks a username on the profile step, and a taken one is reported in a pill", async function () {
   await Person("alice", "Alice");
   const Run = await Launch("bob");
   await Shows(Run.Root, "Create Your Profile");
@@ -317,7 +321,7 @@ Test("an older account picks a username on the profile step, and a taken one is 
   Fill(Run.Root, "Name", "Bob");
   Agree(Run.Root);
   Submit(Run.Root);
-  await Until(function () { return Named(Run.Root, "Fold").some(function (Item) { return Item.className === "Fold Said" && Item.textContent.length > 0; }); }, "note", Run.Root);
+  await Shows(Run.BodyRef, "Sup Error E");
   Fill(Run.Root, "Username", "bobby");
   Submit(Run.Root);
   await Landed(Run);
@@ -592,7 +596,7 @@ Test("forums: admin creates, member starts a thread, mods pin, lock and move", a
   await Shows(Bob.Root, "Replies (locked)");
   All(Bob.Root, function (Item) { return Item.tagName === "TEXTAREA" && Item.placeholder === "Reply"; })[0].value = "after lock";
   Click(Bob.Root, "Send");
-  await Until(function () { return All(Bob.Root, function (Item) { return Item.className === "Status"; })[0].textContent.length > 0; }, "refusal shown");
+  await Shows(Bob.BodyRef, "Sup Error E");
   Assert.ok(!Bob.Root.textContent.includes("after lock") || All(Bob.Root, function (Item) { return Item.className === "Text" && Item.textContent === "after lock"; }).length === 0);
   All(Bob.Root, function (Item) { return Item.tagName === "SELECT"; })[0].value = "Help";
   Click(Bob.Root, "Move");
@@ -706,7 +710,7 @@ Test("Account: spacing is one even gap, because the folds are the only things th
   const Run = await Launch(null);
   const Card = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Card"; })[0];
   const Kinds = Card.children.map(function (Item) { return String(Item.className).split(" ")[0]; });
-  Assert.deepEqual(Kinds, ["Tabs", "Field", "Field", "Fold", "Fold", "Go"]);
+  Assert.deepEqual(Kinds, ["Tabs", "Field", "Field", "Fold", "Go"]);
   const Sheet = Fs.readFileSync(Path.join(Zero, "Shell.html"), "utf8");
   Assert.ok(/\.Card \{[^}]*display: flex; flex-direction: column; gap: 12px/.test(Sheet));
   Assert.ok(/\.Card \.Field \{ margin: 0; \}/.test(Sheet));
@@ -728,10 +732,10 @@ Test("Account: sign up has no TOS, and the profile step after it needs a name an
   const Box = All(Run.Root, function (Item) { return Item.tagName === "INPUT" && Item.type === "checkbox"; })[0];
   Assert.equal(Box.checked, false);
   Submit(Run.Root);
-  await Shows(Run.Root, "Enter Your Name.");
+  await Alerted(Run, 24);
   Fill(Run.Root, "Name", "Fox");
   Submit(Run.Root);
-  await Shows(Run.Root, "Agree To The TOS To Continue.");
+  await Alerted(Run, 25);
   Assert.equal(await Driver("fox").Get("Users/fox"), null);
   Assert.equal(await Driver("fox").Get("Users/fox/Terms/26.12.3"), null);
   Agree(Run.Root);
@@ -770,16 +774,19 @@ Test("Profile step: a picked photo shows at once, Remove takes it back, and the 
   Assert.ok(/^[A-Za-z0-9]{20}$/.test(Mine.Avatar));
 });
 
-Test("Account: mismatched passwords are refused before any request, the note folds open, and Enter submits", async function () {
+Test("Account: mismatched passwords are refused before any request, an error pill rises in, and Enter submits", async function () {
   const Run = await Launch(null);
-  const Said = function () { return All(Run.Root, function (Item) { return String(Item.className).split(" ")[1] === "Said"; })[0]; };
-  Assert.equal(Said().className, "Fold Said Shut");
+  const Pills = function () { return All(Run.BodyRef, function (Item) { return String(Item.className).split(" ")[0] === "Alert"; }); };
+  Assert.equal(Pills().length, 0);
   Fill(Run.Root, "Username", "kim");
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret13");
   Submit(Run.Root);
-  await Shows(Run.Root, "The Passwords Do Not Match.");
-  Assert.equal(Said().className, "Fold Said");
+  await Alerted(Run, 22);
+  await Until(function () { return Pills()[0].className === "Alert"; }, "pill open");
+  Submit(Run.Root);
+  await new Promise(function (Done) { setTimeout(Done, 60); });
+  Assert.equal(Pills().length, 1);
   Assert.deepEqual(Run.State.Users, []);
   Fill(Run.Root, "Confirm Password", "secret12");
   Input(Run.Root, "Confirm Password").Listeners.keydown.forEach(function (Work) { Work({ key: "Enter" }); });
@@ -787,14 +794,14 @@ Test("Account: mismatched passwords are refused before any request, the note fol
   Assert.deepEqual(Run.State.Users, ["kim@sup.invalid"]);
 });
 
-Test("Account: sign in failures are shown in plain Pascal Case words", async function () {
+Test("Account: sign in failures are shown as a coded error pill", async function () {
   const Run = await Launch(null);
   Run.State.Service.SignIn = async function () { const Problem = new Error("Firebase: Error (auth/invalid-credential)."); Problem.code = "auth/invalid-credential"; throw Problem; };
   Click(Run.Root, "Sign In", 0);
   Fill(Run.Root, "Username", "kim");
   Fill(Run.Root, "Password", "nope");
   Submit(Run.Root);
-  await Shows(Run.Root, "Wrong Username Or Password.");
+  await Alerted(Run, 14);
 });
 
 Test("with a fade set, a screen change fades the page out, swaps, then fades back in, and a second change meanwhile only updates what comes next", async function () {
@@ -863,7 +870,7 @@ Test("Account: signing in does not record an agreement, and a failed sign up doe
   Fill(Run.Root, "Password", "secret12");
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
-  await Shows(Run.Root, "nope");
+  await Alerted(Run, 40);
   Click(Run.Root, "Sign In", 0);
   Fill(Run.Root, "Username", "alice");
   Fill(Run.Root, "Password", "secret12");
@@ -886,7 +893,7 @@ Test("Account: pressing the button fades the screen at once, before the sign in 
   Problem.code = "auth/invalid-credential";
   Let(Problem);
   await Until(function () { return Run.Root.className === ""; }, "faded back in", Run.Root);
-  await Shows(Run.Root, "Wrong Username Or Password.");
+  await Alerted(Run, 14);
 });
 
 Test("Account: a successful sign in swaps straight away once the page is already faded out", async function () {

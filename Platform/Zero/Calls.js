@@ -128,11 +128,11 @@ const Calls = (function () {
     const Begin = async function (Chat, Data, Call, Answer) {
       if (State.Closed) return;
       if (State.Now && !State.Now.Over) {
-        Ctx.Say("You're Already In A Call");
+        Ctx.Fail("Busy");
         return;
       }
       if (!Gear.Can()) {
-        Ctx.Say("Calls Aren't Supported In This Browser");
+        Ctx.Fail("Unsupported");
         return;
       }
       const Now = { Chat: Chat, Data: Data, Call: Call, Phase: Call ? "Joining" : "Calling", Speaker: Gear.Speaker(), Engine: null, Others: [], Muted: false, Start: 0, Hold: null, Stop: null, Was: false, Over: false };
