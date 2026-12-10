@@ -78,32 +78,17 @@ const Screens = (function () {
   };
 
   const Law = function (Ctx) {
-    const Open = H("button", { Class: "Terms", Type: "button", Text: "TOS" });
-    const Close = H("button", { Class: "Done", Type: "button", Text: "Close" });
-    const Body = H("div", { Class: "Body" },
-        H("div", { Class: "Head4" }, H("h2", { Text: "Terms Of Service" }), H("div", { Class: "Sub", Text: "Version " + (Ctx.Version || "") })),
-        Terms.Sections(Shape.Limits, Ctx.Version || "").map(function (Part) {
-          return H("div", { Class: "Part" }, H("h3", { Text: Part.Title }), Part.Body.map(function (Line_) { return H("p", { Text: Line_ }); }));
-        }));
-    Body.tabIndex = -1;
-    const Sheet = H("div", { Class: "Sheet" }, Body, Close);
-    Parts.Glide(Body);
-    const Modal = H("div", { Class: "Modal" }, Sheet);
-    const Show = function (On) {
-      Modal.className = On ? "Modal Open" : "Modal";
-      if (!On) return;
-      Body.scrollTop = 0;
-      if (Body.focus) Body.focus({ preventScroll: true });
+    const Link = H("a", { Class: "Terms", Text: "TOS", Target: "_blank", Rel: "noopener noreferrer" });
+    Link.href = "#";
+    const Make = function () {
+      if (typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL) return;
+      if (Link.Made) return;
+      Link.Made = URL.createObjectURL(new Blob([Terms.Plain(Shape.Limits, Ctx.Version || "")], { type: "text/plain;charset=utf-8" }));
+      Link.href = Link.Made;
     };
-    Open.addEventListener("click", function (Event) {
-      if (Event && Event.preventDefault) Event.preventDefault();
-      if (Event && Event.stopPropagation) Event.stopPropagation();
-      Show(true);
-    });
-    Close.addEventListener("click", function () { Show(false); });
-    Modal.addEventListener("click", function (Event) { if (Event.target === Modal) Show(false); });
-    Modal.addEventListener("keydown", function (Event) { if (Event.key === "Escape") Show(false); });
-    return { Open: Open, Modal: Modal };
+    Make();
+    Link.addEventListener("click", Make);
+    return Link;
   };
 
   const Account = function (Ctx) {
@@ -164,9 +149,8 @@ const Screens = (function () {
     [Mail.Input, Pass.Input, Again.Input].forEach(function (Box) {
       Box.addEventListener("keydown", function (Event) { if (Event.key === "Enter") Run(); });
     });
-    const Law_ = Law(Ctx);
     const Foot = H("footer", { Class: "Foot5" },
-      H("div", { Class: "Left5" }, "By Authenticating for Sup, You Agree to ", Law_.Open, "."),
+      H("div", { Class: "Left5" }, "By Authenticating for Sup, You Agree to ", Law(Ctx), "."),
       H("div", { Class: "Right5", Text: "Sup ARX \u00a9 Chalant" }));
     return H("div", { Class: "Account" },
       H("div", { Class: "Middle" },
@@ -178,8 +162,7 @@ const Screens = (function () {
             Pass.Element,
             Form,
             Go))),
-      Foot,
-      Law_.Modal);
+      Foot);
   };
 
   const Profile = function (Ctx) {

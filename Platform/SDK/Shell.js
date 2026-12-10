@@ -26,7 +26,6 @@ Test("the Account page never scrolls and folded parts can not be scrolled by foc
   Assert.ok(/\.Middle \{[^}]*height: 100%/.test(Page));
   Assert.ok(!/\.Middle \{[^}]*min-height: 100vh/.test(Page));
   Assert.ok(/\.Inner \{[^}]*overflow: hidden; overflow: clip/.test(Page));
-  Assert.ok(/\.Check input \{[^}]*width: 20px; height: 20px/.test(Page));
 });
 
 Test("the page fade-out time in the boot script equals the root's opacity transition, so the swap happens when it is fully faded", function () {
@@ -41,25 +40,13 @@ Test("every animation grows from the center: no sideways or vertical movement an
   Assert.ok(!/transform-origin: (?!center)/.test(Page));
 });
 
-Test("the TOS sheet sits on the card, its title scrolls with the rest, its full-width Close stays put on a blur, the page dims behind it, no scrollbar anywhere, and its text is the placeholder colour", function () {
-  Assert.ok(/\.Modal \{[^}]*position: absolute; inset: 0; z-index: 3/.test(Page));
+Test("there is no TOS popup: no modal, sheet or checkbox styles are left, the TOS link is underlined in the footer colour, and no scrollbar anywhere", function () {
+  Assert.ok(!/\.(Modal|Sheet|Head4|Part|Done|Check|Tick|Say) /.test(Page));
   Assert.ok(!/\.Title \{/.test(Page));
+  Assert.ok(/\.Terms \{ color: inherit; text-decoration: underline; text-decoration-color: currentColor;/.test(Page));
   Assert.ok(/\* \{ scrollbar-width: none; -ms-overflow-style: none; \}/.test(Page));
   Assert.ok(/\*::-webkit-scrollbar \{ display: none; \}/.test(Page));
-  Assert.ok(/\.Body \{[^}]*scrollbar-width: none/.test(Page));
-  Assert.ok(/\.Body::-webkit-scrollbar \{ display: none; \}/.test(Page));
-  Assert.ok(/\.Sheet \{[^}]*width: min\(640px, 100%\)/.test(Page));
-  Assert.ok(/\.Account \.Done \{ position: absolute;[^}]*backdrop-filter: blur\(20px\)/.test(Page));
-  Assert.ok(/\.Account \.Body, \.Account \.Sub, \.Account \.Head4 h2, \.Account \.Part h3, \.Account \.Part p \{ color: var\(--Hint5\); \}/.test(Page));
-  Assert.ok(/\.Account \.Modal \{ background: rgba\(0, 0, 0, \.4\); \}/.test(Page));
-  Assert.ok(/\.Account \.Done \{[^}]*left: 32px; right: 32px;[^}]*height: 38px/.test(Page));
-  Assert.ok(!/\.(Part h3|Title|Body) \{[^}]*font: 6\d\d/.test(Page));
-});
-
-Test("the TOS sheet never bounces, and the footer's TOS word keeps the placeholder colour when hovered or clicked", function () {
-  Assert.ok(/\.Body \{[^}]*overscroll-behavior: none/.test(Page));
-  Assert.ok(/\.Foot5 \.Terms, \.Foot5 \.Terms:hover, \.Foot5 \.Terms:focus-visible \{ color: var\(--Hint5\);/.test(Page));
-  Assert.ok(!/\.Check input:checked ~ \.Say/.test(Page));
+  Assert.ok(!/translate/.test(Page));
 });
 
 Test("the card's changes use one slow-fast-slow curve and stay snappy", function () {
@@ -104,7 +91,6 @@ Test("Messages reuse the Account's motion verbatim: its tabs, folds, crossfading
   const Source = require("node:fs").readFileSync(require("node:path").join(__dirname, "../Zero/Messages.js"), "utf8");
   for (const Name of ["Tab", "Fold", "Inner", "Word", "Go", "Split", "Drawer", "Send", "Rise"]) Assert.ok(new RegExp('"[^"]*\\b' + Name + '\\b').test(Source), Name);
   Assert.ok(/\.Fold \{[^}]*grid-template-rows \.26s var\(--Curve\)/.test(Page));
-  Assert.ok(/\.Modal\.Open \.Sheet \{ transform: scale\(1\); \}/.test(Page));
   Assert.ok(/\.Convos \{[^}]*scrollbar-width: none[^}]*overscroll-behavior: none/.test(Page));
   Assert.ok(/\.Scroll \{[^}]*overflow-y: auto[^}]*scrollbar-width: none/.test(Page));
   Assert.ok(!/translate/.test(Page));
@@ -139,7 +125,6 @@ Test("Chats is one flat surface: a title header with bare New Chat and Friends i
   Assert.ok(/\.Square\.Back5 \{ display: none; \}/.test(Page));
   Assert.ok(/\.Square \{[^}]*width: 44px; height: 44px[^}]*background: var\(--Well\)/.test(Page));
   Assert.ok(!/\.Square \{[^}]*border-radius: 50%/.test(Page));
-  Assert.ok(/\.Done \{[^}]*height: 44px; background: var\(--Well\)/.test(Page));
 });
 
 Test("the empty texts are centered on the screen, not their panel, and the New Chat pencil is the sidebar's gray", function () {

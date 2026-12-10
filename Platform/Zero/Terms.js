@@ -68,7 +68,16 @@ const Terms = (function () {
     ];
   };
 
-  return { Sections: Sections, Size: Size };
+  const Plain = function (Limits, Version) {
+    const Lines = ["Sup Terms Of Service", "Version " + Version, ""];
+    Sections(Limits, Version).forEach(function (Part) {
+      Lines.push(Part.Title.toUpperCase(), "");
+      Part.Body.forEach(function (Line) { Lines.push(Line, ""); });
+    });
+    return Lines.join("\n");
+  };
+
+  return { Sections: Sections, Plain: Plain, Size: Size };
 })();
 
 if (typeof module !== "undefined") module.exports = Terms;

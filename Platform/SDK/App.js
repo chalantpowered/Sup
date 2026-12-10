@@ -5,6 +5,7 @@ const Path = require("node:path");
 const Vm = require("node:vm");
 const Rest = require("../Zero/Rest.js");
 const Model = require("../Zero/Model.js");
+const Terms = require("../Zero/Terms.js");
 const Glyphs = require("../Zero/Icons.js");
 
 const Host = process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8181";
@@ -706,39 +707,16 @@ Test("with a fade set, a screen change fades the page out, swaps, then fades bac
   Assert.equal(Main.className, "Rise");
 });
 
-Test("Account: TOS is an underlined button in the footer line, and it opens, and every way of closing it closes the modal", async function () {
+Test("Account: TOS is a link in the footer that opens the Terms as plain text in a new tab, with the real limits and this version", async function () {
   const Run = await Footed();
-  const Say = Named(Run.Root, "Left5")[0];
-  const Law = All(Say, function (Item) { return Item.tagName === "BUTTON"; })[0];
+  const Law = Named(Run.Root, "Left5")[0].children.filter(function (Item) { return Item.tagName === "A"; })[0];
   Assert.equal(Law.textContent, "TOS");
   Assert.equal(Law.className, "Terms");
-  const Modal = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Modal"; })[0];
-  Assert.equal(Modal.className, "Modal");
-  let Stopped = 0;
-  let Prevented = 0;
-  Law.Listeners.click.forEach(function (Work) { Work({ preventDefault: function () { Prevented++; }, stopPropagation: function () { Stopped++; } }); });
-  Assert.equal(Modal.className, "Modal Open");
-  Assert.equal(Prevented, 1);
-  Assert.equal(Stopped, 1);
-  Click(Run.Root, "Close");
-  Assert.equal(Modal.className, "Modal");
-  Law.click();
-  Modal.Listeners.keydown.forEach(function (Work) { Work({ key: "x" }); });
-  Assert.equal(Modal.className, "Modal Open");
-  Modal.Listeners.keydown.forEach(function (Work) { Work({ key: "Escape" }); });
-  Assert.equal(Modal.className, "Modal");
-  Law.click();
-  Modal.Listeners.click.forEach(function (Work) { Work({ target: All(Modal, function (Item) { return Item.className === "Sheet"; })[0] }); });
-  Assert.equal(Modal.className, "Modal Open");
-  Modal.Listeners.click.forEach(function (Work) { Work({ target: Modal }); });
-  Assert.equal(Modal.className, "Modal");
-});
-
-Test("Account: the TOS modal shows the real limits and this version", async function () {
-  const Run = await Footed();
-  const Text = All(Run.Root, function (Item) { return String(Item.className).split(" ")[0] === "Modal"; })[0].textContent;
-  Assert.ok(Text.includes("Terms Of Service"));
-  Assert.ok(Text.includes("Version 26.12.3"));
+  Assert.equal(Law.target, "_blank");
+  Assert.equal(Law.rel, "noopener noreferrer");
+  Assert.equal(Named(Run.Root, "Modal").length, 0);
+  const Text = Terms.Plain(Model.Limits, "26.12.3");
+  Assert.ok(Text.startsWith("Sup Terms Of Service\nVersion 26.12.3\n"));
   Assert.ok(Text.includes("GCs of up to " + Model.Limits.Members + " people"));
   Assert.ok(!/Furry|Firebase|Firestore|Google|ARX|backend|host/i.test(Text));
   Assert.ok(Text.includes("files up to 4 MB each"));
