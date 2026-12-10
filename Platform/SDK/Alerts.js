@@ -12,6 +12,7 @@ class Node {
     this.children = [];
     this.className = "";
     this.Text = "";
+    this.Listeners = {};
   }
 
   get textContent() {
@@ -33,7 +34,13 @@ class Node {
     return Kid;
   }
 
-  addEventListener() {}
+  addEventListener(Name, Work) {
+    (this.Listeners[Name] = this.Listeners[Name] || []).push(Work);
+  }
+
+  fire(Name) {
+    (this.Listeners[Name] || []).forEach(function (Work) { Work({}); });
+  }
 }
 
 const Load = function () {
@@ -84,36 +91,52 @@ Test("problems map to codes: auth codes, driver codes, refusals, network, and an
   Assert.equal(Alerts.Which("Mismatch"), "Mismatch");
 });
 
-Test("a pill folds open, stays five seconds, folds away, and is removed after its exit", function () {
+Test("a pill opens in front, stays five seconds, fades away, and is removed after its exit", function () {
   const { Pile, Pass, Pills } = Load();
   Pile.Raise("Mismatch");
-  Assert.deepEqual(Pills(), [{ Class: "Alert Shut", Text: "Sup Error E22. Ask Support." }]);
+  Assert.deepEqual(Pills(), [{ Class: "Alert D0 Shut", Text: "Sup Error E22. Ask Support." }]);
   Pass(30);
-  Assert.equal(Pills()[0].Class, "Alert");
+  Assert.equal(Pills()[0].Class, "Alert D0");
   Pass(4900);
-  Assert.equal(Pills()[0].Class, "Alert");
+  Assert.equal(Pills()[0].Class, "Alert D0");
   Pass(100);
-  Assert.equal(Pills()[0].Class, "Alert Shut");
+  Assert.equal(Pills()[0].Class, "Alert D0 Shut");
   Pass(400);
   Assert.deepEqual(Pills(), []);
 });
 
-Test("pills stack, a repeat restarts its timer instead of stacking, and at most four show", function () {
+Test("pills stack on top of each other, newest in front, a repeat restarts its timer, and at most three show", function () {
   const { Pile, Pass, Pills, Stored } = Load();
   Pile.Raise("Mismatch");
   Pass(3000);
   Pile.Raise("Nameless");
+  Pass(30);
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D1", "Alert D0"]);
   Pile.Raise("Mismatch");
   Assert.equal(Pills().length, 2);
   Pass(4000);
-  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert", "Alert"]);
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D1", "Alert D0"]);
   Pass(1500);
   Assert.equal(Pills().length, 0);
-  ["Busy", "Gone", "Heavy", "Hollow", "Files"].forEach(function (Key) { Pile.Raise(Key); });
+  ["Busy", "Gone", "Heavy", "Hollow"].forEach(function (Key) { Pile.Raise(Key); });
   Pass(30);
-  Assert.equal(Pills().filter(function (Item) { return Item.Class === "Alert"; }).length, 4);
-  Assert.ok(Pills()[0].Text.includes("E35") && Pills()[0].Class === "Alert Shut");
+  Assert.deepEqual(Pills().map(function (Item) { return Item.Class; }), ["Alert D2 Shut", "Alert D2", "Alert D1", "Alert D0"]);
+  Assert.ok(Pills()[0].Text.includes("E35") && Pills()[3].Text.includes("E33"));
   const Log = JSON.parse(Stored.SupAppErrors);
-  Assert.equal(Log.length, 8);
+  Assert.equal(Log.length, 7);
   Assert.equal(Log[0].Code, "E22");
+});
+
+Test("hovering the stack holds every pill, and leaving gives them five seconds again", function () {
+  const { Pile, Pass, Pills } = Load();
+  Pile.Raise("Busy");
+  Pass(4000);
+  Pile.Element.fire("mouseenter");
+  Pass(20000);
+  Assert.equal(Pills()[0].Class, "Alert D0");
+  Pile.Element.fire("mouseleave");
+  Pass(4900);
+  Assert.equal(Pills()[0].Class, "Alert D0");
+  Pass(500);
+  Assert.equal(Pills().length, 0);
 });

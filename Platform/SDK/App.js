@@ -783,7 +783,7 @@ Test("Account: mismatched passwords are refused before any request, an error pil
   Fill(Run.Root, "Confirm Password", "secret13");
   Submit(Run.Root);
   await Alerted(Run, 22);
-  await Until(function () { return Pills()[0].className === "Alert"; }, "pill open");
+  await Until(function () { return Pills()[0].className === "Alert D0"; }, "pill open");
   Submit(Run.Root);
   await new Promise(function (Done) { setTimeout(Done, 60); });
   Assert.equal(Pills().length, 1);

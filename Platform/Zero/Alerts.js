@@ -2,7 +2,7 @@ const Alerts = (function () {
   const H = Dom.Make;
   const Life = 5000;
   const Leave = 320;
-  const Most = 4;
+  const Most = 3;
   const Keep = 50;
   const Log = "SupAppErrors";
 
@@ -74,6 +74,7 @@ const Alerts = (function () {
     const Pile = H("div", { Class: "Alerts", Role: "status", AriaLive: "polite" });
     Page.appendChild(Pile);
     const Shown = [];
+    const State = { Held: false };
     const Note = function (Key, What) {
       const Store = Win && Win.localStorage;
       if (!Store || !Store.getItem || !Store.setItem) return;
@@ -85,30 +86,48 @@ const Alerts = (function () {
         return;
       }
     };
+    const Paint = function () {
+      Shown.forEach(function (Item, At) {
+        Item.Element.className = "Alert D" + (Shown.length - 1 - At) + (Item.Open ? "" : " Shut");
+      });
+    };
+    const Arm = function (Item) {
+      clearTimeout(Item.Timer);
+      Item.Timer = State.Held ? null : Later(function () { Drop(Item); }, Life);
+    };
     const Drop = function (Item) {
       const At = Shown.indexOf(Item);
       if (At === -1) return;
       Shown.splice(At, 1);
       clearTimeout(Item.Timer);
-      Item.Element.className = "Alert Shut";
+      Item.Element.className = Item.Element.className.replace(/ Shut$/, "") + " Shut";
+      Paint();
       Later(function () { if (Array.prototype.indexOf.call(Pile.children, Item.Element) !== -1) Pile.removeChild(Item.Element); }, Leave);
     };
+    Pile.addEventListener("mouseenter", function () {
+      State.Held = true;
+      Shown.forEach(function (Item) { clearTimeout(Item.Timer); Item.Timer = null; });
+    });
+    Pile.addEventListener("mouseleave", function () {
+      State.Held = false;
+      Shown.forEach(Arm);
+    });
     const Raise = function (What) {
       const Key = Which(What);
       Note(Key, What);
       const Again = Shown.find(function (Item) { return Item.Key === Key; });
       if (Again) {
-        clearTimeout(Again.Timer);
-        Again.Timer = Later(function () { Drop(Again); }, Life);
+        Arm(Again);
         return Key;
       }
-      const Element = H("div", { Class: "Alert Shut" }, H("div", { Class: "Lift7" }, H("div", { Class: "Pill7", Text: Text(Key) })));
-      const Item = { Key: Key, Element: Element, Timer: null };
+      const Element = H("div", { Class: "Alert D0 Shut" }, H("div", { Class: "Pill7", Text: Text(Key) }));
+      const Item = { Key: Key, Element: Element, Timer: null, Open: false };
       Pile.appendChild(Element);
       Shown.push(Item);
       while (Shown.length > Most) Drop(Shown[0]);
-      Later(function () { if (Shown.indexOf(Item) !== -1) Element.className = "Alert"; }, 20);
-      Item.Timer = Later(function () { Drop(Item); }, Life);
+      Paint();
+      Later(function () { if (Shown.indexOf(Item) !== -1) { Item.Open = true; Paint(); } }, 20);
+      Arm(Item);
       return Key;
     };
     return { Raise: Raise, Element: Pile };
