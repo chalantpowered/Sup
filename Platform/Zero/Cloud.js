@@ -148,10 +148,12 @@ const Cloud = (function () {
       return Id;
     };
 
-    const Snap = async function (Chat, Image, Caption) {
+    const Snap = async function (Chat, Image, Caption, Hash) {
+      const Data = Shape.Sup(Me, Image, Caption);
+      await Clear(Image, Hash);
       const Id = Driver.NewId();
       const Door = "Chats/" + Chat + "/Sups/" + Id;
-      await Do("Sup", Door, [Put(Door, Shape.Sup(Me, Image, Caption)), Put(Door + "/Body/Image", { Image: Image })]);
+      await Do("Sup", Door, [Put(Door, Data), Put(Door + "/Body/Image", { Image: Image })]);
       return Id;
     };
 
@@ -191,8 +193,10 @@ const Cloud = (function () {
       return Driver.Query("Users/" + User + "/Moments", { Order: [["At", "desc"]], Limit: Math.min(Count || 60, 100) });
     };
 
-    const Keep = async function (Image, Caption) {
+    const Keep = async function (Image, Caption, Hash) {
       const When = Shape.Week(Date.now());
+      const Data = Shape.Moment(When, Image, Caption);
+      await Clear(Image, Hash);
       const Mine = await Moments(Me, Limits.Moments + 4);
       if (Mine.filter(function (Row) { return Row.Data.Week === When; }).length >= Limits.Moments) {
         const Problem = new Error("Your Week Is Full.");
@@ -201,7 +205,7 @@ const Cloud = (function () {
       }
       const Id = Driver.NewId();
       const Path = "Users/" + Me + "/Moments/" + Id;
-      await Do("Moment", Path, [Put(Path, Shape.Moment(When, Image, Caption)), Put(Path + "/Body/Image", { Image: Image })]);
+      await Do("Moment", Path, [Put(Path, Data), Put(Path + "/Body/Image", { Image: Image })]);
       return Id;
     };
 
@@ -773,6 +777,30 @@ const Cloud = (function () {
 
     const Prints = async function () {
       return (await Driver.Query("Banned", { Limit: 1000 })).map(function (Row) { return Row.Id; });
+    };
+
+    const Recent = { At: 0, List: null };
+    const Known = async function () {
+      if (Recent.List && Date.now() - Recent.At < 600000) return Recent.List;
+      Recent.List = await Prints().catch(function () { return []; });
+      Recent.At = Date.now();
+      return Recent.List;
+    };
+
+    const Bytes64 = function (Base64) {
+      const Text = atob(Base64);
+      const Out = new Uint8Array(Text.length);
+      for (let Index = 0; Index < Text.length; Index++) Out[Index] = Text.charCodeAt(Index);
+      return Out;
+    };
+
+    const Clear = async function (Image, Hash) {
+      const Verdict = await Shape.Watch.Images.Vet(Bytes64(Image), Hash ? await Known() : [], null, Hash);
+      if (!Verdict.Ok) {
+        const Problem = new Error(Verdict.Note);
+        Problem.Code = "Blocked";
+        throw Problem;
+      }
     };
 
     const Forbid = function (Hash) {

@@ -13,6 +13,18 @@ const Sups = (function () {
   const Quality = [0.7, 0.55, 0.4];
   const Budget = 240000;
 
+  const Fingerprint = async function (Base64) {
+    if (typeof createImageBitmap !== "function" || typeof Guard === "undefined" || typeof atob !== "function") return null;
+    try {
+      const Text = atob(Base64);
+      const Bytes = new Uint8Array(Text.length);
+      for (let Index = 0; Index < Text.length; Index++) Bytes[Index] = Text.charCodeAt(Index);
+      return await Guard.Fingerprint(new Blob([Bytes], { type: "image/jpeg" }));
+    } catch (Problem) {
+      return null;
+    }
+  };
+
   const Url = function (Base64) {
     return "data:image/jpeg;base64," + Base64;
   };
@@ -400,7 +412,8 @@ const Sups = (function () {
         const Marks = Gather();
         const Marked = Marks.Strokes.length || Marks.Texts.length;
         const Base64 = Marked && Tools.Compose ? await Tools.Compose(State.Shot, Marks) : State.Shot.Base64;
-        for (const Id of Targets) await Ctx.Cloud.Snap(Id, Base64, "");
+        const Hash = await Fingerprint(Base64);
+        for (const Id of Targets) await Ctx.Cloud.Snap(Id, Base64, "", Hash);
         if (Options.Done) {
           State.Busy = false;
           Options.Done(Targets);
@@ -431,7 +444,7 @@ const Sups = (function () {
         const Marks = Gather();
         const Marked = Marks.Strokes.length || Marks.Texts.length;
         const Base64 = Marked && Tools.Compose ? await Tools.Compose(State.Shot, Marks) : State.Shot.Base64;
-        await Ctx.Cloud.Keep(Base64, "");
+        await Ctx.Cloud.Keep(Base64, "", await Fingerprint(Base64));
         Ctx.Say("Added To Your Week");
         Refresh();
         if (Options.Kept) Options.Kept();
@@ -502,7 +515,7 @@ const Sups = (function () {
       Viewer);
   };
 
-  return { Ago: Ago, Make: Make, Lens: Lens, Show: Show, Gear: Gear, Encode: Encode, Paint: Paint, Url: Url, Budget: Budget, Shades: Shades };
+  return { Ago: Ago, Fingerprint: Fingerprint, Make: Make, Lens: Lens, Show: Show, Gear: Gear, Encode: Encode, Paint: Paint, Url: Url, Budget: Budget, Shades: Shades };
 })();
 
 if (typeof module !== "undefined") module.exports = Sups;

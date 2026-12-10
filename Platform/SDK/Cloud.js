@@ -529,7 +529,9 @@ Test("terms agreement: each person records their own, once per version, readable
 });
 
 const Picture = function (Seed) {
-  return Buffer.alloc(300, Seed || 7).toString("base64");
+  const Bytes = Buffer.alloc(300, Seed || 7);
+  Bytes.set([0xff, 0xd8, 0xff, 0xe0]);
+  return Bytes.toString("base64");
 };
 
 Test("sups: a picture sent to a solo is seen once and then gone", async function () {
@@ -780,6 +782,13 @@ Test("banned pictures: only admins ban a print, and a near copy of a banned pict
   await Assert.rejects(P.Bob.Picture(Jpeg, "image/jpeg", "00ff00ff00ff00fe"), function (Problem) { return Problem.Code === "Blocked"; });
   Assert.ok(Model.Photo(await P.Bob.Picture(Jpeg, "image/jpeg", "ffffffff00000000")));
   await Refused(P.Alice.Raw.Commit([Put("Banned/nothex", { At: Model.Now, By: "alice" })]));
+  const Chat = await P.Bob.Direct("carol");
+  await Assert.rejects(P.Bob.Snap(Chat, Picture(5), "", "00ff00ff00ff00fe"), function (Problem) { return Problem.Code === "Blocked"; });
+  await Assert.rejects(P.Bob.Keep(Picture(5), "", "00ff00ff00ff00fe"), function (Problem) { return Problem.Code === "Blocked"; });
+  await Assert.rejects(P.Bob.Snap(Chat, Buffer.alloc(300, 1).toString("base64"), ""), function (Problem) { return Problem.Code === "Blocked"; });
+  Assert.ok(await P.Bob.Snap(Chat, Picture(5), "", "ffffffff00000000"));
+  Assert.ok(await P.Bob.Keep(Picture(5), "", "ffffffff00000000"));
+  Assert.equal((await P.Carol.Waiting()).length, 1);
 });
 
 Test("read receipts left Firestore: there is no Reads collection to write or read", async function () {

@@ -116,7 +116,8 @@ const Photos = (function () {
           Problem.Code = "Full";
           throw Problem;
         }
-        return Ctx.Cloud.Keep(await Tools.Load(File), "");
+        const Image = await Tools.Load(File);
+        return Ctx.Cloud.Keep(Image, "", await Sups.Fingerprint(Image));
       }, function () { return Load(); });
     });
 

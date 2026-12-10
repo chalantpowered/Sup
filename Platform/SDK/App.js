@@ -865,7 +865,7 @@ Test("Parts helpers: hues and initials", function () {
   Assert.equal(Parts.Hue("maya"), Parts.Hue("maya"));
 });
 
-const Pixels = Buffer.alloc(300, 7).toString("base64");
+const Pixels = Buffer.from([0xff, 0xd8, 0xff, 0xe0].concat(new Array(296).fill(7))).toString("base64");
 
 const Camera = function () {
   const Log = { Opened: 0, Stopped: 0, Shots: 0, Composed: 0 };
