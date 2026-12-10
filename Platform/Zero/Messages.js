@@ -119,7 +119,7 @@ const Messages = (function () {
 
   const Make = function (Ctx, Start) {
     const Seen = Ctx.Seen || { Get: function () { return 0; }, Mark: function () {} };
-    const State = { Rows: [], Id: null, Stop: null, Group: false, Last: {}, Member: null };
+    const State = { Rows: [], Id: null, Stop: null, Group: false, Last: {}, Asking: {}, Member: null };
     const Root = H("div", { Class: "Chats3 Mail" });
 
     const Plus = H("button", { Class: "Icon6", Type: "button", AriaLabel: "New Chat", Html: Icons.Pencil });
@@ -224,23 +224,43 @@ const Messages = (function () {
     };
     Search.addEventListener("input", Sift);
 
+    let Listed = new Map();
     const Draw = function () {
-      Dom.Fill(Rows, State.Rows.map(function (Row) {
-        const Line = H("span", { Class: "Prev", Text: Row.Id in State.Last ? Brief(State.Last[Row.Id], Row.Data.Kind) : "" });
-        if (!(Row.Id in State.Last)) {
+      const Next = new Map();
+      const Out = State.Rows.map(function (Row) {
+        const Unread = Row.Id !== State.Id && Boolean(Row.Data.Last) && Stamp(Row) > Seen.Get(Row.Id);
+        const Sig = JSON.stringify([Row.Data, Row.Id === State.Id, Unread, When(Row)]);
+        const Had = Listed.get(Row.Id);
+        const Kept = Had && Had.Sig === Sig ? Had : null;
+        const Line = Kept ? Kept.Line : H("span", { Class: "Prev", Text: Had ? Had.Line.textContent : "" });
+        if (Row.Id in State.Last) Line.textContent = Brief(State.Last[Row.Id], Row.Data.Kind);
+        if (!(Row.Id in State.Last) && !State.Asking[Row.Id]) {
+          State.Asking[Row.Id] = true;
           Ctx.Cloud.Messages(Ctx.Cloud.Places.Chat(Row.Id), 1).then(function (Found) {
             State.Last[Row.Id] = Found[0] || null;
-            Line.textContent = Brief(State.Last[Row.Id], Row.Data.Kind);
-          }).catch(function () {});
+            const Now2 = Listed.get(Row.Id);
+            if (Now2) Now2.Line.textContent = Brief(State.Last[Row.Id], Row.Data.Kind);
+          }).catch(function () {}).then(function () { delete State.Asking[Row.Id]; });
         }
-        const Unread = Row.Id !== State.Id && Boolean(Row.Data.Last) && Stamp(Row) > Seen.Get(Row.Id);
-        return H("button", { Class: "Convo" + (Row.Id === State.Id ? " On" : "") + (Unread ? " New6" : ""), Type: "button", Click: function () { Open(Row.Id); } },
-          Look(Ctx, Row.Id, Row.Data),
+        if (Kept) {
+          Next.set(Row.Id, Kept);
+          return Kept.Node;
+        }
+        const Room = JSON.stringify([Row.Data.Kind, Row.Data.Emoji, Row.Data.Members, Row.Data.Name]);
+        const Same = Had && Had.Room === Room;
+        const Face = Same ? Had.Face : Look(Ctx, Row.Id, Row.Data);
+        const Title = Same ? Had.Title : H("span", { Class: "Big" }, Name(Ctx, Row.Data));
+        const Node = H("button", { Class: "Convo" + (Row.Id === State.Id ? " On" : "") + (Unread ? " New6" : ""), Type: "button", Click: function () { Open(Row.Id); } },
+          Face,
           H("span", { Class: "Whose" },
-            H("span", { Class: "Line6" }, H("span", { Class: "Big" }, Name(Ctx, Row.Data)), H("span", { Class: "When6", Text: When(Row) })),
+            H("span", { Class: "Line6" }, Title, H("span", { Class: "When6", Text: When(Row) })),
             H("span", { Class: "Line6" }, Line, Unread ? H("span", { Class: "Dot6", AriaLabel: "Unread" }) : null)));
-      }));
-      if (!State.Rows.length) Rows.appendChild(H("div", { Class: "Hollow", Text: "No Chats Yet" }));
+        Next.set(Row.Id, { Sig: Sig, Node: Node, Line: Line, Face: Face, Title: Title, Room: Room });
+        return Node;
+      });
+      Listed = Next;
+      if (!State.Rows.length) Out.push(State.None || (State.None = H("div", { Class: "Hollow", Text: "No Chats Yet" })));
+      Dom.Patch(Rows, Out);
       Sift();
     };
 
@@ -448,6 +468,7 @@ const Messages = (function () {
       const Muted = Data.Kind === "Group" && !May("Send");
       const Others = Data.Members.filter(function (Uid) { return Uid !== Ctx.Me; });
       const Lane2 = Ctx.Cloud.Reads || Everyone ? null : Parts.Lane(Ctx, Id, Data).catch(function () { return null; });
+      let Built = new Map();
       const State2 = { Rows: [], Pending: [], Reads: {}, Reply: null, Edit: null, Open: null, Menu: null, Count: 50, Fresh: 0, Marked: 0, Hidden: Hidden(Ctx) };
       const Stream = H("div", { Class: "Stream" });
       const Scroll = H("div", { Class: "Scroll" }, Stream);
@@ -593,6 +614,13 @@ const Messages = (function () {
         const Stick = Near() || !Scroll.scrollTop;
         const List = Rows().filter(function (Row) { return !State2.Hidden.has(Place.Messages + "/" + Row.Id); });
         const Out = [];
+        const Next = new Map();
+        const Hold = function (Key, Make) {
+          const Had = Built.get(Key);
+          const Node = Had ? Had.Node : Make();
+          Next.set(Key, { Sig: Key, Node: Node });
+          return Node;
+        };
         let Day2 = "";
         let Split2 = false;
         const Newest = List.slice().reverse().find(function (Row) { return Mine(Row) && !Row.Data.Deleted; });
@@ -604,21 +632,33 @@ const Messages = (function () {
           const After = List[Index + 1];
           const Today2 = Day(Data2.At);
           if (Today2 !== Day2) {
-            Out.push(H("div", { Class: "Day2" }, H("span", { Text: Today2 + " " + Clock(Data2.At) })));
+            const Label2 = Today2 + " " + Clock(Data2.At);
+            Out.push(Hold("D|" + Label2, function () { return H("div", { Class: "Day2" }, H("span", { Text: Label2 })); }));
             Day2 = Today2;
           } else if (Before2 && (Data2.At || 0) - (Before2.Data.At || 0) >= Gap) {
-            Out.push(H("div", { Class: "Day2 Time8" }, H("span", { Text: Clock(Data2.At) })));
+            Out.push(Hold("T|" + Row.Id + Clock(Data2.At), function () { return H("div", { Class: "Day2 Time8" }, H("span", { Text: Clock(Data2.At) })); }));
           }
           if (!Split2 && !State2.Cleared && !Own && !Data2.Pending && Data2.At > Before) {
             const Unread = List.slice(Index).filter(function (Each) { return !Mine(Each); }).length;
-            Out.push(H("div", { Class: "Day2 New2" }, H("span", { Text: Unread + (Unread === 1 ? " Unread Message" : " Unread Messages") })));
+            const Count2 = Unread + (Unread === 1 ? " Unread Message" : " Unread Messages");
+            Out.push(Hold("N|" + Count2, function () { return H("div", { Class: "Day2 New2" }, H("span", { Text: Count2 })); }));
             Split2 = true;
           }
           const First = !Before2 || Before2.Data.Author !== Data2.Author || Day(Before2.Data.At) !== Today2 || (Data2.At || 0) - (Before2.Data.At || 0) >= Gap;
           const Last = !After || After.Data.Author !== Data2.Author || Day(After.Data.At) !== Today2 || (After.Data.At || 0) - (Data2.At || 0) >= Gap;
+          const Note2 = Under(Row, Row === Newest);
+          const Key2 = Data2.Real || Row.Id;
+          const Sig = JSON.stringify([Data2, First, Last, Note2 ? Note2.className + Note2.textContent : "", State2.Open === Row.Id, State2.Menu === Row.Id, May("React"), Group]);
+          const Had = Built.get(Key2);
+          if (Had && Had.Sig === Sig) {
+            Next.set(Key2, Had);
+            Out.push(Had.Node);
+            return;
+          }
           const Bub = H("div", { Class: "Bub" + (First ? " First" : "") + (Last ? " Last" : "") });
-          const Item = H("div", { Class: "Msg" + (Own ? " Own" : "") + (First ? " Head2" : "") + (Data2.Pending ? " Wait" : "") });
+          const Item = H("div", { Class: "Msg" + (Own ? " Own" : "") + (First ? " Head2" : "") + (Data2.Pending ? " Wait" : "") + (Had ? " Kept" : "") });
           Item.Key = Row.Id;
+          Next.set(Key2, { Sig: Sig, Node: Item });
           const Slot = Group && !Own ? (Last ? H("span", { Class: "Slot" }, Parts.Face(Ctx, Data2.Author)) : H("span", { Class: "Slot" })) : null;
           if (First && Group && !Own) Item.appendChild(H("div", { Class: "Sender Ink" + Parts.Hue(Data2.Author) }, Parts.Who(Ctx, Data2.Author, true)));
           if (Data2.Deleted) {
@@ -662,7 +702,6 @@ const Messages = (function () {
               if (!Was) { State2.Menu = Row.Id; Fold3.className = "Fold Menu3"; }
             } }));
           Item.appendChild(H("div", { Class: "Lane" }, Slot, H("div", { Class: "Stack3" }, Bub, Chips), Tools3));
-          const Note2 = Under(Row, Row === Newest);
           if (Note2) Item.appendChild(Note2);
           if (!Data2.Pending) {
             Item.appendChild(Pop);
@@ -670,14 +709,15 @@ const Messages = (function () {
           }
           Out.push(Item);
         });
-        if (Data.Kind === "Team") Out.unshift(H("div", { Class: "Day2" }, H("span", { Text: "Welcome" })), Welcome.map(function (Text, Index) {
+        if (Data.Kind === "Team") Out.unshift(Hold("W|Label", function () { return H("div", { Class: "Day2" }, H("span", { Text: "Welcome" })); }), Welcome.map(function (Text, Index) {
           const Last = Index === Welcome.length - 1;
-          return H("div", { Class: "Msg Hello8" + (Index ? "" : " Head2") },
+          return Hold("W|" + Index, function () { return H("div", { Class: "Msg Hello8" + (Index ? "" : " Head2") },
             Index ? null : H("div", { Class: "Sender Ink" + Parts.Hue("Team") }, H("span", { Text: "Team Sup" })),
-            H("div", { Class: "Lane" }, H("span", { Class: "Slot" }, Last ? Parts.Room(Ctx, Id, Data) : null), H("div", { Class: "Stack3" }, H("div", { Class: "Bub" + (Index ? "" : " First") + (Last ? " Last" : "") }, H("div", { Class: "Body3", Text: Text })))));
+            H("div", { Class: "Lane" }, H("span", { Class: "Slot" }, Last ? Parts.Room(Ctx, Id, Data) : null), H("div", { Class: "Stack3" }, H("div", { Class: "Bub" + (Index ? "" : " First") + (Last ? " Last" : "") }, H("div", { Class: "Body3", Text: Text }))))); });
         }));
-        Dom.Fill(Stream, Out);
-        if (!List.length && Data.Kind !== "Team") Stream.appendChild(H("div", { Class: "Hollow", Text: "No Messages Yet" }));
+        if (!List.length && Data.Kind !== "Team") Out.push(Hold("Hollow", function () { return H("div", { Class: "Hollow", Text: "No Messages Yet" }); }));
+        Built = Next;
+        Dom.Patch(Stream, Out);
         const Flag = All2(Stream).find(function (Item) { return Item.className === "Day2 New2"; });
         if (Flag && !State2.Placed && typeof Flag.offsetTop === "number") {
           State2.Placed = true;

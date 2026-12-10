@@ -116,6 +116,15 @@ class Node {
     return Kid;
   }
 
+  insertBefore(Kid, Ref) {
+    const Was = this.children.indexOf(Kid);
+    if (Was !== -1) this.children.splice(Was, 1);
+    const At = Ref ? this.children.indexOf(Ref) : -1;
+    if (At === -1) this.children.push(Kid);
+    else this.children.splice(At, 0, Kid);
+    return Kid;
+  }
+
   removeChild(Kid) {
     this.children.splice(this.children.indexOf(Kid), 1);
     return Kid;
@@ -191,6 +200,14 @@ const Input = function (Start, Label) {
 
 const Fill = function (Start, Label, Value) {
   Input(Start, Label).value = Value;
+};
+
+const Typed = function (Start, Label, Value, Key) {
+  const Box = Input(Start, Label);
+  Box.value = Value;
+  (Box.Listeners.input || []).forEach(function (Work) { Work({ target: Box }); });
+  if (Key) (Box.Listeners.keydown || []).forEach(function (Work) { Work({ key: Key, target: Box, preventDefault: function () {} }); });
+  return Box;
 };
 
 const Until = async function (Check, What, Root) {
@@ -274,8 +291,8 @@ Test("signing up makes the profile at once, with the username as the name, recor
   Fill(Run.Root, "Confirm Password", "secret12");
   Submit(Run.Root);
   await Landed(Run);
-  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.5");
-  Assert.equal(Signed.Data.Version, "26.12.5");
+  const Signed = await Driver("zed").Get("Users/zed/Terms/26.12.6");
+  Assert.equal(Signed.Data.Version, "26.12.6");
   Assert.ok(Signed.Data.At > 0);
   const Mine = (await Driver("zed").Get("Users/zed")).Data;
   Assert.equal(Mine.Name, "zed");
@@ -314,7 +331,7 @@ Test("an older account with no username picks one on a username page, and a take
   const Mine = (await Driver("bob").Get("Users/bob")).Data;
   Assert.equal(Mine.Handle, "bobby");
   Assert.equal(Mine.Name, "bobby");
-  Assert.equal((await Driver("bob").Get("Users/bob/Terms/26.12.5")).Data.Version, "26.12.5");
+  Assert.equal((await Driver("bob").Get("Users/bob/Terms/26.12.6")).Data.Version, "26.12.6");
 });
 
 Test("servers: found, channels, post, invite, join from discover, moderation", async function () {
@@ -571,7 +588,7 @@ Test("the app connects to the project the remote file picked, and Profile never 
   Click(Run.Root, "You");
   await Until(function () { return Named(Run.Root, "Settings").length === 1; }, "profile", Run.Root);
   Click(Run.Root, "About");
-  await Shows(Run.Root, "Sup 26.12.5");
+  await Shows(Run.Root, "Sup 26.12.6");
   Assert.ok(!/firebase|unifi|backend/i.test(Run.Root.textContent));
 });
 
@@ -602,7 +619,7 @@ Test("Account opens on Sign Up, on the left, and the tabs slide, fold the extras
   Click(Run.Root, "Sign Up");
   Assert.equal(Tabs[0].className, "Tab On");
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Fold Form"; }).length, 1);
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.5"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.6"));
   Assert.equal(All(Run.Root, function (Item) { return Item.textContent === "Account"; }).length, 0);
   ["Username", "Password", "Confirm Password"].forEach(function (Name) { Assert.equal(Input(Run.Root, Name).placeholder, Name); });
   Assert.equal(All(Run.Root, function (Item) { return Item.className === "Cap"; }).length, 0);
@@ -727,7 +744,7 @@ Test("Account: signing in does not record an agreement, and a failed sign up doe
   Fill(Run.Root, "Password", "secret12");
   Submit(Run.Root);
   await Until(function () { return Run.Root.textContent.includes("Team Sup"); }, "signed in", Run.Root);
-  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.5"), null);
+  Assert.equal(await Driver("alice").Get("Users/alice/Terms/26.12.6"), null);
 });
 
 Test("Account: pressing the button fades the screen at once, before the sign in answers, and a failure fades it back", async function () {
@@ -787,7 +804,7 @@ Test("the sidebar holds the S mark, Chats, a bigger Camera in the middle, Photos
   Click(Run.Root, "Friends");
   await Shows(Run.Root, "No Friends Yet");
   Assert.equal(Buttons[0].className, "On");
-  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.5"));
+  Assert.ok(!Run.Root.textContent.includes("Sup 26.12.6"));
 });
 
 Test("the Chats tab gets a green dot while a DM or GC has messages you have not opened, and loses it once you open them", async function () {
@@ -828,6 +845,26 @@ Test("the Chats list is live: a new message moves its row up with the time, a gr
   Assert.ok(!Row.className.includes("Gone6"));
   Row.click();
   await Until(function () { return Named(Run.Root, "Convo").every(function (Each) { return !Each.className.includes("New6"); }); }, "dot gone once opened", Run.Root);
+});
+
+Test("a new message leaves what is on screen in place: earlier bubbles and other chats' rows are the same elements, so nothing replays", async function () {
+  await Person("alice", "Alice");
+  const Bob = await Person("bob", "Bob");
+  const Carol = await Person("carol", "Carol");
+  const Other = await Carol.Direct("alice");
+  await Carol.Send(Carol.Places.Chat(Other), "hi");
+  const DM = await Bob.Direct("alice");
+  await Bob.Send(Bob.Places.Chat(DM), "one");
+  const Run = await Launch("alice", { Home: "Chats" });
+  await Until(function () { return Named(Run.Root, "Msg").length === 1; }, "first bubble", Run.Root);
+  await Until(function () { return Named(Run.Root, "Convo").some(function (Row) { return Row.textContent.includes("hi"); }); }, "carol row", Run.Root);
+  const First = Named(Run.Root, "Msg")[0];
+  const Row = Named(Run.Root, "Convo").find(function (Each) { return Each.textContent.includes("Carol"); });
+  await Bob.Send(Bob.Places.Chat(DM), "two");
+  await Until(function () { return Named(Run.Root, "Msg").length === 2; }, "second bubble", Run.Root);
+  Assert.ok(Named(Run.Root, "Msg")[0] === First || Named(Run.Root, "Msg")[0].className.includes("Kept"));
+  Assert.ok(!Named(Run.Root, "Msg")[1].className.includes("Kept"));
+  Assert.ok(Named(Run.Root, "Convo").indexOf(Row) !== -1);
 });
 
 Test("signed out has no sidebar look", async function () {
@@ -1364,7 +1401,7 @@ Test("Messages: a row is a face, the name in white and the latest message, which
   await Until(function () { return Named(Run.Root, "Prev")[0].textContent === "my reply"; }, "preview follows", Run.Root);
 });
 
-Test("Contacts: add by handle, online shows green and offline shows the handle, nickname and note edits, block and unblock, remove", async function () {
+Test("Friends: search a username as you type and add in one tap, online friends first, nickname and note, block and unblock, remove", async function () {
   const Alice = await Person("alice", "Alice");
   const Bob = await Person("bob", "Bob");
   await Bob.Reprofile("Bob", "likes trains", null);
@@ -1372,21 +1409,27 @@ Test("Contacts: add by handle, online shows green and offline shows the handle, 
   await Bob.Beat();
   const Run = await Launch("alice", { Home: "Contacts" });
   await Shows(Run.Root, "No Friends Yet");
-  Click(Run.Root, "Add Friend");
-  Fill(Run.Root, "Handle", "@bob");
-  Click(Run.Root, "Add");
-  await Until(function () { return Named(Run.Root, "Convo").length === 1 && Run.Root.textContent.includes("likes trains"); }, "bob added and open", Run.Root);
+  Click(Run.Root, "Find People");
+  await Shows(Run.Root, "Online Now");
+  Typed(Run.Root, "Search Usernames", "@b");
+  await Shows(Run.Root, "Keep Typing");
+  Typed(Run.Root, "Search Usernames", "@nobody");
+  await Shows(Run.Root, "No One Is Called @nobody.");
+  Typed(Run.Root, "Search Usernames", "alice");
+  await Shows(Run.Root, "That's You.");
+  Typed(Run.Root, "Search Usernames", "@Carol", "Enter");
+  await Until(function () { return All(Run.Root, function (Item) { return String(Item.className).includes("Add9"); }).some(function (Item) { return Item.textContent === "Added"; }); }, "carol added from the search", Run.Root);
+  await Told(Run, "Added @carol");
+  Assert.deepEqual((await Alice.Contacts()).map(function (Row) { return Row.Id; }), ["carol"]);
+  await Until(function () { return Named(Run.Root, "Line9").some(function (Item) { return Item.textContent.includes("Bob"); }); }, "bob in online now", Run.Root);
+  Named(Run.Root, "Line9").find(function (Item) { return Item.textContent.includes("Bob"); }).children[1].click();
+  for (let Tries = 0; Tries < 100 && (await Alice.Contacts()).length < 2; Tries++) await new Promise(function (Done) { setTimeout(Done, 20); });
+  Click(Run.Root, "Friends");
+  await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "two friends", Run.Root);
+  Assert.ok(Named(Run.Root, "Convo")[0].textContent.includes("Bob"), "online friend first");
   await Until(function () { return Named(Run.Root, "Prev").some(function (Item) { return Item.textContent === "Online" && Item.className === "Prev Here"; }); }, "bob online", Run.Root);
-  Assert.ok(Named(Run.Root, "Face").some(function (Item) { return Item.className.includes("Live2"); }));
-  Fill(Run.Root, "Handle", "carol");
-  Click(Run.Root, "Add");
-  await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "carol added", Run.Root);
   await Until(function () { return Named(Run.Root, "Prev").some(function (Item) { return Item.textContent === "@carol"; }); }, "carol offline shows handle", Run.Root);
-  Click(Run.Root, "Online");
-  await Until(function () { return Named(Run.Root, "Convo").length === 1 && Named(Run.Root, "Convo")[0].textContent.includes("Bob"); }, "online filter", Run.Root);
-  Click(Run.Root, "All");
-  await Until(function () { return Named(Run.Root, "Convo").some(function (Item) { return Item.textContent.includes("Bob"); }); }, "bob row", Run.Root);
-  Named(Run.Root, "Convo").find(function (Item) { return Item.textContent.includes("Bob"); }).click();
+  Named(Run.Root, "Convo")[0].click();
   await Shows(Run.Root, "likes trains");
   Fill(Run.Root, "Nickname", "Bobby");
   Fill(Run.Root, "Note", "trains guy");
@@ -1401,9 +1444,9 @@ Test("Contacts: add by handle, online shows green and offline shows the handle, 
   await Until(function () { return Named(Run.Root, "Prev").some(function (Item) { return Item.textContent === "Blocked"; }); }, "blocked tab", Run.Root);
   Click(Run.Root, "Unblock");
   await Until(function () { return Run.Root.textContent.includes("Nobody Blocked"); }, "unblocked", Run.Root);
-  Click(Run.Root, "All");
+  Click(Run.Root, "Friends");
   await Until(function () { return Named(Run.Root, "Convo").length === 2; }, "back in list", Run.Root);
-  Click(Run.Root, "Remove");
+  Click(Run.Root, "Remove Friend");
   await Until(function () { return Named(Run.Root, "Convo").length === 1 && Run.Root.textContent.includes("Pick a Friend"); }, "removed", Run.Root);
 });
 
@@ -1420,22 +1463,24 @@ Test("Contacts: Message opens the DM with that person", async function () {
   await Until(function () { return Named(Run.Root, "Small").some(function (Item) { return Item.textContent === "@bob"; }); }, "dm status", Run.Root);
 });
 
-Test("Contacts: Online lists everyone online, not just contacts, with the ring, and you can add them from there", async function () {
+Test("Friends: Find lists everyone online who is not a friend yet, with the ring, and their card offers Add Friend first", async function () {
   const Alice = await Person("alice", "Alice");
   const Dana = await Person("dana", "Dana");
   await Person("erin", "Erin");
   await Dana.Beat();
   const Run = await Launch("alice", { Home: "Contacts" });
   await Shows(Run.Root, "No Friends Yet");
-  Click(Run.Root, "Online");
-  await Until(function () { return Named(Run.Root, "Convo").length === 1 && Named(Run.Root, "Convo")[0].textContent.includes("Dana"); }, "dana online", Run.Root);
+  Click(Run.Root, "Add Friend");
+  await Until(function () { return Named(Run.Root, "Line9").length === 1 && Named(Run.Root, "Line9")[0].textContent.includes("Dana"); }, "dana online", Run.Root);
   await Until(function () { return Named(Run.Root, "Face").some(function (Item) { return Item.className.includes("Live2"); }); }, "ring", Run.Root);
   Assert.ok(!Run.Root.textContent.includes("Erin"));
   Named(Run.Root, "Convo")[0].click();
-  await Shows(Run.Root, "Add Friend");
+  await Shows(Run.Root, "Friends See Each Other's Photos");
   Click(Run.Root, "Add Friend", 1);
   for (let Tries = 0; Tries < 100 && !(await Alice.Contacts()).length; Tries++) await new Promise(function (Done) { setTimeout(Done, 20); });
   Assert.equal((await Alice.Contacts())[0].Id, "dana");
+  await Shows(Run.Root, "Remove Friend");
+  await Until(function () { return Run.Root.textContent.includes("Nobody New Is Online"); }, "dana leaves Find", Run.Root);
 });
 
 Test("every face is an emoji: yours changes from Profile and shows everywhere, a GC's changes from its details panel by the owner", async function () {

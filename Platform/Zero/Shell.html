@@ -323,6 +323,7 @@ button.Live:active { transform: scale(.98); transition: box-shadow var(--Soft), 
 .Scroll::-webkit-scrollbar { display: none; }
 .Stream { display: flex; flex-direction: column; gap: 2px; min-height: 100%; justify-content: flex-end; }
 .Msg { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0; animation: Appear .3s ease both; }
+.Msg.Kept, .Kept .Pic img { animation: none; }
 .Msg.Own { align-items: flex-end; }
 .Bub { position: relative; box-sizing: border-box; max-width: 100%; min-height: 36px; padding: 8px 16px; border-radius: 22px; background: #1d1d1d; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 500; overflow-wrap: anywhere; isolation: isolate; transition: opacity var(--Soft); }
 .Own .Bub { background: #10402c; }
@@ -713,6 +714,19 @@ body:has(.Account) .Pill7 { background: var(--Pill5); }
 .Film9 img { display: block; width: 100%; height: 100%; object-fit: cover; animation: Appear .4s var(--Ease) both; }
 .Stamp9 { padding: 0 6px; font: 500 11px/14px var(--Font); text-transform: uppercase; letter-spacing: .08em; color: var(--Mute); }
 .Hollow3 { padding: 18px 4px; color: var(--Mute); font-size: 14px; line-height: 20px; }
+.Find9 { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
+.Find9 .Seek6 { margin: 0; }
+.Find9 .Seek6 input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #fff; font: inherit; }
+.Hit9:empty { display: none; }
+.Note9 { padding: 4px 14px; color: var(--Mute); font-size: 13px; line-height: 18px; animation: Appear .2s ease both; }
+.Line9 { position: relative; animation: Appear .25s ease both; }
+.Convo.Room9 { padding-right: 92px; }
+.Add9 { position: absolute; right: 12px; top: 0; bottom: 0; height: 30px; margin: auto 0; padding: 0 14px; font-size: 13px; transition: background var(--Soft), color var(--Soft), transform var(--Release); }
+.Add9:active { transform: scale(.96); }
+.Add9.Done9 { background: #111b14; color: var(--Accent); pointer-events: none; }
+.Lead9 { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 36px 16px; text-align: center; color: var(--Mute); font-size: 14px; line-height: 20px; animation: Appear .3s ease both; }
+.Lead9 .Pill { margin: 0; padding: 8px 16px; font-size: 13px; }
+.Hint9 { color: var(--Mute); }
 @media (max-width: 760px) { .Wall9 { padding: 14px 14px 0; } .Grid9 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .Album9.Mail .Roster { padding: 18px 8px 8px; } }
 .Pick .Big2.Dim { opacity: 1; background: #16241a; color: var(--Mute); }
 .Chats3 .Cap3 { padding: 20px 20px 14px; box-shadow: 0 1px 0 var(--Line); }

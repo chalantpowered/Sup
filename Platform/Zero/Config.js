@@ -16,7 +16,7 @@ const Config = {
     Wait: 4000
   },
   Product: "Sup",
-  Shipped: "26.12.5",
+  Shipped: "26.12.6",
   Source: {
     Repo: "chalantpowered/Sup",
     Branch: "main",

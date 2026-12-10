@@ -39,6 +39,26 @@ const Dom = (function () {
     return Element;
   };
 
+  const Flat = function (List, Out) {
+    List.forEach(function (Item) {
+      if (Item === null || Item === undefined || Item === false) return;
+      if (Array.isArray(Item)) Flat(Item, Out);
+      else Out.push(Item);
+    });
+    return Out;
+  };
+
+  const Patch = function (Element, List) {
+    const Want = Flat([List], []);
+    const Keep = new Set(Want);
+    Array.prototype.slice.call(Element.children).forEach(function (Kid) { if (!Keep.has(Kid)) Element.removeChild(Kid); });
+    Want.forEach(function (Kid, Index) {
+      const At = Element.children[Index] || null;
+      if (At !== Kid) Element.insertBefore(Kid, At);
+    });
+    return Element;
+  };
+
   const Time = function (Millis) {
     return Millis ? new Date(Millis).toLocaleString() : "";
   };
@@ -51,7 +71,7 @@ const Dom = (function () {
     return String(Text || "").split(",").map(function (Item) { return Item.trim(); }).filter(Boolean);
   };
 
-  return { Make: Make, Clear: Clear, Fill: Fill, Time: Time, Short: Short, Words: Words };
+  return { Make: Make, Clear: Clear, Fill: Fill, Patch: Patch, Time: Time, Short: Short, Words: Words };
 })();
 
 if (typeof module !== "undefined") module.exports = Dom;

@@ -104,8 +104,9 @@ const App = (function () {
     const Glow = function (On) {
       const Button = Buttons.Chats;
       if (!Button) return;
-      const Wanted = On ? Icons.Fresh : Icons.Chats;
-      if (Button.innerHTML !== Wanted) Button.innerHTML = Wanted;
+      if (Button.Lit === Boolean(On)) return;
+      Button.Lit = Boolean(On);
+      Button.innerHTML = On ? Icons.Fresh : Icons.Chats;
       Button.ariaLabel = On ? "Chats, Unread" : "Chats";
     };
 
